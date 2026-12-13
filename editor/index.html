@@ -226,6 +226,15 @@
   #shotPreview, .note .shot { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--dim); }
   #shotPreview img, .note .shot img { height: 96px; border-radius: 4px; border: 1px solid var(--line); }
   #shotPreview button { padding: 0 7px; font-size: 12px; }
+  #aiTools { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+  #aiTools .aiHead { font-size: 13px; color: var(--text); } #aiTools .aiHead span { color: var(--dim); }
+  #aiTools .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  #aiActivity { font-size: 12px; color: var(--dim); display: flex; flex-direction: column; gap: 4px; }
+  #aiActivity .act { display: flex; gap: 8px; align-items: baseline; } #aiActivity .act b { color: var(--text); font-weight: 600; }
+  #aiActivity .act.undone { opacity: .5; text-decoration: line-through; }
+  #planModal textarea { width: 100%; min-height: 180px; font: 12px/1.4 ui-monospace, Consolas, monospace; background: #111; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px; box-sizing: border-box; }
+  #planOut { margin: 10px 0; font-size: 13px; max-height: 240px; overflow: auto; }
+  #planOut ul { margin: 6px 0; padding-left: 20px; } #planOut .bad { color: #ff8a80; } #planOut .good { color: #9be39b; }
   #copyRow { display: flex; gap: 10px; align-items: center; } #copyRow .hint { color: var(--dim); font-size: 12px; }
   .note .shot { margin-top: 6px; }
   #themeGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
@@ -451,6 +460,15 @@
           <div id="shotPreview"></div>
           <div id="copyRow"><button id="copyNotes" class="primary" title="Copies every open note, with its phrases, times and screenshots, ready to paste into your AI assistant's chat">📋 Copy notes for AI</button><span class="hint" id="copyHint"></span></div>
           <div id="notes"></div>
+          <div id="aiTools">
+            <div class="aiHead">Use any AI chat <span>(ChatGPT, Claude, Gemini…): no setup, nothing uploaded but the transcript</span></div>
+            <textarea id="aiAsk" placeholder="What should the AI do? e.g. cut the filler words and add a hook title in the first 3 seconds"></textarea>
+            <div class="row">
+              <button id="aiCopy" title="Copies your request with the transcript, word numbers and the studio's options, ready to paste into any AI chat">📋 Copy AI Editing Request</button>
+              <button id="aiImport" title="Paste the AI's reply (a JSON editing plan). You'll see every change before anything is applied.">📥 Import AI Editing Plan</button>
+            </div>
+            <div id="aiActivity"></div>
+          </div>
         </div>
       </details>
     </div>
@@ -507,6 +525,13 @@
   <video id="welcomeVid" controls playsinline preload="none" style="width:100%;aspect-ratio:16/9;border-radius:8px;background:#000;display:block"></video>
   <div style="display:flex;gap:10px;align-items:center;margin-top:12px"><span class="hint" style="flex:1">A quick tour of the whole studio. You can watch it again any time from the start screen.</span>
     <button id="welcomeSound" class="primary" style="display:none">🔊 Turn on sound</button><button id="welcomeSkip">Skip</button><button class="primary" id="welcomeGo">Let's start →</button></div></div></div>
+<div class="modal" id="planModal" role="dialog" aria-modal="true" aria-labelledby="planTitle"><div class="card" style="width:min(680px,94vw)">
+  <h2 id="planTitle" style="margin:0 0 4px">Import AI Editing Plan</h2>
+  <p class="hint" style="margin:0 0 10px">Paste the AI's reply below. The studio checks every change first; nothing is applied until you click Apply. You can undo it afterwards.</p>
+  <textarea id="planIn" spellcheck="false" placeholder='{ "schema_version": "1.0", "base_version": …, "operations": [ … ] }'></textarea>
+  <div id="planOut"></div>
+  <div class="actions" style="display:flex;gap:8px;justify-content:flex-end"><button id="planCancel">Cancel</button><button id="planCheck">Check plan</button><button id="planApply" class="primary" disabled>Apply changes</button></div>
+</div></div>
 <div class="modal" id="setModal" role="dialog" aria-modal="true" aria-labelledby="setTitle"><div class="card" style="width:min(640px,94vw)">
   <h2 id="setTitle" style="margin:0 0 4px">Settings</h2>
   <p id="setIntro" class="hint" style="margin:0 0 14px"></p>
@@ -1392,6 +1417,7 @@ async function loadProject(name, fresh) {
   P = data; edit = data.edit; segs = data.segments; liveKey = '';
   $('#stageEmpty').classList.remove('on'); $('#projDel').disabled = false;
   if (fresh) resetUndo(); else lastSnap = snapOf();
+  loadAiActivity();
   if (fresh) {
     localStorage.setItem('project', name);
     selected.clear(); anchor = null;
@@ -2291,7 +2317,7 @@ $('#shotBtn').onclick = async () => {
 function notesForAI() {
   const open = edit.notes.filter(n => n.status !== 'done');
   const lines = [`Please work through my notes on the video "${P.name}" from the Short Form Studio.`,
-    `Edit file: ${P.editPath || `edits/${P.name}.edit.json`} (each note has an id). Do them all, then set each note's "status" to "done" with a short "reply", or to "question" with your question in "reply".`, ''];
+    `Make the changes with Short Form Studio's editing operations (see AI_GUIDE.md: POST /api/plan, or the studio's MCP tools if connected), and finish each note with resolve_note: "done" with a short reply, or "question". Note ids are below. Edit file, for reference: ${P.editPath || `edits/${P.name}.edit.json`}.`, ''];
   open.forEach((n, k) => {
     const where = n.phrases.length ? `${rangeLabel(n.phrases)} (${fmt(n.start)}–${fmt(n.end)} in the original take)` : 'the whole video';
     lines.push(`${k + 1}. [note ${n.id}] ${where}`);
@@ -2509,12 +2535,83 @@ function watchImport(name) {
   }, 700);
 }
 
+// ================= AI editing: copy a request, import a plan, activity + undo (works with any AI chat) =================
+$('#aiCopy').onclick = async () => {
+  if (!P) return;
+  await flushSave();
+  const ask = $('#aiAsk').value.trim();
+  const { ok, data } = await api(`/api/ai-request?${q()}&text=${encodeURIComponent(ask)}`);
+  if (!ok) return toast(data.error || "Couldn't build the request.");
+  try { await navigator.clipboard.writeText(data.text); }
+  catch { const ta = document.createElement('textarea'); ta.value = data.text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  toast('Copied. Paste it into any AI chat, then bring its reply back with 📥 Import AI Editing Plan.', 6000);
+};
+let planChecked = null;
+function parsePlan(text) {
+  const t = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');   // chats often wrap it in a code block
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  return JSON.parse(a >= 0 && b > a ? t.slice(a, b + 1) : t);
+}
+$('#aiImport').onclick = () => {
+  if (!P) return;
+  planChecked = null; $('#planIn').value = ''; $('#planOut').innerHTML = ''; $('#planApply').disabled = true;
+  $('#planModal').classList.add('show'); $('#planIn').focus();
+};
+$('#planCancel').onclick = () => $('#planModal').classList.remove('show');
+$('#planModal').addEventListener('click', e => { if (e.target === $('#planModal')) $('#planModal').classList.remove('show'); });
+$('#planIn').addEventListener('input', () => { planChecked = null; $('#planApply').disabled = true; });
+$('#planCheck').onclick = async () => {
+  let plan;
+  try { plan = parsePlan($('#planIn').value); }
+  catch (e) { $('#planOut').innerHTML = `<div class="bad">That isn't a JSON editing plan the studio can read: ${esc(e.message)}</div>`; return; }
+  await flushSave();
+  const { data } = await api(`/api/plan?${q()}&dry=1`, { method: 'POST', body: JSON.stringify(plan) });
+  if (!data.ok) {
+    $('#planOut').innerHTML = `<div class="bad"><b>This plan can't be applied:</b><ul>${(data.errors || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+    return;
+  }
+  const desc = plan.description ? `<div><b>${esc(plan.description)}</b></div>` : '';
+  const stale = data.stale ? `<div class="bad">The video was edited after this request was copied (now version ${data.version}). Applying it anyway keeps your edits and adds these changes on top; check the result.</div>` : '';
+  $('#planOut').innerHTML = `${desc}<div class="good">${data.summary.length} change${data.summary.length === 1 ? '' : 's'}:</div><ul>${data.summary.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${stale}`;
+  planChecked = { ...plan, base_version: data.version };   // approved against the edit as it is now
+  $('#planApply').disabled = false; $('#planApply').focus();
+};
+$('#planApply').onclick = async () => {
+  if (!planChecked) return;
+  $('#planApply').disabled = true;
+  const { data } = await api(`/api/plan?${q()}&source=manual`, { method: 'POST', body: JSON.stringify(planChecked) });
+  if (!data.ok) { $('#planOut').innerHTML += `<div class="bad">${esc((data.errors || ['Not applied.']).join(' '))}</div>`; return; }
+  $('#planModal').classList.remove('show');
+  await loadProject(P.name, false);
+  loadAiActivity();
+  toast(`Applied ${data.summary.length} AI change${data.summary.length === 1 ? '' : 's'}. Undo is under AI Editing Notes, or in History.`, 5000);
+};
+async function loadAiActivity() {
+  if (!P) return;
+  const { ok, data } = await api(`/api/ai-activity?${q()}`);
+  if (!ok) return;
+  const rows = data.slice(-5).reverse();
+  const live = data.filter(r => !r.undone);
+  $('#aiActivity').innerHTML = rows.length ? `<div>Recent AI changes:</div>` + rows.map(r => `<div class="act ${r.undone ? 'undone' : ''}" title="${esc((r.summary || []).join('\n'))}"><b>${esc(r.description)}</b> · ${r.summary.length} change${r.summary.length === 1 ? '' : 's'} · ${r.source === 'mcp' ? 'connected assistant' : 'imported plan'} · ${new Date(r.time * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</div>`).join('')
+    + (live.length ? `<div class="row"><button id="aiUndo">↶ Undo last AI change</button></div>` : '') : '';
+  const u = $('#aiUndo');
+  if (u) u.onclick = async () => {
+    await flushSave();
+    let r = await api(`/api/ai-undo?${q()}`, { method: 'POST' });
+    if (r.status === 409 && confirm(`${r.data.errors[0]} Undo anyway?`)) r = await api(`/api/ai-undo?${q()}&force=1`, { method: 'POST' });
+    if (!r.data.ok) { if (r.status !== 409) toast(r.data.errors[0]); return; }
+    await loadProject(P.name, false); loadAiActivity();
+    toast(`Undid: ${r.data.undone}`);
+  };
+}
+
 // ================= polling: AI assistant changes + render progress =================
 setInterval(async () => {
   if (!P) return;
   const { data } = await api(`/api/status?${q()}`);
   if (data.version > edit.version && !dirty && !saving) {
     await loadProject(P.name, false);
+    loadAiActivity();
     toast('Your AI assistant updated the edit.');
   }
   const job = data.job;

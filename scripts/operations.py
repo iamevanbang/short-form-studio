@@ -342,7 +342,7 @@ def op_set_overlay_sound(ctx, op):
     elif s == "none" or s in ctx.sounds:
         g["sound"] = s
     else:
-        raise PlanError(f"sound {s!r} isn't one of the studio's sounds (use list_sound_effects), 'auto' or 'none'")
+        raise PlanError(f"sound {s!r} isn't one of the studio's sounds (see the list of sounds), 'auto' or 'none'")
     return f"Sound for overlay {k}: {s}"
 
 
@@ -361,7 +361,7 @@ def op_apply_visual_effect(ctx, op):
     _known({"effect", "word", "until", "amount"}, op)
     fx = op.get("effect")
     if fx not in ctx.effects:
-        raise PlanError(f"effect {fx!r} isn't one of the studio's effects (use list_available_effects)")
+        raise PlanError(f"effect {fx!r} isn't one of the studio's effects (see the list of available effects)")
     w = word(ctx, op.get("word"))
     e = {"fx": fx, "word": w, "amount": _num(op.get("amount", 0.8), "amount", 0.1, 1.0)}
     u = until(ctx, op.get("until"), w)
@@ -382,7 +382,7 @@ def op_remove_visual_effect(ctx, op):
 def op_apply_style(ctx, op):
     s = op.get("style")
     if s not in ctx.styles:
-        raise PlanError(f"style {s!r} doesn't exist (use list_styles)")
+        raise PlanError(f"style {s!r} doesn't exist (see the list of styles)")
     ctx.edit["style"] = s
     return f"Use style {s}"
 
