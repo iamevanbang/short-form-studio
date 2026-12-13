@@ -11,6 +11,17 @@ Everything runs on your own computer. Your videos are never uploaded anywhere.
 > Vibe coded with Claude. We didn't invent the ideas here. We tied great existing work together and built a cleaner,
 > guided interface on top. See [CREDITS.md](CREDITS.md) for everyone whose work this builds on.
 
+## Install it with Claude
+
+Open **Claude Code** (the **Code** tab in the Claude desktop app, or `claude` in a terminal) and paste this:
+
+```
+Install Short Form Studio from https://github.com/iamevanbang/short-form-studio into a folder named short-form-studio in my user folder (not in OneDrive). Then follow the "First run" steps in its CLAUDE.md to check my computer, install what's missing, and open the studio.
+```
+
+Claude downloads the studio, checks your computer, tells you what's missing and asks before installing anything.
+(A regular Claude chat can't install software: it has to be Claude Code.) Windows 10/11.
+
 ---
 
 ## What it does
@@ -37,8 +48,10 @@ You also get:
 
 ### The easy way: let Claude set it up
 
+Paste the message from [Install it with Claude](#install-it-with-claude) into Claude Code. Or step by step:
+
 1. Download this repository: green **Code** button → **Download ZIP**, then unzip it somewhere outside OneDrive
-   (for example `Documents\Short Form Studio`). Or `git clone` it.
+   (for example a `short-form-studio` folder in your user folder). Or `git clone` it.
 2. Open that folder in Claude Code (the Claude desktop app's **Code** tab, or `claude` in a terminal there).
 3. Say **"set up Short Form Studio"**, or type `/setup`.
 

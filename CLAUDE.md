@@ -7,6 +7,13 @@ piece comes from.
 
 ## First run: set the studio up
 
+If you were sent here from the repository link and the studio isn't downloaded yet: put it in
+`%USERPROFILE%\short-form-studio` (or the folder the person named), never inside OneDrive, Dropbox or another synced
+folder. Use `git clone https://github.com/iamevanbang/short-form-studio.git` if git is installed; otherwise download
+https://github.com/iamevanbang/short-form-studio/archive/refs/heads/main.zip with `Invoke-WebRequest`, unzip it with
+`Expand-Archive` and move the inner `short-form-studio-main` folder's contents into place. Run the steps below from
+that folder.
+
 When someone opens this folder in Claude for the first time (or says "set up", "install", "get started",
 "it won't open", or runs `/setup`), set the studio up for them. Don't wait to be asked twice: say up front, in plain
 words, that you'll check their computer for everything Short Form Studio needs and install what's missing, with
