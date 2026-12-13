@@ -1,0 +1,94 @@
+{
+  "id": "tech",
+  "title": "Tech",
+  "summary": "Rounded, glowing editorial style: frosted dark glass cards with large radii, a soft accent glow that fades in, big tabular numerals with a small dim unit, tracked mono labels, and springy eased motion that settles. Colours and fonts live in this file.",
+  "categories": [
+    "overlays",
+    "text",
+    "effects",
+    "transitions",
+    "fonts",
+    "captions",
+    "voiceover",
+    "d3",
+    "three",
+    "lottie"
+  ],
+  "pieceFonts": [
+    "800 20px Montserrat",
+    "900 20px Montserrat",
+    "600 20px \"Inter Tight\"",
+    "800 20px \"Inter Tight\"",
+    "700 20px \"Space Mono\"",
+    "400 20px \"Archivo Black\"",
+    "400 20px Anton"
+  ],
+  "look": {
+    "surface": "#23242b",
+    "ink": "#f5f6fa",
+    "dim": "#9ea1b0",
+    "line": "#34353e",
+    "accent": "#6aa5ff",
+    "accent2": "#9cc3ff",
+    "head": "Montserrat",
+    "headWeight": 800,
+    "body": "Inter Tight",
+    "mono": "Space Mono",
+    "card": "glass",
+    "radius": 36,
+    "glow": 0.3
+  },
+  "colors": {
+    "bg": "#15161b",
+    "ink": "#0c0d11",
+    "coal": "#15161b",
+    "graphite": "#23242b",
+    "rule": "#34353e",
+    "white": "#f5f6fa",
+    "bone": "#e4e6ee",
+    "dim": "#9ea1b0",
+    "mute": "#5d606f",
+    "signal": "#6aa5ff",
+    "accent": "#6aa5ff",
+    "violet": "#9cc3ff",
+    "mint": "#c4dcff",
+    "amber": "#8db8ff",
+    "rose": "#4a86e8"
+  },
+  "fonts": {
+    "head": "Montserrat",
+    "sans": "\"Inter Tight\"",
+    "mono": "\"Space Mono\"",
+    "alt": "\"Archivo Black\"",
+    "tall": "Anton"
+  },
+  "series": [
+    "accent",
+    "violet",
+    "mint",
+    "amber",
+    "signal",
+    "rose"
+  ],
+  "radius": {
+    "card": 36,
+    "chip": 22,
+    "cell": 12,
+    "bar": 14,
+    "panel": 30
+  },
+  "glow": {
+    "blur": 14,
+    "strength": 0.3,
+    "soft": 36
+  },
+  "ease": {
+    "spring": 1.7,
+    "settle": 0.5
+  },
+  "frame": {
+    "background": "#15161b",
+    "headingFont": "Montserrat",
+    "headingColor": "#f5f6fa"
+  }
+}

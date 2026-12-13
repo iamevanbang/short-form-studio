@@ -1,0 +1,30 @@
+# Personal media and everything made from it: never published
+takes/
+cuts/
+review/
+final/
+archive/
+reference/
+edits/
+styles/*-sample.*
+styles/settings.json
+# personal style notes
+taste.md
+# Styles built from someone's reference video: publish only after checking the notes/name are fine to share
+styles/ref-*.json
+
+# Logs, caches
+editor/studio.log
+__pycache__/
+*.py[cod]
+.claude/*
+!.claude/commands/
+
+# the maintainer's welcome-video build tools and narration notes (kept private)
+tools/welcome/
+
+# half-written saves
+*.tmp
+
+# your folder choices (per computer)
+studio-settings.json

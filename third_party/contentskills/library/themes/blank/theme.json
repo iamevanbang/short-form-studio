@@ -1,0 +1,60 @@
+{
+  "id": "blank",
+  "title": "Blank",
+  "summary": "A starting point for a theme made from scratch, not a look of its own: a plain near-black canvas, Inter, one caption set and the shared transitions, with no scenes. Start your own theme from it and give it everything: colours, fonts, a kit, caption styles, pieces, effects and transitions. Until you replace them, the plain defaults keep every video working.",
+  "categories": [
+    "scenes",
+    "transitions",
+    "fonts",
+    "captions",
+    "voiceover"
+  ],
+  "pieceFonts": [
+    "400 20px Inter",
+    "600 20px Inter",
+    "700 20px Inter",
+    "800 20px Inter",
+    "400 20px \"Instrument Serif Italic\"",
+    "500 20px \"JetBrains Mono\"",
+    "700 20px \"Inter Tight\""
+  ],
+  "look": {
+    "surface": "#161618",
+    "ink": "#f5f5f4",
+    "dim": "#8e8e93",
+    "line": "#2a2a2d",
+    "accent": "#3b5bdb",
+    "accent2": "#22c55e",
+    "head": "Inter",
+    "headWeight": 700,
+    "body": "Inter",
+    "mono": "JetBrains Mono",
+    "card": "flat",
+    "radius": 24
+  },
+  "colors": {
+    "night": "#0b0b0c",
+    "graphite": "#161618",
+    "paper": "#ecebe8",
+    "white": "#ffffff",
+    "ink": "#111113",
+    "dim": "#8e8e93",
+    "blue": "#3b5bdb",
+    "green": "#22c55e",
+    "red": "#e5484d",
+    "orange": "#ff7a1a"
+  },
+  "frame": {
+    "background": "#0b0b0c",
+    "headingFont": "Inter",
+    "headingColor": "#f5f5f4"
+  },
+  "starter": true,
+  "fonts": {
+    "head": "Inter",
+    "body": "Inter",
+    "accent": "Instrument Serif Italic",
+    "mono": "JetBrains Mono",
+    "tight": "Inter Tight"
+  }
+}

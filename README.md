@@ -1,0 +1,130 @@
+# Short Form Studio
+
+**Edit your talking-head shorts by editing words.**
+
+Drop in the take you just filmed. Short Form Studio writes out everything you said, and you cut the video by editing
+the text. Then add hook titles, stats, lists, captions and effects, preview, and export a vertical 1080×1920 video
+ready for Reels, TikTok and Shorts.
+
+Everything runs on your own computer. Your videos are never uploaded anywhere.
+
+> Vibe coded with Claude. We didn't invent the ideas here. We tied great existing work together and built a cleaner,
+> guided interface on top. See [CREDITS.md](CREDITS.md) for everyone whose work this builds on.
+
+---
+
+## What it does
+
+| Step | What you do |
+|---|---|
+| **1 · Style** | Pick the look of your captions and titles. Start from one of 17 ready-made themes, or build a style from a video you like. Set it once and reuse it for every video. |
+| **2 · Import** | Bring in your take. Every word is transcribed automatically, on your computer. |
+| **3 · Words** | Your video becomes text. Untick a phrase or click a word to cut it. **✨ Clean up** removes ums, stutters and restarted lines in one click. |
+| **4 · Text** | Add hook titles, big stats and lists right as you say them. Captions are added for you. Add effects like glitch, VHS or a flash (60 to choose from). |
+| **5 · Preview** | Render the real thing at low resolution and check it. |
+| **6 · Export** | Full-quality 1080×1920 export, checked automatically by re-transcribing it, so no word gets clipped. |
+
+You also get:
+- **A timeline like a video editor.** Drag the playhead to scrub. Drag a block's front or back handle to make it shorter or longer, or drag the whole block to move it. Caption handles choose which words of a phrase get captions; sound effects can be dragged earlier or later.
+- **A live draft.** Plays your edit instantly, skipping cuts, with captions and titles drawn on top.
+- **Undo, redo and a full history.** Go back to any saved version of an edit.
+- **Guidance for first-timers.** A 90-second welcome video and tip bubbles on each step. Tick *"don't pop up tips anymore"* once you're comfortable; **？ Tour** brings them back.
+- **Notes for Claude (optional).** If you use [Claude Code](https://claude.com/claude-code), leave notes on any moment and Claude makes the change.
+
+---
+
+## Install (Windows)
+
+### The easy way: let Claude set it up
+
+1. Download this repository: green **Code** button → **Download ZIP**, then unzip it somewhere outside OneDrive
+   (for example `Documents\Short Form Studio`). Or `git clone` it.
+2. Open that folder in Claude Code (the Claude desktop app's **Code** tab, or `claude` in a terminal there).
+3. Say **"set up Short Form Studio"**, or type `/setup`.
+
+Claude checks your computer for everything the studio needs and tells you what's already there and what's missing.
+It asks before installing anything, then installs only what you approve, checks again, adds a desktop shortcut
+and opens the studio.
+
+What it may install (all free):
+
+| What | Why | Size |
+|---|---|---|
+| Python 3.12 (winget `Python.Python.3.12`) | runs the studio | ~30 MB |
+| FFmpeg full build (winget `Gyan.FFmpeg`) | cuts video, draws captions | ~200 MB |
+| faster-whisper, numpy, fonttools, opencv-python (pip) | transcription, fonts, effects | ~250 MB |
+| Speech model `small.en` (Hugging Face) | turns your speech into text, on your computer | ~470 MB |
+
+### Doing it yourself
+
+The same two scripts work without Claude:
+
+```
+powershell -ExecutionPolicy Bypass -File setup\check.ps1
+```
+lists what's installed and what's missing (it changes nothing), and
+
+```
+powershell -ExecutionPolicy Bypass -File setup\install.ps1 -Python -FFmpeg -Packages -Model -Shortcut
+```
+installs the parts you name (leave out any you already have). Or install by hand: Python 3.10+ from
+https://www.python.org/downloads/ (tick *"Add python.exe to PATH"*), FFmpeg's full build from
+https://www.gyan.dev/ffmpeg/builds/, then `python -m pip install -r requirements.txt`.
+
+Start the studio with the desktop shortcut, or:
+
+```
+powershell -ExecutionPolicy Bypass -File editor\launch.ps1
+```
+
+It opens at http://127.0.0.1:8765. The first time, the welcome video plays and the tips walk you through your first
+video (▶ **Intro** at the top replays it). Your videos go to suggested folders until you choose your own in
+**⚙ Settings**. If the speech model isn't downloaded yet, your first import downloads it once; after that it works
+offline.
+
+Mac and Linux: untested. You'd need Python 3.10+, FFmpeg with libass, `python -m pip install -r requirements.txt`,
+then `python editor/server.py` and http://127.0.0.1:8765.
+
+---
+
+## Where your files go
+
+The app folder only holds the app. Your videos live in **your projects folder**
+(to start: `Short Form Studio` in your user folder). Every export is also copied to **your exports folder**
+(to start: `Videos\Short Form Studio`). Change either one any time in **⚙ Settings**, which can also move your
+existing videos for you.
+
+Tip: avoid OneDrive, Dropbox or Google Drive for the projects folder. Big video files upload constantly, and syncing
+can lock files while the studio is working on them. The studio warns you if you pick one.
+
+Inside your projects folder:
+
+| Folder | What's in it |
+|---|---|
+| `takes/` | Videos you import |
+| `edits/` | Transcripts, your edits and their history |
+| `review/` | Preview renders |
+| `final/` | Exported videos |
+| `styles/` | Your styles |
+| `archive/` | Videos you removed from the list (🗑 → *Remove from list*) |
+
+Your folder choices are saved in `studio-settings.json` next to the app. That file, and the folders above if you
+keep them inside the app folder, are in `.gitignore`, so your own videos never end up in a repository.
+
+---
+
+## Credits
+
+Built on **[ContentSkills](https://github.com/blotato/contentskills)** by Sabrina Ramonov / Blotato (MIT): themes and the
+effects engine come from it unmodified, in `third_party/`. The workflow follows the **"Short-form edit system"** rules by
+**[Nate Ryan](https://nateryan.co)**. Transcription by [faster-whisper](https://github.com/SYSTRAN/faster-whisper),
+rendering by [ffmpeg](https://ffmpeg.org) and libass, fonts from Google Fonts (OFL / Apache 2.0).
+Full details, licenses and what's ours are in **[CREDITS.md](CREDITS.md)**.
+
+## License
+
+MIT License, Copyright (c) 2026 [Evan Bang](https://www.evanbang.com). See [LICENSE](LICENSE).
+
+The parts that come from other projects keep their own licenses: Blotato ContentSkills (MIT) in `third_party/`, and
+the fonts in `fonts/` (SIL Open Font License or Apache 2.0, each with its license file). [CREDITS.md](CREDITS.md)
+lists every one.

@@ -1,0 +1,23 @@
+# Styles
+
+Each `<id>.json` here is one look (fonts, colors, sizes, positions) used to draw captions,
+hook titles, stats and lists. A video uses the style named in its edit file (`"style"`),
+otherwise `settings.json` -> `defaultStyle`.
+
+## The reference-video step (pipeline step 1)
+1. In the studio, **Style -> ＋ New style from a reference video**. The video is saved to
+   `reference/<id>.<ext>`, contact sheets go to `reference/<id>-sheet-N.jpg` (a frame every
+   0.5 s, timestamped), and `<id>.json` is created as a copy of the default with
+   `"status": "waiting"`.
+2. The user tells Claude: **"build my style from <id>"**. Claude then:
+   - reads the contact sheets (and pulls full-size frames with ffmpeg where detail matters),
+   - fills in `<id>.json`: `name`, `notes` (what the look is), and the `captions`, `hook`,
+     `stat`, `list` blocks (fonts, sizes in 1080x1920 px, colors, outline, positions),
+   - adds any font the reference needs to `fonts/` (free/open-licensed only, e.g. Google Fonts),
+   - renders a sample (`POST /api/style-sample?id=<id>&kind=hook`) and a short test to compare
+     against the reference, then sets `"status": "ready"`.
+   The open studio picks the change up by itself within a few seconds.
+3. The user fine-tunes with **Quick tweaks** (saved straight into the style).
+
+Sizes are libass font sizes: on screen a font draws at about `size * em` pixels tall, where
+`em = unitsPerEm / (winAscent + winDescent)` from the font file (0.5675 for Poppins).

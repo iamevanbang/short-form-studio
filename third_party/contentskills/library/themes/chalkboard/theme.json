@@ -1,0 +1,59 @@
+{
+  "id": "chalkboard",
+  "title": "Chalkboard",
+  "extends": "fashion",
+  "summary": "A maths classroom blackboard for fast explainers: a deep green slate with eraser smudges and chalk dust, everything written by hand in white chalk (fat marker capitals for the word, quick Caveat handwriting for the rest) with yellow, sky and pink chalk for emphasis; printouts of articles and posts taped to the board and marked up with chalk highlights, circles, ticks and arrows; equations, graphs and number lines that draw themselves; numbers that count up as they are written. Original work in the genre of classroom chalk talks.",
+  "categories": [
+    "overlays",
+    "text",
+    "effects",
+    "transitions",
+    "fonts",
+    "captions",
+    "voiceover",
+    "d3",
+    "three",
+    "lottie"
+  ],
+  "pieceFonts": [
+    "400 20px \"Permanent Marker\"",
+    "700 20px \"Caveat\"",
+    "600 20px \"Caveat\"",
+    "500 20px \"Caveat\"",
+    "700 20px \"Inter Tight\"",
+    "500 20px \"Inter Tight\""
+  ],
+  "look": {
+    "surface": "#1F3A30",
+    "ink": "#F5F2E6",
+    "dim": "#B9C7BC",
+    "line": "#F5F2E6",
+    "accent": "#F7D95B",
+    "accent2": "#8FD3F0",
+    "head": "Caveat",
+    "headWeight": 700,
+    "body": "Inter Tight",
+    "mono": "Inter Tight",
+    "card": "outline",
+    "radius": 14,
+    "clip": "tape",
+    "hand": true,
+    "pen": "#E8A400",
+    "tape": "#E9DFB4"
+  },
+  "colors": {
+    "slate": "#1F3A30",
+    "slateDeep": "#172C24",
+    "chalk": "#F5F2E6",
+    "dust": "#B9C7BC",
+    "yellow": "#F7D95B",
+    "sky": "#8FD3F0",
+    "pink": "#F5A3B8",
+    "paper": "#FFFFFF"
+  },
+  "frame": {
+    "background": "#1F3A30",
+    "headingFont": "Caveat",
+    "headingColor": "#F5F2E6"
+  }
+}

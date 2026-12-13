@@ -1,0 +1,388 @@
+"""Turn a take + its edit file into a vertical video.
+
+Usage:
+  python scripts/cut.py "test footage" --mode preview   # 540x960, fast
+  python scripts/cut.py "test footage" --mode final     # 1080x1920, source fps, high quality
+
+Reads  edits/<name>.words.json  (from transcribe.py)
+       edits/<name>.edit.json   (from the editor; created with defaults if missing)
+Writes review/<name>-preview.mp4  or  final/<name>.mp4
+"""
+import argparse
+import copy
+import json
+import subprocess
+from pathlib import Path
+
+import contentskills
+import effects
+import graphics
+
+ROOT = Path(__file__).resolve().parent.parent
+import settings  # noqa: E402  (the projects folder you chose)
+EDITS = DATA = None
+
+
+def _repoint():
+    global EDITS, DATA
+    DATA = settings.data_dir()
+    EDITS = DATA / "edits"
+
+DEFAULT_EDIT = {
+    "version": 1,
+    "cutPhrases": [],   # phrase ids removed entirely
+    "cutWords": [],     # word indexes removed
+    "zoom": {},         # {"<phrase id>": 1.15}  punch-in per phrase
+    "cropX": 0.5,       # 0 = left edge, 1 = right edge of the frame
+    "cropY": 0.4,       # only matters when zoomed in
+    "pauseMax": 0.35,   # longer silences between kept words get shrunk
+    "lead": 0.08,       # seconds kept before a word after a cut
+    "tail": 0.15,       # seconds kept after a word before a cut
+    "holdSec": 0.8,     # freeze on the last frame at the end
+    "effects": [],  # video effects on words (scripts/effects.py, ContentSkills effects engine)
+    "keepTiming": False,  # True = keep the video's own pacing: no pause shortening or trimming, only cut what you cut
+    "captionX": None,   # caption left-right spot for the whole video (0.5 = centered); None = centered
+    "captionY": None,   # caption height override (0 = top, 1 = bottom); None = the style's
+    "style": None,      # styles/<id>.json; None = the default style
+    "capPos": {},       # {"<phrase id>": {"x": 0.5, "y": 0.6}} caption position per phrase
+    "captions": True,   # running word-by-word captions (style in graphics.py / styles/)
+    "graphics": [],     # hook titles, stats, lists: see graphics.py
+    "notes": [],        # notes from the editor for Claude
+    "fixes": {},        # {"<word index>": "Spelling"} caption spelling fixes
+    "emph": [],         # word indexes drawn bigger in the emphasis color
+    "hideCaps": [],     # phrase ids with no captions
+    "capRange": {},     # phrase id -> [first word, last word] that gets captions (the timeline's caption handles)
+    "cutSounds": [],    # [[start, end], ...] source seconds: coughs/clicks/breaths removed (Clean up)
+    "preciseCuts": True,  # cut points from the sound (ContentSkills cut.py) in renders
+    "audio": {"level": True, "loudness": True, "polish": False, "sfx": True},
+    "autoCuts": [],     # Clean up's cuts: [{"id", "kind", "words", "phrase", "label"}], so each can be undone
+}
+FONTS = ROOT / "fonts"
+
+SIZES = {"preview": (540, 960), "final": (1080, 1920)}
+FADE = 0.03
+settings.on_change(_repoint)
+
+
+def paths(name):
+    return {
+        "words": EDITS / f"{name}.words.json",
+        "edit": EDITS / f"{name}.edit.json",
+        "preview": DATA / "review" / f"{name}-preview.mp4",
+        "final": DATA / "final" / f"{name}.mp4",
+    }
+
+
+def list_projects():
+    return sorted(p.name[: -len(".words.json")] for p in EDITS.glob("*.words.json"))
+
+
+def load(name):
+    p = paths(name)
+    words = json.loads(p["words"].read_text(encoding="utf-8"))
+    if not Path(words["video"]).exists():  # the projects folder moved: the take is in its takes folder
+        moved = DATA / "takes" / Path(words["video"]).name
+        if moved.exists():
+            words["video"] = str(moved)
+    if p["edit"].exists():
+        edit = {**copy.deepcopy(DEFAULT_EDIT), **json.loads(p["edit"].read_text(encoding="utf-8"))}
+        edit["audio"] = {**DEFAULT_EDIT["audio"], **(edit.get("audio") or {})}
+    else:
+        edit = copy.deepcopy(DEFAULT_EDIT)
+        edit["style"] = graphics.settings().get("defaultStyle")
+        save_edit(name, edit)
+    return words, edit
+
+
+def save_edit(name, edit):
+    """Write to a temp file, then swap it in, so a read at the same moment never sees a half-written file."""
+    import os, time
+    dst = paths(name)["edit"]
+    tmp = dst.with_name(dst.name + ".tmp")
+    tmp.write_text(json.dumps(edit, indent=1), encoding="utf-8")
+    for attempt in range(20):
+        try:
+            os.replace(tmp, dst)
+            return
+        except PermissionError:   # Windows: someone is reading it right now
+            time.sleep(0.02)
+    dst.write_text(tmp.read_text(encoding="utf-8"), encoding="utf-8")
+    tmp.unlink(missing_ok=True)
+
+
+def probe(video):
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0",
+         "-show_entries", "stream=width,height,r_frame_rate", "-of", "json", str(video)],
+        capture_output=True, text=True, check=True,
+    ).stdout
+    s = json.loads(out)["streams"][0]
+    num, den = s["r_frame_rate"].split("/")
+    return {"width": s["width"], "height": s["height"], "fps": round(int(num) / int(den), 3)}
+
+
+def crop_box(W, H, cropX, cropY, zoom):
+    """9:16 crop of the source, shrunk by zoom. Returns x, y, w, h in source pixels."""
+    if W / H > 9 / 16:
+        cw, ch = H * 9 / 16, H
+    else:
+        cw, ch = W, W * 16 / 9
+    cw, ch = cw / zoom, ch / zoom
+    x, y = (W - cw) * cropX, (H - ch) * cropY
+    even = lambda v: int(v) // 2 * 2
+    return even(x), even(y), even(cw), even(ch)
+
+
+def build_segments(words_data, edit):
+    words = words_data["words"]
+    duration = words_data["duration"]
+    phrase_of = {}
+    for ph in words_data["phrases"]:
+        for i in ph["words"]:
+            phrase_of[i] = ph["id"]
+    cut_p, cut_w = set(edit["cutPhrases"]), set(edit["cutWords"])
+    zoom_of = lambda i: float(edit["zoom"].get(str(phrase_of[i]), 1.0))
+    kept = [i for i in range(len(words)) if phrase_of[i] not in cut_p and i not in cut_w]
+    if edit.get("keepTiming"):
+        return keep_timing_segments(words, duration, kept, zoom_of)
+
+    runs = []
+    for i in kept:
+        if runs:
+            prev = runs[-1][-1]
+            gap = words[i]["start"] - words[prev]["end"]
+            if i == prev + 1 and gap <= edit["pauseMax"] and zoom_of(i) == zoom_of(prev):
+                runs[-1].append(i)
+                continue
+        runs.append([i])
+
+    segs = []
+    for run in runs:
+        a, b = run[0], run[-1]
+        s = words[a]["start"] - edit["lead"]
+        s = max(s, words[a - 1]["end"] if a > 0 else 0.0)
+        e = words[b]["end"] + edit["tail"]
+        e = min(e, words[b + 1]["start"] if b + 1 < len(words) else duration)
+        if segs and segs[-1]["words"][-1] == a - 1:
+            # split only for a zoom change: butt-join exactly, no lost or doubled audio
+            s = segs[-1]["end"] = min(segs[-1]["end"], max(s, words[a - 1]["end"]))
+        segs.append({"start": round(s, 3), "end": round(e, 3), "zoom": zoom_of(a), "words": run})
+    return [s for s in segs if s["end"] - s["start"] > 0.05]
+
+
+def keep_timing_segments(words, duration, kept, zoom_of):
+    """The whole video as filmed (pauses, silent transitions, intro and outro), minus only the
+    words the user cut. Splits only where the zoom changes, halfway between two words."""
+    keep = set(kept)
+    spans, i = [], 0
+    while i < len(words):  # each run of cut words is removed as spoken, nothing around it
+        if i in keep:
+            i += 1
+            continue
+        j = i
+        while j + 1 < len(words) and j + 1 not in keep:
+            j += 1
+        spans.append((words[i]["start"], words[j]["end"]))
+        i = j + 1
+    pieces, t = [], 0.0
+    for a, b in spans:
+        if a > t:
+            pieces.append((t, a))
+        t = max(t, b)
+    if duration > t:
+        pieces.append((t, duration))
+    segs, last_zoom = [], 1.0
+    for a, b in pieces:
+        ws = [i for i in kept if words[i]["start"] >= a - 1e-3 and words[i]["end"] <= b + 1e-3]
+        cur, run = a, []
+        for i in ws:
+            if run and zoom_of(i) != zoom_of(run[-1]):
+                at = (words[run[-1]]["end"] + words[i]["start"]) / 2
+                segs.append({"start": round(cur, 3), "end": round(at, 3), "zoom": zoom_of(run[0]), "words": run})
+                cur, run = at, []
+            run.append(i)
+        last_zoom = zoom_of(run[0]) if run else last_zoom
+        segs.append({"start": round(cur, 3), "end": round(b, 3), "zoom": last_zoom, "words": run})
+    return [s for s in segs if s["end"] - s["start"] > 0.05]
+
+
+def render_segments(name, words_data, edit):
+    """What a render cuts: precise (sound-aware) cut points unless turned off; word timings if that fails."""
+    if edit.get("preciseCuts", True) and not edit.get("keepTiming"):
+        try:
+            return contentskills.precise_segments(name, words_data, edit)
+        except Exception as e:  # never block a render on it
+            print(f"precise cuts unavailable ({e}); using word timings")
+    return build_segments(words_data, edit)
+
+
+def frame_shot(name, view, t, out):
+    """One frame exactly as the viewer would see it, saved as a JPEG for a note to Claude.
+    view 'live': t is a time in the source take; the frame gets the crop, zoom, captions and graphics
+    the render would give it. 'preview'/'final': t is a time in that rendered file."""
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    words_data, edit = load(name)
+    if view in ("preview", "final"):
+        src = paths(name)[view]
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{t:.3f}", "-i", str(src), "-frames:v", "1",
+                        "-q:v", "3", str(out)], check=True, capture_output=True)
+        return out
+    src = words_data["video"]
+    info = probe(src)
+    segs = build_segments(words_data, edit)
+    seg = next((s for s in segs if s["start"] - 0.02 <= t < s["end"]), None) or min(
+        segs, key=lambda s: min(abs(t - s["start"]), abs(t - s["end"])))
+    t = min(max(t, seg["start"]), seg["end"] - 0.01)
+    t_out = graphics.Timeline(segs).out(t)
+    style = graphics.load_style(edit.get("style"))
+    ass = out.with_suffix(".ass")
+    ass.write_text(graphics.events_to_ass(graphics.build_events(words_data, edit, segs, style), style), encoding="utf-8")
+    x, y, cw, ch = crop_box(info["width"], info["height"], edit["cropX"], edit["cropY"], seg["zoom"])
+    esc = lambda p: p.resolve().as_posix().replace(":", "\\:")
+    vf = (f"setpts=PTS-STARTPTS+{t_out:.3f}/TB,crop={cw}:{ch}:{x}:{y},scale=1080:1920:flags=lanczos,setsar=1,"
+          f"ass=filename='{esc(ass)}':fontsdir='{esc(FONTS)}',scale=540:960")
+    try:
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{t:.3f}", "-i", str(src), "-frames:v", "1",
+                        "-vf", vf, "-q:v", "3", str(out)], check=True, capture_output=True)
+    finally:
+        ass.unlink(missing_ok=True)
+    return out
+
+
+def render(name, mode="preview", progress=None):
+    words_data, edit = load(name)
+    src = words_data["video"]
+    info = probe(src)
+    audio = edit.get("audio") or {}
+    prog = (lambda f: progress(f * 0.8)) if progress else None
+    segs = render_segments(name, words_data, edit)
+    voice = str(contentskills.levelled_audio(name, words_data)) if audio.get("level", True) else src
+    if not segs:
+        raise ValueError("Nothing kept: every phrase is cut.")
+    out_w, out_h = SIZES[mode]
+    final_out = paths(name)[mode]
+    final_out.parent.mkdir(parents=True, exist_ok=True)
+    out = final_out.with_name(final_out.stem + ".raw.mp4")
+
+    cmd = ["ffmpeg", "-y", "-v", "error"]
+    chains = []
+    k = len(segs)
+    for sg in segs:
+        cmd += ["-ss", f"{sg['start']:.3f}", "-to", f"{sg['end']:.3f}", "-i", src]
+    for sg in segs if voice != src else []:  # the levelled voice, cut at the same points
+        cmd += ["-ss", f"{sg['start']:.3f}", "-to", f"{sg['end']:.3f}", "-i", voice]
+    for n, sg in enumerate(segs):
+        x, y, cw, ch = crop_box(info["width"], info["height"], edit["cropX"], edit["cropY"], sg["zoom"])
+        d = sg["end"] - sg["start"]
+        chains.append(
+            f"[{n}:v]setpts=PTS-STARTPTS,fps={info['fps']},crop={cw}:{ch}:{x}:{y},"
+            f"scale={out_w}:{out_h}:flags=lanczos,setsar=1[v{n}]"
+        )
+        chains.append(
+            f"[{n + k if voice != src else n}:a]asetpts=PTS-STARTPTS,aformat=sample_rates=48000:channel_layouts=stereo,"
+            f"afade=t=in:d={FADE},afade=t=out:st={max(0, d - FADE):.3f}:d={FADE}[a{n}]"
+        )
+    joined = "".join(f"[v{n}][a{n}]" for n in range(len(segs)))
+    hold = 0.0 if edit.get("keepTiming") else edit["holdSec"]  # an already-edited video has its own ending
+    chains.append(f"{joined}concat=n={len(segs)}:v=1:a=1[vc][ac]")
+    ass = final_out.with_suffix(".ass")
+    style = graphics.load_style(edit.get("style"))
+    events = graphics.build_events(words_data, edit, segs, style)
+    ass.write_text(graphics.events_to_ass(events, style), encoding="utf-8")
+    esc = lambda p: p.resolve().as_posix().replace(":", "\\:")
+    quality = (["-preset", "veryfast", "-crf", "28", "-b:a", "96k"] if mode == "preview"
+               else ["-preset", "slow", "-crf", "17", "-b:a", "192k"])
+    encode = ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", str(info["fps"]),
+              "-c:a", "aac", *quality, "-movflags", "+faststart"]
+    total = sum(s["end"] - s["start"] for s in segs) + hold
+    graph = final_out.with_suffix(".filter.txt")
+    fx_spans = effects.spans(words_data, edit, segs) if edit.get("effects") else []
+    if fx_spans:  # effects (ContentSkills effects engine): frames go through Python before captions are drawn
+        render_with_effects(cmd, chains, fx_spans, ass, hold, out_w, out_h, info["fps"], encode, total, graph, out, prog)
+    else:
+        chains.append(f"[vc]ass=filename='{esc(ass)}':fontsdir='{esc(FONTS)}'[vg]")
+        chains.append(f"[vg]tpad=stop_mode=clone:stop_duration={hold}[vo]")
+        chains.append(f"[ac]apad=pad_dur={hold}[ao]")
+        graph.write_text(";\n".join(chains), encoding="utf-8")
+        cmd += ["-/filter_complex", str(graph), "-map", "[vo]", "-map", "[ao]", *encode,
+                "-progress", "pipe:1", "-nostats", str(out)]
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        for line in proc.stdout:
+            if line.startswith("out_time_us=") and prog:
+                try:
+                    prog(min(1.0, int(line.split("=")[1]) / 1e6 / total))
+                except ValueError:
+                    pass
+        err = proc.stderr.read()
+        if proc.wait() != 0:
+            raise RuntimeError(err.strip()[-1500:])
+    graph.unlink(missing_ok=True)
+
+    # sound: loudness, optional voice polish and sound effects (ContentSkills sounds.py); the picture is copied
+    cues = contentskills.sound_cues(events, edit.get("graphics", [])) if audio.get("sfx", True) else []
+    if cues or audio.get("loudness", True) or audio.get("polish"):
+        contentskills.mix(out, final_out, cues, audio.get("loudness", True), audio.get("polish", False))
+        out.unlink(missing_ok=True)
+    else:
+        out.replace(final_out)
+    # the render's real cut points, so the studio's playhead and markers line up with what plays
+    final_out.with_suffix(".segs.json").write_text(json.dumps(
+        {"segments": [[round(s["start"], 4), round(s["end"], 4)] for s in segs], "hold": hold}), encoding="utf-8")
+    if progress:
+        progress(1.0)
+    return final_out
+
+
+def render_with_effects(cmd, chains, fx_spans, ass, hold, w, h, fps, encode, total, graph, out, prog):
+    """Two ffmpegs with Python between them: the first cuts and joins the clips and hands over raw frames
+    (and writes the joined sound to a file); Python runs the frames through the effects; the second draws
+    captions and titles on top and encodes."""
+    import tempfile
+    esc = lambda p: p.resolve().as_posix().replace(":", "\\:")
+    graph.write_text(";\n".join(chains), encoding="utf-8")
+    tmp = Path(tempfile.mkdtemp(prefix="fx-"))
+    wav, err1, err2 = tmp / "sound.wav", tmp / "cut.log", tmp / "draw.log"
+    first = [*cmd, "-/filter_complex", str(graph), "-map", "[vc]", "-f", "rawvideo", "-pix_fmt", "bgr24", "pipe:1",
+             "-map", "[ac]", "-c:a", "pcm_s16le", str(wav)]
+    draw = (f"[0:v]ass=filename='{esc(ass)}':fontsdir='{esc(FONTS)}',"
+            f"tpad=stop_mode=clone:stop_duration={hold}[vo]")
+    try:
+        with open(err1, "w") as e1, open(err2, "w") as e2:
+            p1 = subprocess.Popen(first, stdout=subprocess.PIPE, stderr=e1)
+            # the sound file is only complete once the first ffmpeg ends, so the frames go to a near-lossless file first
+            mid = tmp / "fx.mkv"
+            p2 = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24",
+                                   "-s", f"{w}x{h}", "-r", str(fps), "-i", "pipe:0",
+                                   "-c:v", "libx264", "-preset", "ultrafast", "-crf", "8", "-pix_fmt", "yuv420p", str(mid)],
+                                  stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=e2)
+            frames = int(round((total - hold) * fps))
+            effects.filter_frames(p1, p2, w, h, fps, fx_spans, frames,
+                                  (lambda f: prog(f * 0.85)) if prog else None)
+            r1, r2 = p1.wait(), p2.wait()
+        if r1 or r2:
+            raise RuntimeError((err1.read_text() + err2.read_text()).strip()[-1500:] or "effects render failed")
+        last = subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(mid), "-i", str(wav), "-filter_complex",
+                               draw + f";[1:a]apad=pad_dur={hold}[ao]", "-map", "[vo]", "-map", "[ao]", *encode,
+                               str(out)], capture_output=True, text=True)
+        if last.returncode:
+            raise RuntimeError(last.stderr.strip()[-1500:])
+        if prog:
+            prog(1.0)
+    finally:
+        for f in tmp.iterdir():
+            f.unlink(missing_ok=True)
+        tmp.rmdir()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("name")
+    ap.add_argument("--mode", choices=SIZES, default="preview")
+    args = ap.parse_args()
+    out = render(args.name, args.mode, lambda f: print(f"\r{f:5.0%}", end=""))
+    print(f"\n-> {out}")
+
+
+if __name__ == "__main__":
+    main()

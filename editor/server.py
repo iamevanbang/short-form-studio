@@ -1,0 +1,729 @@
+"""Local draft editor server.  Run:  python editor/server.py   then open http://localhost:8765"""
+import json
+import os
+import subprocess
+import mimetypes
+import re
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+if sys.platform == "win32":
+    # Launched hidden from the desktop shortcut: keep ffmpeg/ffprobe from flashing console windows.
+    import subprocess
+    _popen_init = subprocess.Popen.__init__
+
+    def _quiet_init(self, *a, **kw):
+        kw.setdefault("creationflags", subprocess.CREATE_NO_WINDOW)
+        _popen_init(self, *a, **kw)
+    subprocess.Popen.__init__ = _quiet_init
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "scripts"))
+import cut  # noqa: E402
+import graphics  # noqa: E402
+import check_final  # noqa: E402
+import importer  # noqa: E402
+import cleanup  # noqa: E402
+import contentskills  # noqa: E402
+import themes  # noqa: E402
+import effects  # noqa: E402
+import contact_sheet  # noqa: E402
+import shutil  # noqa: E402
+import settings  # noqa: E402
+from urllib.parse import unquote  # noqa: E402
+
+PORT = int(os.environ.get("SFS_PORT", 8765))  # SFS_PORT: only for testing a second copy
+LOCK = threading.Lock()
+JOBS = {}  # name -> {mode, progress, state: running|done|error, message, finished}
+IMPORTS = {}  # name -> {stage, progress, state, message}
+STYLE_JOBS = {}  # style id -> {state, message}
+ROOT = HERE.parent
+
+
+def project_payload(name):
+    words, edit = cut.load(name)
+    style = graphics.load_style(edit.get("style"))
+    segs = cut.build_segments(words, edit)
+    overlay = graphics.build_events(words, edit, segs, style)
+    info = cut.probe(words["video"])
+    p = cut.paths(name)
+    renders = {m: (p[m].stat().st_mtime if p[m].exists() else None) for m in ("preview", "final")}
+    render_segs = {}
+    for m in ("preview", "final"):
+        f = p[m].with_suffix(".segs.json")
+        if renders[m] and f.exists() and f.stat().st_mtime >= renders[m] - 5:   # only if it belongs to this render
+            try:
+                render_segs[m] = json.loads(f.read_text(encoding="utf-8"))["segments"]
+            except (ValueError, KeyError):
+                pass
+    return {
+        "name": name,
+        "editPath": str(p["edit"].resolve()),
+        "words": words["words"],
+        "phrases": words["phrases"],
+        "duration": words["duration"],
+        "video": info,
+        "edit": edit,
+        "segments": segs,
+        "overlay": overlay,
+        "cues": cues_for(edit, overlay),
+        "layouts": [graphics.layout(g, style) for g in edit.get("graphics", [])],
+        "style": style_payload(style),
+        "renders": renders,
+        "renderSegs": render_segs,
+        "job": JOBS.get(name),
+        "check": read_check(name),
+    }
+
+
+def cues_for(edit, overlay):
+    return contentskills.sound_cues(overlay, edit.get("graphics", [])) if (edit.get("audio") or {}).get("sfx", True) else []
+
+
+def style_payload(style):
+    """The style plus the font facts the page needs to draw matching drag boxes."""
+    out = dict(style)
+    out["fontInfo"] = {k: graphics.font_info(style[k]["font"]) for k in ("captions", "hook", "list")}
+    return out
+
+
+def styles_payload():
+    default = graphics.settings().get("defaultStyle")
+    return {
+        "default": default,
+        "styles": [{**graphics.load_style(s["id"]), "job": STYLE_JOBS.get(s["id"])} for s in graphics.list_styles()],
+        "fonts": sorted(p.name for p in graphics.FONTS.glob("*.ttf")),
+    }
+
+
+def next_style_id():
+    ids = {s["id"] for s in graphics.list_styles()}
+    n = 1
+    while f"ref-{n:02d}" in ids:
+        n += 1
+    return f"ref-{n:02d}"
+
+
+def run_style_import(sid, src):
+    job = STYLE_JOBS[sid] = {"state": "running", "message": "Making contact sheets…"}
+    try:
+        sheets = contact_sheet.make(src, DATA / "reference" / f"{sid}-sheet")
+        style = graphics.load_style(sid)
+        style["sheets"] = [p.relative_to(DATA).as_posix() for p in sheets]
+        graphics.save_style(style)
+        job.update(state="done", message="")
+    except Exception as e:
+        job.update(state="error", message=str(e)[-600:])
+
+
+def render_sample(sid, kind, project=None):
+    """One 1080x1920 still in this style, over a frame of your latest video (or the reference)."""
+    style = graphics.load_style(sid)
+    src = None
+    if project and project in cut.list_projects():
+        words, edit = cut.load(project)
+        src, dur = words["video"], words["duration"]
+        crop_x = edit.get("cropX", 0.5)
+    out = DATA / "styles" / f"{sid}-sample.jpg"
+    ass = DATA / "styles" / f"{sid}-sample.ass"
+    ass.write_text(graphics.sample_ass(style, kind), encoding="utf-8")
+    esc = lambda p: p.resolve().as_posix().replace(":", "\\:")
+    burn = f"ass=filename='{esc(ass)}':fontsdir='{esc(graphics.FONTS)}'"
+    if src:
+        info = cut.probe(src)
+        x, y, w, h = cut.crop_box(info["width"], info["height"], crop_x, 0.4, 1.0)
+        dur = dur or float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of",
+                                           "csv=p=0", src], capture_output=True, text=True).stdout or 2)
+        cmd = ["ffmpeg", "-y", "-v", "error", "-ss", f"{dur * 0.4:.2f}", "-i", src,
+               "-vf", f"crop={w}:{h}:{x}:{y},scale=1080:1920,{burn}", "-frames:v", "1", "-q:v", "3", str(out)]
+    else:
+        cmd = ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=0x4a4f57:s=1080x1920",
+               "-vf", burn, "-frames:v", "1", "-q:v", "3", str(out)]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr[-800:])
+    return out.relative_to(DATA).as_posix()
+
+
+HISTORY = ARCHIVE = DATA = None
+
+
+def _repoint():  # the projects folder changed (⚙ Settings): everything below follows it
+    global DATA, HISTORY, ARCHIVE
+    DATA = settings.data_dir()
+    settings.ensure_dirs()
+    HISTORY = DATA / "edits" / "history"
+    ARCHIVE = DATA / "archive"
+
+
+settings.on_change(_repoint)
+HISTORY_KEEP = 80
+
+
+def snapshot(name, edit, label="", min_gap=60):
+    """Save a copy of the edit for the History list (at most one a minute unless labelled)."""
+    d = HISTORY / name
+    d.mkdir(parents=True, exist_ok=True)
+    files = sorted(d.glob("*.json"))
+    if not label and files and time.time() - files[-1].stat().st_mtime < min_gap:
+        return
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    (d / f"{stamp}.json").write_text(json.dumps({"label": label, "time": time.time(), "edit": edit}), encoding="utf-8")
+    for f in sorted(d.glob("*.json"))[:-HISTORY_KEEP]:
+        f.unlink()
+
+
+# ---------------- removing a video (🗑 next to "Open a video…") ----------------
+
+
+def _candidates(name):
+    """Files and folders that belong to a video with this name (by how the studio names them)."""
+    out = []
+    for folder, prefixes in ((DATA / "edits", [f"{name}.words.json", f"{name}.edit.json"]),
+                             (DATA / "takes", [f"{name}."]), (DATA / "takes" / "originals", [f"{name}."]),
+                             (DATA / "cuts", [f"{name}."]), (DATA / "review", [f"{name}-preview."]),
+                             (DATA / "final", [f"{name}."])):
+        if folder.is_dir():
+            out += [f for f in folder.iterdir() if f.is_file() and any(f.name.startswith(x) for x in prefixes)]
+    for d in (HISTORY / name, DATA / "review" / "notes" / re.sub(r'[\\/:*?"<>|]', "_", name)):
+        if d.is_dir():
+            out.append(d)
+    return set(out)
+
+
+def project_files(name):
+    """Everything to archive or delete for one video. A file that would also match another video's name
+    (e.g. "talk" vs "talk-2") is left alone."""
+    mine = _candidates(name)
+    for other in cut.list_projects():
+        if other != name:
+            mine -= _candidates(other)
+    return sorted(mine)
+
+
+def remove_project(name, mode):
+    """mode "archive": move the video's files to archive/<name> <time>/ (same folders inside, so they can be
+    moved back). mode "delete": delete them for good."""
+    if name not in cut.list_projects():
+        raise ValueError("That video isn't in the list.")
+    if (JOBS.get(name) or {}).get("state") in ("running", "checking") or (IMPORTS.get(name) or {}).get("state") == "running":
+        raise ValueError("That video is rendering or importing. Wait for it to finish, then try again.")
+    files = project_files(name)
+    dest = None
+    if mode == "archive":
+        dest = ARCHIVE / f"{name} {time.strftime('%Y-%m-%d %H%M%S')}"
+    left = []
+    for f in files:
+        for attempt in range(10):  # Windows refuses while another program (or the player) has the file open
+            try:
+                if mode == "archive":
+                    to = dest / f.relative_to(DATA)
+                    to.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.move(str(f), str(to))
+                else:
+                    shutil.rmtree(f) if f.is_dir() else f.unlink()
+                break
+            except PermissionError:
+                time.sleep(0.3)
+        else:
+            left.append(f.relative_to(DATA).as_posix())
+    JOBS.pop(name, None)
+    return {"removed": [f.relative_to(DATA).as_posix() for f in files if f.relative_to(DATA).as_posix() not in left],
+            "left": left, "archive": dest.relative_to(DATA).as_posix() if dest else None}
+
+
+def history_list(name):
+    out = []
+    for f in sorted((HISTORY / name).glob("*.json"), reverse=True):
+        try:
+            h = json.loads(f.read_text(encoding="utf-8"))
+        except ValueError:
+            continue
+        e = h["edit"]
+        out.append({"id": f.stem, "time": h["time"], "label": h.get("label", ""),
+                    "summary": f"{len(e.get('cutPhrases', []))} phrases cut · {len(e.get('cutWords', []))} words cut · "
+                               f"{len(e.get('graphics', []))} graphics"})
+    return out
+
+
+def delete_style(sid):
+    """Remove a style, its reference video, contact sheets and sample. Videos that used it
+    switch to the default style. Refuses to delete the last style."""
+    styles = [s["id"] for s in graphics.list_styles()]
+    if len(styles) <= 1:
+        raise ValueError("This is your only style, so it can't be deleted. Make another style first.")
+    s = graphics.settings()
+    if s.get("defaultStyle") == sid:
+        s["defaultStyle"] = next(x for x in styles if x != sid)
+        (graphics.STYLES / "settings.json").write_text(json.dumps(s, indent=1), encoding="utf-8")
+    new_default = s["defaultStyle"]
+    moved = []
+    for name in cut.list_projects():
+        words, edit = cut.load(name)
+        if edit.get("style") == sid:
+            edit["style"] = new_default
+            edit["version"] = edit.get("version", 1) + 1
+            cut.save_edit(name, edit)
+            moved.append(name)
+    removed = []
+    for f in [graphics.STYLES / f"{sid}.json", *graphics.STYLES.glob(f"{sid}-sample.*"),
+              *(DATA / "reference").glob(f"{sid}.*"), *(DATA / "reference").glob(f"{sid}-sheet-*.jpg")]:
+        if f.is_file():
+            f.unlink()
+            removed.append(f.relative_to(DATA).as_posix())
+    STYLE_JOBS.pop(sid, None)
+    return {"removed": removed, "moved": moved, "default": new_default}
+
+
+def read_body(handler):
+    return json.loads(handler.rfile.read(int(handler.headers.get("Content-Length", 0))) or b"{}")
+
+
+def save_upload(handler, dest):
+    left = int(handler.headers.get("Content-Length", 0))
+    with open(dest, "wb") as f:
+        while left > 0:
+            chunk = handler.rfile.read(min(1 << 20, left))
+            if not chunk:
+                break
+            f.write(chunk)
+            left -= len(chunk)
+    if left:
+        dest.unlink(missing_ok=True)
+        return False
+    return True
+
+
+def read_check(name):
+    f = cut.paths(name)["final"].with_suffix(".check.json")
+    if not f.exists() or not cut.paths(name)["final"].exists():
+        return None
+    if f.stat().st_mtime < cut.paths(name)["final"].stat().st_mtime:
+        return None  # stale: final re-exported since
+    return json.loads(f.read_text(encoding="utf-8"))
+
+
+def run_import(name, src, prompt, keep_timing=False):
+    job = IMPORTS[name] = {"name": name, "stage": "converting", "progress": 0.0, "state": "running", "message": ""}
+
+    def prog(stage, f):
+        job.update(stage=stage, progress=f)
+    try:
+        r = importer.import_video(src, name, prompt, prog)
+        if keep_timing:  # an already-edited video: keep its pacing and transitions
+            _, edit = cut.load(name)
+            edit["keepTiming"] = True
+            cut.save_edit(name, edit)
+        job.update(state="done", progress=1.0, stage="done", hdr=r["hdr"])
+    except Exception as e:
+        job.update(state="error", message=str(e)[-600:])
+    job["finished"] = time.time()
+
+
+def settings_payload():
+    d, e = settings.data_dir(), settings.export_dir()
+    return {"configured": settings.configured(), "dataDir": str(d), "exportDir": str(e) if e else "",
+            "defaults": settings.defaults(), "appDir": str(settings.APP),
+            "dataSynced": settings.synced(d), "exportSynced": settings.synced(e) if e else False,
+            "projects": len(settings.existing_projects(d)), "appProjects": len(settings.existing_projects(settings.APP))}
+
+
+def pick_folder(initial, title):
+    """The system's own folder picker (tkinter), run as its own process so it can't hang the server."""
+    code = ("import sys, tkinter as tk\nfrom tkinter import filedialog\n"
+            "r = tk.Tk(); r.withdraw(); r.attributes('-topmost', True)\n"
+            "p = filedialog.askdirectory(initialdir=sys.argv[1] or None, title=sys.argv[2], mustexist=False, parent=r)\n"
+            "sys.stdout.write(p or '')")
+    py = Path(sys.executable)
+    py = py.with_name("python.exe") if py.name.lower() == "pythonw.exe" and py.with_name("python.exe").exists() else py
+    flags = 0x08000000 if os.name == "nt" else 0   # no console window
+    r = subprocess.run([str(py), "-c", code, initial or "", title], capture_output=True, text=True, timeout=900, creationflags=flags)
+    return str(Path(r.stdout.strip())) if r.stdout.strip() else None
+
+
+def export_copy(name):
+    """A finished export also goes to your exports folder, named after the video."""
+    e = settings.export_dir()
+    if not e:
+        return None
+    e.mkdir(parents=True, exist_ok=True)
+    dst = e / f"{name}.mp4"
+    shutil.copy2(cut.paths(name)["final"], dst)
+    return str(dst)
+
+
+def run_job(name, mode):
+    job = JOBS[name] = {"mode": mode, "progress": 0.0, "state": "running", "message": ""}
+    try:
+        cut.render(name, mode, lambda f: job.__setitem__("progress", f))
+        if mode == "final":
+            job.update(state="checking", progress=1.0)
+            job["check"] = check_final.check(name)
+            try:
+                job["exported"] = export_copy(name)
+            except OSError as e:
+                job["exportError"] = f"Couldn't copy it to your exports folder: {e}"
+        job.update(state="done", progress=1.0, message=str(cut.paths(name)[mode]))
+    except Exception as e:  # report to the page
+        job.update(state="error", message=str(e))
+    job["finished"] = time.time()
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def send_json(self, obj, code=200):
+        body = json.dumps(obj).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def project_name(self, q):
+        name = q.get("name", [""])[0]
+        if name not in cut.list_projects():
+            self.send_json({"error": f"unknown project {name!r}"}, 404)
+            return None
+        return name
+
+    def send_file(self, path):
+        size = path.stat().st_size
+        ctype = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        rng = re.match(r"bytes=(\d*)-(\d*)", self.headers.get("Range", ""))
+        start, end = 0, size - 1
+        if rng and (rng.group(1) or rng.group(2)):
+            if rng.group(1):
+                start = int(rng.group(1))
+                end = int(rng.group(2)) if rng.group(2) else size - 1
+            else:
+                start = size - int(rng.group(2))
+            end = min(end, size - 1)
+            self.send_response(206)
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        else:
+            self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(end - start + 1))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        with open(path, "rb") as f:
+            f.seek(start)
+            left = end - start + 1
+            try:
+                while left > 0:
+                    chunk = f.read(min(1 << 20, left))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    left -= len(chunk)
+            except (ConnectionResetError, BrokenPipeError, ConnectionAbortedError):
+                pass
+
+    def do_GET(self):
+        if urlparse(self.path).path == "/api/settings":
+            return self.send_json(settings_payload())
+        u = urlparse(self.path)
+        q = parse_qs(u.query)
+        if u.path in ("/", "/index.html"):
+            return self.send_file(HERE / "index.html")
+        if u.path in ("/logo.png", "/favicon.ico"):
+            return self.send_file(HERE / "logo.png")
+        if u.path == "/welcome.mp4" and (HERE / "welcome.mp4").exists():
+            return self.send_file(HERE / "welcome.mp4")
+        if u.path.startswith("/fonts/"):
+            f = HERE.parent / "fonts" / Path(u.path).name
+            if f.suffix == ".ttf" and f.exists():
+                return self.send_file(f)
+            return self.send_json({"error": "not found"}, 404)
+        if u.path == "/api/sounds":
+            return self.send_json({"sfx": contentskills.sfx_catalog(), "defaults": contentskills.DEFAULT_SFX,
+                                   "safeZone": json.loads(contentskills.SAFE_ZONE.read_text(encoding="utf-8"))})
+        if u.path.startswith("/sfx/"):
+            f = contentskills.SFX / Path(u.path).name
+            if f.suffix == ".wav" and f.exists():
+                return self.send_file(f)
+            return self.send_json({"error": "not found"}, 404)
+        if u.path == "/api/effects":
+            return self.send_json(effects.catalog())
+        if u.path == "/api/fx-preview":
+            name, fx = q.get("name", [""])[0], q.get("fx", [""])[0]
+            if name not in cut.list_projects() or fx not in effects.KIND:
+                return self.send_json({"error": "not found"}, 404)
+            try:
+                words, edit = cut.load(name)
+                jpg = effects.preview_jpeg(words["video"], float(q.get("t", ["0"])[0]), edit.get("cropX", 0.5), fx,
+                                           float(q.get("amount", ["1"])[0]))
+            except Exception as e:
+                return self.send_json({"error": str(e)[-400:]}, 500)
+            self.send_response(200)
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Length", str(len(jpg)))
+            self.send_header("Cache-Control", "max-age=600")
+            self.end_headers()
+            self.wfile.write(jpg)
+            return
+        if u.path == "/api/themes":
+            return self.send_json(themes.catalog())
+        if u.path == "/api/styles":
+            return self.send_json(styles_payload())
+        if u.path == "/media/file":
+            rel = q.get("path", [""])[0]
+            f = (DATA / rel).resolve()
+            ok_dirs = [(DATA / d).resolve() for d in ("reference", "styles", "review/notes")]
+            if any(d in f.parents for d in ok_dirs) and f.is_file():
+                return self.send_file(f)
+            return self.send_json({"error": "not found"}, 404)
+        if u.path == "/api/projects":
+            names = sorted(cut.list_projects(), key=lambda n: -cut.paths(n)["words"].stat().st_mtime)
+            return self.send_json(names)
+        if u.path == "/api/imports":
+            return self.send_json([j for j in IMPORTS.values()
+                                   if j["state"] != "done" or time.time() - j.get("finished", 0) < 30])
+        if u.path == "/api/project":
+            name = self.project_name(q)
+            if name:
+                with LOCK:
+                    self.send_json(project_payload(name))
+            return
+        if u.path == "/api/cleanup":
+            name = self.project_name(q)
+            if name:
+                words, edit = cut.load(name)
+                out = cleanup.suggest(words, edit)
+                try:  # coughs, clicks, breaths (ContentSkills cut_scan.py); only cut in renders with precise cuts
+                    taken = {tuple(x) for x in edit.get("cutSounds") or []}
+                    for n in contentskills.scan_noises(name, words):
+                        a, b = round(n["from"], 2), round(n["to"], 2)
+                        if (a, b) in taken or not edit.get("preciseCuts", True):
+                            continue
+                        out.append({"id": f"noise-{a}", "kind": "noise", "range": [a, b], "words": [], "at": a,
+                                    "label": "a click or cough" if n["kind"] == "burst" else "a breath or noise in a pause",
+                                    "reason": "Sound with no word", "phrase": None})
+                except Exception as e:
+                    print("noise scan failed:", e)
+                out.sort(key=lambda s: s["at"])
+                self.send_json(out)
+            return
+        if u.path == "/api/project-files":
+            name = self.project_name(q)
+            if not name:
+                return
+            def size(f):
+                return sum(x.stat().st_size for x in f.rglob("*") if x.is_file()) if f.is_dir() else f.stat().st_size
+            fs = project_files(name)
+            return self.send_json({"files": [f.relative_to(DATA).as_posix() + ("/" if f.is_dir() else "") for f in fs],
+                                   "bytes": sum(size(f) for f in fs)})
+        if u.path == "/api/history":
+            name = self.project_name(q)
+            if not name:
+                return
+            hid = q.get("id", [""])[0]
+            if hid:
+                f = HISTORY / name / f"{Path(hid).name}.json"
+                return self.send_json(json.loads(f.read_text(encoding="utf-8")) if f.exists()
+                                      else {"error": "not found"}, 200 if f.exists() else 404)
+            return self.send_json(history_list(name))
+        if u.path == "/api/status":
+            name = self.project_name(q)
+            if name:
+                _, edit = cut.load(name)
+                self.send_json({"version": edit["version"], "job": JOBS.get(name)})
+            return
+        if u.path == "/media/source":
+            name = self.project_name(q)
+            if name:
+                words, _ = cut.load(name)
+                self.send_file(Path(words["video"]))
+            return
+        if u.path == "/media/render":
+            name = self.project_name(q)
+            mode = q.get("mode", ["preview"])[0]
+            if name and mode in ("preview", "final"):
+                p = cut.paths(name)[mode]
+                if p.exists():
+                    self.send_file(p)
+                else:
+                    self.send_json({"error": "not rendered yet"}, 404)
+            return
+        self.send_json({"error": "not found"}, 404)
+
+    def do_POST(self):
+        u = urlparse(self.path)
+        q = parse_qs(u.query)
+        if u.path == "/api/pick-folder":
+            return self.send_json({"path": pick_folder(q.get("initial", [""])[0], q.get("title", ["Choose a folder"])[0])})
+        if u.path == "/api/settings":
+            body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+            busy = [n for n, j in {**JOBS, **IMPORTS}.items() if (j or {}).get("state") in ("running", "checking")]
+            new_data, new_exp = (body.get("dataDir") or "").strip(), (body.get("exportDir") or "").strip()
+            for label, f in (("Projects", new_data), ("Exports", new_exp)):
+                why = settings.check_folder(f) if f else f"Choose a folder for {label.lower()}."
+                if why:
+                    return self.send_json({"error": f"{label} folder: {why}"}, 400)
+            old = settings.data_dir()
+            moving = body.get("move") and Path(new_data).resolve() != old.resolve()
+            if moving and busy:
+                return self.send_json({"error": "Wait for the render or import to finish, then move your videos."}, 409)
+            moved = settings.move_data(old, new_data) if moving else 0
+            settings.save({"dataDir": new_data, "exportDir": new_exp})
+            return self.send_json({**settings_payload(), "moved": moved})
+        if u.path == "/api/import":
+            filename = unquote(q.get("filename", ["take.mp4"])[0])
+            ext = Path(filename).suffix.lower()
+            if ext not in (".mp4", ".mov", ".m4v", ".webm", ".mkv", ".avi", ".3gp"):
+                return self.send_json({"error": f"{ext or 'That file'} isn't a video type I can import."}, 400)
+            name = importer.safe_name(filename)
+            importer.INCOMING.mkdir(parents=True, exist_ok=True)
+            dest = importer.INCOMING / f"{name}{ext}"
+            left = int(self.headers.get("Content-Length", 0))
+            with open(dest, "wb") as f:
+                while left > 0:
+                    chunk = self.rfile.read(min(1 << 20, left))
+                    if not chunk:
+                        break
+                    f.write(chunk)
+                    left -= len(chunk)
+            if left:
+                dest.unlink(missing_ok=True)
+                return self.send_json({"error": "Upload was interrupted."}, 400)
+            prompt = q.get("prompt", [""])[0]
+            IMPORTS[name] = {"name": name, "stage": "converting", "progress": 0.0, "state": "running"}
+            keep = q.get("keepTiming", ["0"])[0] == "1"
+            threading.Thread(target=run_import, args=(name, dest, prompt, keep), daemon=True).start()
+            return self.send_json({"name": name})
+        if u.path == "/api/style-new":
+            filename = unquote(q.get("filename", ["reference.mp4"])[0])
+            ext = Path(filename).suffix.lower()
+            if ext not in (".mp4", ".mov", ".m4v", ".webm", ".mkv"):
+                return self.send_json({"error": f"{ext or 'That file'} isn't a video type I can use."}, 400)
+            sid = next_style_id()
+            (DATA / "reference").mkdir(exist_ok=True)
+            dest = DATA / "reference" / f"{sid}{ext}"
+            if not save_upload(self, dest):
+                return self.send_json({"error": "Upload was interrupted."}, 400)
+            base = graphics.load_style(graphics.settings().get("defaultStyle"))
+            stem = re.sub(r"[_-]+", " ", Path(filename).stem).strip()[:40] or sid
+            style = {**base, "id": sid, "name": f"From {stem}", "reference": dest.relative_to(DATA).as_posix(),
+                     "sheets": [], "status": "waiting", "notes": ""}
+            graphics.save_style(style)
+            threading.Thread(target=run_style_import, args=(sid, dest), daemon=True).start()
+            return self.send_json({"id": sid})
+        if u.path == "/api/style-from-theme":
+            tid = q.get("theme", [""])[0]
+            if tid not in themes.PICK:
+                return self.send_json({"error": "unknown theme"}, 404)
+            with LOCK:
+                sid = next_style_id()
+                graphics.save_style({**themes.style_from(tid), "id": sid})
+            return self.send_json({"id": sid, **styles_payload()})
+        if u.path in ("/api/style", "/api/style-default", "/api/style-sample", "/api/style-delete"):
+            sid = q.get("id", [""])[0]
+            if sid not in {s["id"] for s in graphics.list_styles()}:
+                return self.send_json({"error": "unknown style"}, 404)
+            if u.path == "/api/style":
+                body = read_body(self)
+                body["id"] = sid
+                for k in ("captions", "hook", "list"):
+                    if not (graphics.FONTS / body.get(k, {}).get("font", "")).exists():
+                        return self.send_json({"error": f"font for {k} not found"}, 400)
+                body.pop("fontInfo", None)
+                body.pop("job", None)
+                graphics.save_style(body)
+                return self.send_json(styles_payload())
+            if u.path == "/api/style-delete":
+                try:
+                    with LOCK:
+                        r = delete_style(sid)
+                except ValueError as e:
+                    return self.send_json({"error": str(e)}, 400)
+                return self.send_json({**r, **styles_payload()})
+            if u.path == "/api/style-default":
+                s = graphics.settings()
+                s["defaultStyle"] = sid
+                (graphics.STYLES / "settings.json").write_text(json.dumps(s, indent=1), encoding="utf-8")
+                return self.send_json(styles_payload())
+            try:
+                path = render_sample(sid, q.get("kind", ["hook"])[0], q.get("project", [None])[0])
+                return self.send_json({"path": path, "t": time.time()})
+            except Exception as e:
+                return self.send_json({"error": str(e)}, 500)
+        name = self.project_name(q)
+        if not name:
+            return
+        if u.path == "/api/edit":
+            body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+            with LOCK:
+                words, current = cut.load(name)
+                if body.get("version") != current["version"]:
+                    return self.send_json({"conflict": True, "edit": current}, 409)
+                body["version"] = current["version"] + 1
+                edit = {**cut.DEFAULT_EDIT, **body}
+                cut.save_edit(name, edit)
+                snapshot(name, current)
+                style = graphics.load_style(edit.get("style"))
+                segs = cut.build_segments(words, edit)
+                return self.send_json({"edit": edit, "segments": segs,
+                                      "overlay": (ov := graphics.build_events(words, edit, segs, style)),
+                                      "cues": cues_for(edit, ov),
+                                      "layouts": [graphics.layout(g, style) for g in edit.get("graphics", [])],
+                                      "style": style_payload(style)})
+        if u.path == "/api/project-remove":
+            mode = q.get("mode", [""])[0]
+            if mode not in ("archive", "delete"):
+                return self.send_json({"error": "mode must be archive or delete"}, 400)
+            try:
+                with LOCK:
+                    r = remove_project(name, mode)
+            except ValueError as e:
+                return self.send_json({"error": str(e)}, 400)
+            return self.send_json({**r, "projects": cut.list_projects()})
+        if u.path == "/api/note-shot":
+            view = q.get("view", ["live"])[0]
+            t = float(q.get("t", ["0"])[0])
+            rel = Path("review") / "notes" / re.sub(r'[\\/:*?"<>|]', "_", name) / f"{time.strftime('%Y%m%d-%H%M%S')}-{int(t * 10)}.jpg"
+            try:
+                cut.frame_shot(name, view, t, DATA / rel)
+            except Exception as e:
+                return self.send_json({"error": f"Couldn't grab that frame: {str(e)[-300:]}"}, 500)
+            return self.send_json({"path": rel.as_posix(), "abs": str((DATA / rel).resolve())})
+        if u.path == "/api/snapshot":
+            _, edit = cut.load(name)
+            snapshot(name, edit, q.get("label", ["Saved"])[0][:60])
+            return self.send_json({"ok": True})
+        if u.path == "/api/reveal":
+            f = cut.paths(name)["final"]
+            if settings.export_dir() and (settings.export_dir() / f"{name}.mp4").exists():
+                f = settings.export_dir() / f"{name}.mp4"
+            import subprocess
+            subprocess.Popen(["explorer", "/select,", str(f)] if f.exists() else ["explorer", str(f.parent)])
+            return self.send_json({"ok": True})
+        if u.path == "/api/render":
+            mode = q.get("mode", ["preview"])[0]
+            job = JOBS.get(name)
+            if job and job["state"] in ("running", "checking"):
+                return self.send_json({"error": "already rendering"}, 409)
+            if mode == "final":
+                snapshot(name, cut.load(name)[1], "Exported final")
+            threading.Thread(target=run_job, args=(name, mode), daemon=True).start()
+            return self.send_json({"started": mode})
+        self.send_json({"error": "not found"}, 404)
+
+
+if __name__ == "__main__":
+    print(f"Draft editor on http://localhost:{PORT}")
+    class Server(ThreadingHTTPServer):
+        allow_reuse_address = False   # Windows would otherwise let a second copy share the port and split requests
+        def server_bind(self):
+            import socket
+            if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+                self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            super().server_bind()
+    Server(("127.0.0.1", PORT), Handler).serve_forever()

@@ -1,0 +1,120 @@
+# Credits and where everything came from
+
+This project was vibe coded with Claude (Anthropic's AI assistant, via Claude Code). We don't claim to have
+invented the ideas here. What we did was tie existing pieces together and build a simpler, guided interface on top
+of them. Everything we used, learned from or were inspired by is listed below. If something is missing or credited
+wrong, please open an issue and we'll fix it.
+
+## Where it started
+
+**"Short-form edit system"** by **Nate Ryan** (https://nateryan.co): a set of rules he compiled and put together at
+our request, shared with us as a claude.ai artifact (https://claude.ai/artifact/2BHyVgTNoJzog94X4mizMn), as a
+replacement for Blotato's ContentSkills when editing talking-head short-form videos. It gave us the workflow this
+project follows: transcribe the take, choose the words, add captions and text, preview, then export.
+- Author: Nate Ryan, https://nateryan.co. Thank you, Nate!
+- We did not copy its text or code into this repository. We wrote our own scripts following its workflow.
+
+## Blotato ContentSkills
+
+**ContentSkills by Blotato**: https://github.com/blotato/contentskills (homepage https://www.blotato.com/contentskills).
+MIT License, Copyright (c) 2026 Blotato.
+Created by **Sabrina Ramonov**, founder of Blotato, who introduces it in her tutorial
+"Claude Just Made Content Creation Dangerously Easy": https://www.youtube.com/watch?v=PWAWVL4h5ac
+(her video description links the ContentSkills repo as the editing skills used in that tutorial).
+
+- ContentSkills is the original toolkit this project grew out of. Its review-in-a-web-app workflow, with notes for the
+  agent and approval before the final render, inspired the same idea in our studio.
+- Our **✨ Clean up** follows the same rules as ContentSkills' `pipeline/cut.py`: filler sounds always, "like" and
+  "you know" only when set off by commas, a word said twice in a row, and for a restarted line keep the *last* take.
+  We wrote ours before reading theirs, but the approach is the same, so credit for it belongs to them too.
+- **Files we include from ContentSkills** (commit `9db6bf1`, all **unmodified**, in `third_party/contentskills/`
+  with Blotato's `LICENSE`; that folder's `README.md` lists each one). They do the real work behind these studio features:
+  - `pipeline/cut.py`: **Precise cuts**. Each cut lands where the voice really starts and stops, and sentence endings keep their tail.
+  - `pipeline/cut_scan.py`: **Clean up** finding coughs, clicks and breaths that have no word.
+  - `pipeline/level.py`: **Even out voice**, phrase by phrase.
+  - `pipeline/sounds.py` (with `pipeline/settings.py` and `settings/defaults.json`): **Loudness for apps**
+    (-14 LUFS), **Voice polish**, and mixing **🔊 sound effects** under the voice.
+  - `library/_shared/sfx/`: the 29 sound effects. ContentSkills synthesizes them with its own code, so they carry its MIT license.
+  - `library/_shared/safe-zone.json`: the exact **safe zones** for TikTok, Reels and Shorts.
+  - `library/themes/index.json` and `library/themes/<theme>/theme.json` (17 themes): **🎨 New style from a theme**.
+    We take each theme's palette and fonts and put them on our captions, hook titles, stats and lists. Her themes
+    also have animated pieces, caption animations and transitions that run on her own renderer. We don't use those,
+    only the look. Which of the theme's fonts plays which part is our choice (`scripts/themes.py`).
+  - `library/_shared/effects_engine.py` with `lighting.py`, `overlay_fx.py`, `signature.py`, `signature_kit.py` and
+    `element_fx.py` (which the engine loads): **✨ Effects**, about 60 frame effects (flash, glitch, whip, VHS, grain,
+    light leaks, film burn, lighting setups, handheld camera…) that you place on words. We leave out her element
+    effects, which need a cut-out of the speaker, and her signature moments, which are built around her own text and footage.
+- **Fonts from ContentSkills' themes**, copied unmodified into `fonts/`, each with its license file beside it
+  (`fonts/<family>-LICENSE.txt`, as ContentSkills ships them). SIL Open Font License 1.1: Anton, Archivo Black,
+  Audiowide, Bangers, Barlow Condensed, Bebas Neue, Bowlby One, Comic Neue, DM Serif Display, IBM Plex Mono,
+  Instrument Serif, Kalam, Michroma, Old Standard TT, Rajdhani. Apache License 2.0: Permanent Marker, Special Elite.
+  Copyright belongs to each font's authors, as named in its license file.
+- Our own glue code is `scripts/contentskills.py` (sound, cuts, safe zones), `scripts/themes.py` (themes) and
+  `scripts/effects.py` (effects). It turns our edit into their command-line options, runs their
+  scripts unchanged, and turns the results back into our format. If we ever need to change one of their files, the
+  changed copy will move out of `third_party/`, with a header saying what changed and a note here.
+- Anything else we take from ContentSkills later keeps any separate license ContentSkills lists for it (see its
+  `THIRD_PARTY_NOTICES.md`: D3, three.js, lottie-web, YuNet, PP-HumanSeg, fonts and adapted shader transitions each
+  keep their own license).
+- We will **not** reuse ContentSkills' gallery or example videos. They show its author, and its notices say the code
+  license gives no right to use a person's likeness or voice. Product looks in its UI kits belong to their owners.
+- "Blotato" and "ContentSkills" are names of their owner. This project isn't made, endorsed or supported by Blotato.
+
+## Research (ideas only, nothing copied)
+
+- **Captions (captions.ai)**: we read its public help docs to learn which editing features feel friendly
+  (one-click filler removal you can undo, tap-a-word menus, caption presets). We built our own versions; no code,
+  text or assets were taken. Not affiliated.
+
+## Design references (layout and usability guidance; no content copied)
+
+- **Nielsen Norman Group, "10 Usability Heuristics for User Interface Design"** by Jakob Nielsen:
+  https://www.nngroup.com/articles/ten-usability-heuristics/
+- **Apple Human Interface Guidelines**: https://developer.apple.com/design/human-interface-guidelines/
+- **Material Design 3** (Google): https://m3.material.io/
+
+We checked the studio against these guides and changed it where it fell short. Each guide was used as follows:
+- Contrast: small grey text now meets the 4.5:1 minimum that Apple's Accessibility page takes from WCAG AA
+  (it was 3.5:1 on selected rows).
+- Target sizes and spacing: bigger checkboxes and drag-box buttons, following Apple's minimum control sizes and
+  Material's pointer-target and spacing guidance.
+- Keyboard: a visible focus ring, steps you can reach with Tab and Enter, and a shortcut sheet (press `?`), following
+  Nielsen's "flexibility and efficiency of use" and "help and documentation".
+- Minimalist design: the guide panel can no longer push the transcript off screen, and tips fold away after you've
+  seen them once. This follows Nielsen's "aesthetic and minimalist design" and Apple's advice against overcrowded toolbars.
+- One main button per area: the header Import button is now secondary, following Material's button-emphasis levels
+  and Apple's "only one primary action".
+- Clear labels: the sound switches are labelled "Sound in the rendered video" and are no longer under "Selected:",
+  following Nielsen's "match between system and the real world".
+- Reduced motion is respected.
+
+## Software and assets we use
+
+| What | Used for | License | Bundled here? |
+| --- | --- | --- | --- |
+| [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (SYSTRAN) | Word-by-word transcription | MIT | No, installed with pip |
+| [CTranslate2](https://github.com/OpenNMT/CTranslate2) | Runs the Whisper model | MIT | No, installed with pip |
+| Whisper `small.en` model (OpenAI; converted by SYSTRAN) | Speech recognition | MIT | No, downloaded on first run |
+| [FFmpeg](https://ffmpeg.org) | Cutting, rendering, burning in captions (libass) | LGPL/GPL, depending on the build | No, installed separately |
+| [fontTools](https://github.com/fonttools/fonttools) | Measuring text so caption boxes fit words | MIT | No, installed with pip |
+| [NumPy](https://numpy.org) | Audio for transcription, effects | BSD-3-Clause | No, installed with pip |
+| [OpenCV](https://opencv.org) (`opencv-python`) | Runs the ContentSkills effects engine | Apache 2.0 | No, installed with pip |
+| [Poppins](https://github.com/itfoundry/Poppins), Copyright 2020 The Poppins Project Authors (Indian Type Foundry) | Caption and title font | SIL Open Font License 1.1 | Yes: `fonts/`, with `fonts/OFL.txt` |
+
+## What's ours
+
+The glue scripts in `scripts/` and the studio in `editor/` (the guided steps, word menu, Clean up, undo and history,
+drag-to-place text, the timeline, style-from-a-reference-video, final transcript check, and the glue that puts
+ContentSkills' themes and effects into it) were written for this project with Claude.
+
+The welcome video (`editor/welcome.mp4`) was made the same way: real screenshots of the studio, animated with
+OpenCV and captioned with libass in Poppins. The clip shown in it and the voice are the maintainer's own.
+
+Short Form Studio is put together and maintained by [Evan Bang](https://www.evanbang.com) and released under the
+MIT License (see `LICENSE`). The credit for the pieces above belongs to the people named there.
+
+## Your own media
+
+Videos you import, reference videos you upload, transcripts, edits, renders and contact sheets stay on your computer.
+They're listed in `.gitignore` so they never end up in the public repository. Only use a reference video to study
+its look. Don't publish other people's videos.
