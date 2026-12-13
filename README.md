@@ -40,7 +40,28 @@ You also get:
 - **A live draft.** Plays your edit instantly, skipping cuts, with captions and titles drawn on top.
 - **Undo, redo and a full history.** Go back to any saved version of an edit.
 - **Guidance for first-timers.** A 90-second welcome video and tip bubbles on each step. Tick *"don't pop up tips anymore"* once you're comfortable; **？ Tour** brings them back.
-- **Notes for Claude (optional).** If you use [Claude Code](https://claude.com/claude-code), leave notes on any moment and Claude makes the change.
+- **Edit with AI (optional).** Works with any AI assistant, or none. See [Edit with AI](#edit-with-ai).
+
+---
+
+## Edit with AI
+
+The studio works fine without any AI. When you want help, there are two ways, and both go through the same checks:
+every change is validated against your transcript, you see it before it's applied, and **↶ Undo last AI change**
+puts things back.
+
+**Any AI chat (ChatGPT, Claude, Gemini…), no setup.** Under **✎ AI Editing Notes**, type what you want ("cut the
+filler words and add a hook in the first 3 seconds") and click **📋 Copy AI Editing Request**. Paste it into the
+chat. Copy the chat's reply, click **📥 Import AI Editing Plan**, paste it, check the list of changes and click
+**Apply changes**. Only the transcript and your request are shared with the chat: never your video.
+
+**An AI assistant that runs on your computer (Claude Code, OpenAI Codex).** Open the studio's folder in it and ask
+for edits in plain words ("remove the filler words and add a title during the first three seconds"). It reads
+[AI_GUIDE.md](AI_GUIDE.md) and makes the changes through the studio, which updates by itself. Leave notes on any
+moment with **✎ Ask AI**, then **📋 Copy notes for AI** and paste them to the assistant.
+
+Either way, the assistant sees your transcript and notes, so they go to that AI provider under its terms. Your video
+stays on your computer.
 
 ---
 

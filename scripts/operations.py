@@ -3,8 +3,8 @@
 Every operation checks its fields against the transcript and the studio's own lists (effects, sounds, styles,
 graphics, notes), then changes a COPY of the edit. A plan runs its operations in order on that copy: if any one is
 invalid, nothing is applied. The server (editor/server.py, /api/plan) adds the version check, the History snapshot
-and the activity log, and saves. MCP tools (integrations/) are generated from OPS, so every assistant shares these
-exact rules.
+and the activity log, and saves. Every route in (the studio page, an imported plan, an assistant calling the API) shares these
+exact rules; OPS is also the place to generate MCP tool definitions from, if that's added later.
 
 Words are addressed by index and phrases by id, as in <name>.words.json. Overlays (hook titles, stats, lists) and
 effects are addressed by their position in edit["graphics"] / edit["effects"], as get_project returns them.

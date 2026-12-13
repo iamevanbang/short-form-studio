@@ -54,6 +54,33 @@ Plan format:
 
 `GET /api/plan-schema` lists every operation with its fields. Unknown operations, ids or fields are rejected.
 
+### Calling it from a terminal (Claude Code, Codex)
+
+The studio must be running (`editor\launch.ps1`). Project names can contain spaces: URL-encode them (`my%20video`).
+From PowerShell:
+
+```powershell
+$base = 'http://127.0.0.1:8765'
+$p = Invoke-RestMethod "$base/api/project?name=my%20video"          # transcript + edit (+ version)
+$p.phrases | ForEach-Object { "#$($_.id) $($_.text)" }               # phrase ids and text
+Invoke-RestMethod "$base/api/effects"                                 # effect ids (groups[].items[].id)
+$plan = @{ schema_version = '1.0'; base_version = $p.edit.version; description = 'Cut the filler'
+           operations = @(@{ op = 'remove_filler_words' }) } | ConvertTo-Json -Depth 10
+Invoke-RestMethod "$base/api/plan?name=my%20video&dry=1&source=assistant" -Method Post -Body $plan   # check
+Invoke-RestMethod "$base/api/plan?name=my%20video&source=assistant" -Method Post -Body $plan         # apply
+Invoke-RestMethod "$base/api/ai-undo?name=my%20video" -Method Post                             # undo it
+```
+
+A refused plan comes back as HTTP 400 (`errors` says why, per operation) or 409 (the video changed: read it again).
+Words are referred to by their index in `$p.words` (0-based).
+
+### Any AI chat (no setup)
+
+People without a connected assistant use **📋 Copy AI Editing Request** in the studio (under AI Editing Notes). It
+copies their request, the transcript with word numbers, the studio's options and this plan format. The chat replies
+with a plan; they paste it into **📥 Import AI Editing Plan**, check the listed changes and apply. If you are that
+chat: reply with the JSON plan only.
+
 ## Editing rules
 
 - Keep the speaker's meaning. Never invent spoken words, and never change or regenerate the voice.

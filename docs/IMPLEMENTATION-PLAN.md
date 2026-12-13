@@ -2,6 +2,11 @@
 
 Branch: `universal-support`. Nothing is merged into `main` or released until the maintainer approves.
 
+**Decision (maintainer, 2026-12-13): MCP is deferred.** Any AI chat is covered by the copy/import plan workflow, and
+assistants that run on the computer (Claude Code, Codex) call the plan API directly (`AI_GUIDE.md`). The rows below
+marked Phase 3 to 5 (MCP server, connection scripts, ChatGPT tunnel) are not being built now; `scripts/operations.py`
+is the place to generate MCP tool definitions from if they are added later.
+
 ## Audit (Phase 1)
 
 - **Architecture:** `editor/server.py` (ThreadingHTTPServer on 127.0.0.1:8765, one in-process `LOCK`) serves

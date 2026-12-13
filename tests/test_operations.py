@@ -151,14 +151,14 @@ class PlanServer(unittest.TestCase):
 
     def test_2_apply_snapshot_and_activity(self):
         v = self.version()
-        code, r = call("/api/plan?name=srv&source=mcp", plan(v, {"op": "remove_words", "words": [4]}, description="Cut um"))
+        code, r = call("/api/plan?name=srv&source=assistant", plan(v, {"op": "remove_words", "words": [4]}, description="Cut um"))
         self.assertEqual((code, r["version"]), (200, v + 1))
         _, p = call("/api/project?name=srv")
         self.assertIn(4, p["edit"]["cutWords"])
         _, hist = call("/api/history?name=srv")
         self.assertTrue(any(h["label"].startswith("Before AI: Cut um") for h in hist))
         _, act = call("/api/ai-activity?name=srv")
-        self.assertEqual((act[-1]["source"], act[-1]["undone"]), ("mcp", False))
+        self.assertEqual((act[-1]["source"], act[-1]["undone"]), ("assistant", False))
 
     def test_3_stale_plan_is_a_conflict(self):
         v = self.version()

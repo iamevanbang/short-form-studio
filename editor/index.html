@@ -2317,7 +2317,7 @@ $('#shotBtn').onclick = async () => {
 function notesForAI() {
   const open = edit.notes.filter(n => n.status !== 'done');
   const lines = [`Please work through my notes on the video "${P.name}" from the Short Form Studio.`,
-    `Make the changes with Short Form Studio's editing operations (see AI_GUIDE.md: POST /api/plan, or the studio's MCP tools if connected), and finish each note with resolve_note: "done" with a short reply, or "question". Note ids are below. Edit file, for reference: ${P.editPath || `edits/${P.name}.edit.json`}.`, ''];
+    `Make the changes with Short Form Studio's editing operations (see AI_GUIDE.md: POST /api/plan), and finish each note with resolve_note: "done" with a short reply, or "question". Note ids are below. Edit file, for reference: ${P.editPath || `edits/${P.name}.edit.json`}.`, ''];
   open.forEach((n, k) => {
     const where = n.phrases.length ? `${rangeLabel(n.phrases)} (${fmt(n.start)}–${fmt(n.end)} in the original take)` : 'the whole video';
     lines.push(`${k + 1}. [note ${n.id}] ${where}`);
@@ -2592,7 +2592,7 @@ async function loadAiActivity() {
   if (!ok) return;
   const rows = data.slice(-5).reverse();
   const live = data.filter(r => !r.undone);
-  $('#aiActivity').innerHTML = rows.length ? `<div>Recent AI changes:</div>` + rows.map(r => `<div class="act ${r.undone ? 'undone' : ''}" title="${esc((r.summary || []).join('\n'))}"><b>${esc(r.description)}</b> · ${r.summary.length} change${r.summary.length === 1 ? '' : 's'} · ${r.source === 'mcp' ? 'connected assistant' : 'imported plan'} · ${new Date(r.time * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</div>`).join('')
+  $('#aiActivity').innerHTML = rows.length ? `<div>Recent AI changes:</div>` + rows.map(r => `<div class="act ${r.undone ? 'undone' : ''}" title="${esc((r.summary || []).join('\n'))}"><b>${esc(r.description)}</b> · ${r.summary.length} change${r.summary.length === 1 ? '' : 's'} · ${r.source === 'assistant' ? 'AI assistant' : 'imported plan'} · ${new Date(r.time * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</div>`).join('')
     + (live.length ? `<div class="row"><button id="aiUndo">↶ Undo last AI change</button></div>` : '') : '';
   const u = $('#aiUndo');
   if (u) u.onclick = async () => {

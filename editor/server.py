@@ -809,7 +809,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": False, "errors": [f"Couldn't read the plan: {e}"]}, 400)
             src = q.get("source", ["manual"])[0]
             code, r = apply_plan(name, plan, dry=q.get("dry", ["0"])[0] == "1",
-                                 source=src if src in ("manual", "mcp", "notes") else "manual")
+                                 source=src if src in ("manual", "assistant", "notes") else "manual")
             return self.send_json(r, code)
         if u.path == "/api/ai-undo":
             code, r = ai_undo(name, force=q.get("force", ["0"])[0] == "1")
