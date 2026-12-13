@@ -14,10 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fixture  # noqa: E402
 
-ENV = fixture.make()
-os.environ.update(ENV)
-import atexit, shutil  # noqa: E402
-atexit.register(shutil.rmtree, ENV["SFS_TEST_ROOT"], True)  # remove the throwaway studio afterwards
+ENV = fixture.env()
 sys.path.insert(0, str(fixture.APP / "scripts"))
 import settings  # noqa: E402
 import cut  # noqa: E402
@@ -90,27 +87,14 @@ class Server(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cut.paths("fixture")["edit"].unlink(missing_ok=True)
-        env = {**os.environ, "SFS_PORT": str(PORT)}
-        root = Path(ENV["SFS_TEST_ROOT"])
-        cls.log = open(root / "server.log", "w")
-        cls.proc = subprocess.Popen([sys.executable, str(fixture.APP / "editor" / "server.py")], cwd=fixture.APP,
-                                    env=env, stdout=cls.log, stderr=subprocess.STDOUT)
-        for _ in range(60):
-            try:
-                call("/api/projects")
-                return
-            except OSError:
-                time.sleep(0.25)
-        raise RuntimeError("test server did not start; see " + str(root / "server.log"))
+        cls.proc = fixture.start_server(PORT)
 
     @classmethod
     def tearDownClass(cls):
-        cls.proc.terminate()
-        cls.proc.wait(10)
-        cls.log.close()
+        fixture.stop_server(cls.proc)
 
     def test_1_lists_and_loads(self):
-        self.assertEqual(call("/api/projects"), (200, ["fixture"]))
+        self.assertIn("fixture", call("/api/projects")[1])
         code, p = call("/api/project?name=fixture")
         self.assertEqual(code, 200)
         self.assertEqual(len(p["words"]), 9)

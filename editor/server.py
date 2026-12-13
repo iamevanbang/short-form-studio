@@ -32,6 +32,7 @@ import contentskills  # noqa: E402
 import themes  # noqa: E402
 import effects  # noqa: E402
 import contact_sheet  # noqa: E402
+import operations  # noqa: E402
 import shutil  # noqa: E402
 import settings  # noqa: E402
 from urllib.parse import unquote  # noqa: E402
@@ -172,9 +173,140 @@ def snapshot(name, edit, label="", min_gap=60):
     if not label and files and time.time() - files[-1].stat().st_mtime < min_gap:
         return
     stamp = time.strftime("%Y%m%d-%H%M%S")
+    n = 1
+    while (d / f"{stamp}.json").exists():  # two snapshots in one second (e.g. before and after an AI plan)
+        stamp = f"{time.strftime('%Y%m%d-%H%M%S')}-{n}"
+        n += 1
     (d / f"{stamp}.json").write_text(json.dumps({"label": label, "time": time.time(), "edit": edit}), encoding="utf-8")
     for f in sorted(d.glob("*.json"))[:-HISTORY_KEEP]:
         f.unlink()
+    return stamp
+
+
+# ---------------- AI editing: plans, undo, activity, the copied request (scripts/operations.py) ----------------
+
+MAX_PLAN_BYTES = 512 * 1024
+
+
+def ai_log_path(name):
+    return HISTORY / name / "ai-activity.jsonl"
+
+
+def ai_activity(name, last=50):
+    f = ai_log_path(name)
+    if not f.exists():
+        return []
+    rows = []
+    for line in f.read_text(encoding="utf-8").splitlines():
+        try:
+            rows.append(json.loads(line))
+        except ValueError:
+            pass
+    undone = {r["undo"] for r in rows if "undo" in r}
+    plans = [{**r, "undone": r["id"] in undone} for r in rows if "undo" not in r]
+    return plans[-last:]
+
+
+def ai_log(name, row):
+    f = ai_log_path(name)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    with open(f, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(row) + "\n")
+
+
+def plan_lists():
+    fx = [i["id"] for g in effects.catalog()["groups"] for i in g["items"]]
+    snd = [x["id"] for x in contentskills.sfx_catalog()]
+    sty = [x["id"] for x in graphics.list_styles()]
+    return fx, snd, sty
+
+
+def apply_plan(name, plan, dry=False, source="manual"):
+    """Check (dry) or apply an editing plan. Returns (http status, reply)."""
+    with LOCK:
+        words, current = cut.load(name)
+        fx, snd, sty = plan_lists()
+        new, summary, errors = operations.run_plan(plan, words, current, fx, snd, sty)
+        stale = isinstance(plan, dict) and plan.get("base_version") != current["version"]
+        if errors:
+            return 400, {"ok": False, "errors": errors, "summary": summary, "version": current["version"]}
+        if dry:
+            return 200, {"ok": True, "dry": True, "summary": summary, "version": current["version"], "stale": stale}
+        if stale:
+            return 409, {"ok": False, "conflict": True, "version": current["version"],
+                         "errors": [f"The video changed since this plan was made (it is at version {current['version']}, "
+                                    f"the plan was for {plan.get('base_version')!r}). Read it again and rebuild the plan."]}
+        desc = str(plan.get("description") or "AI edit")[:80]
+        snap = snapshot(name, current, f"Before AI: {desc}"[:60])
+        new["version"] = current["version"] + 1
+        cut.save_edit(name, new)
+        row = {"id": f"{int(time.time() * 1000)}", "time": time.time(), "source": source, "description": desc,
+               "summary": summary, "snapshot": snap, "version": new["version"]}
+        ai_log(name, row)
+        return 200, {"ok": True, "applied": True, "summary": summary, "version": new["version"], "activity": row}
+
+
+def ai_undo(name, force=False):
+    """Put the edit back to how it was just before the last AI plan that hasn't been undone."""
+    with LOCK:
+        todo = [r for r in ai_activity(name, last=10 ** 6) if not r["undone"]]
+        if not todo:
+            return 400, {"ok": False, "errors": ["There's no AI change to undo."]}
+        row = todo[-1]
+        _, current = cut.load(name)
+        if current["version"] != row["version"] and not force:
+            return 409, {"ok": False, "conflict": True, "version": current["version"],
+                         "errors": ["The video was edited after this AI change. Undoing it also undoes those later edits."]}
+        f = HISTORY / name / f"{row['snapshot']}.json"
+        if not f.exists():
+            return 400, {"ok": False, "errors": ["The snapshot from before that change is gone from History."]}
+        before = json.loads(f.read_text(encoding="utf-8"))["edit"]
+        snapshot(name, current, "Before undoing an AI change")
+        before["version"] = current["version"] + 1
+        cut.save_edit(name, {**cut.DEFAULT_EDIT, **before})
+        ai_log(name, {"undo": row["id"], "time": time.time()})
+        return 200, {"ok": True, "undone": row["description"], "version": before["version"]}
+
+
+def ai_request(name, instructions=""):
+    """The text the person copies into any AI chat (manual mode): transcript with word indexes, what's on the
+    video now, the studio's lists, the plan format, and their request. The video itself is never included."""
+    words, edit = cut.load(name)
+    fx, snd, sty = plan_lists()
+    cut_w, cut_p = set(edit["cutWords"]), set(edit["cutPhrases"])
+    out = [f"I'm editing a short video in Short Form Studio. Please reply with ONLY a JSON editing plan (no other "
+           f"text) that makes the changes I ask for at the end, using the operations and ids listed here.",
+           "",
+           "Rules: keep my meaning; never invent words I didn't say; cut whole words only; use effects sparingly "
+           "and only from the list; if something is unclear, reply with a plan containing no operations and put "
+           "your question in \"description\".",
+           "",
+           f"Video: \"{name}\". Current version: {edit['version']} (use it as base_version).",
+           "",
+           "TRANSCRIPT. Each phrase is #id (start seconds), then [word index]word. Words marked ~ are already cut; "
+           "phrases marked (CUT) are cut.", ""]
+    for ph in words["phrases"]:
+        ws = " ".join(f"[{i}]{'~' if i in cut_w else ''}{words['words'][i]['w']}" for i in ph["words"])
+        out.append(f"#{ph['id']} ({ph['start']:.1f}s){' (CUT)' if ph['id'] in cut_p else ''} {ws}")
+    out += ["", "ON THE VIDEO NOW:"]
+    out.append("Overlays (by index): " + ("; ".join(f"{k}: {json.dumps(g, ensure_ascii=False)}"
+                                                   for k, g in enumerate(edit["graphics"])) or "none"))
+    out.append("Effects (by index): " + ("; ".join(f"{k}: {json.dumps(e)}" for k, e in enumerate(edit["effects"])) or "none"))
+    out.append(f"Captions: {'on' if edit.get('captions', True) else 'off'}. Style: {edit.get('style') or 'default'}.")
+    open_notes = [n for n in edit.get("notes", []) if n.get("status") == "open"]
+    if open_notes:
+        out.append("Open notes from me (resolve each with resolve_note): " +
+                   "; ".join(f"{n['id']}: {n.get('text', '')}" for n in open_notes))
+    out += ["", "AVAILABLE IDS:", "Effects: " + ", ".join(fx), "Sounds: " + ", ".join(snd),
+            "Styles: " + (", ".join(sty) or "none saved"), "",
+            "PLAN FORMAT AND OPERATIONS:", json.dumps(operations.schema(), indent=1, ensure_ascii=False), "",
+            "Example reply:",
+            json.dumps({"schema_version": operations.SCHEMA_VERSION, "base_version": edit["version"],
+                        "description": "Cut the filler and add a hook",
+                        "operations": [{"op": "remove_filler_words"},
+                                       {"op": "add_hook_title", "lines": [{"text": "YOUR HOOK", "word": 0}]}]}),
+            "", "MY REQUEST:", instructions.strip() or "(Work through my open notes.)"]
+    return "\n".join(out)
 
 
 # ---------------- removing a video (🗑 next to "Open a video…") ----------------
@@ -279,8 +411,11 @@ def delete_style(sid):
     return {"removed": removed, "moved": moved, "default": new_default}
 
 
-def read_body(handler):
-    return json.loads(handler.rfile.read(int(handler.headers.get("Content-Length", 0))) or b"{}")
+def read_body(handler, limit=None):
+    n = int(handler.headers.get("Content-Length", 0))
+    if limit and n > limit:
+        raise ValueError(f"That's too big ({n // 1024} KB; the limit is {limit // 1024} KB).")
+    return json.loads(handler.rfile.read(n) or b"{}")
 
 
 def save_upload(handler, dest):
@@ -531,6 +666,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(json.loads(f.read_text(encoding="utf-8")) if f.exists()
                                       else {"error": "not found"}, 200 if f.exists() else 404)
             return self.send_json(history_list(name))
+        if u.path == "/api/plan-schema":
+            return self.send_json(operations.schema())
+        if u.path in ("/api/ai-request", "/api/ai-activity"):
+            name = self.project_name(q)
+            if not name:
+                return
+            if u.path == "/api/ai-activity":
+                return self.send_json(ai_activity(name))
+            return self.send_json({"text": ai_request(name, q.get("text", [""])[0][:4000])})
         if u.path == "/api/status":
             name = self.project_name(q)
             if name:
@@ -658,6 +802,18 @@ class Handler(BaseHTTPRequestHandler):
         name = self.project_name(q)
         if not name:
             return
+        if u.path == "/api/plan":
+            try:
+                plan = read_body(self, MAX_PLAN_BYTES)
+            except ValueError as e:
+                return self.send_json({"ok": False, "errors": [f"Couldn't read the plan: {e}"]}, 400)
+            src = q.get("source", ["manual"])[0]
+            code, r = apply_plan(name, plan, dry=q.get("dry", ["0"])[0] == "1",
+                                 source=src if src in ("manual", "mcp", "notes") else "manual")
+            return self.send_json(r, code)
+        if u.path == "/api/ai-undo":
+            code, r = ai_undo(name, force=q.get("force", ["0"])[0] == "1")
+            return self.send_json(r, code)
         if u.path == "/api/edit":
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             with LOCK:

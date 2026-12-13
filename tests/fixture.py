@@ -20,6 +20,52 @@ PHRASES = [[0, 1, 2, 3], [4, 5, 6], [7, 8]]
 DURATION = 6.0
 
 
+_ENV = None
+
+
+def env():
+    """The one throwaway studio for this test run (made on first use, deleted when the run ends)."""
+    global _ENV
+    if _ENV is None:
+        import atexit, shutil
+        _ENV = make()
+        os.environ.update(_ENV)
+        atexit.register(shutil.rmtree, _ENV["SFS_TEST_ROOT"], True)
+    return _ENV
+
+
+def add_project(name):
+    """Another project on the same synthetic take (fresh edit)."""
+    data = Path(env()["SFS_TEST_ROOT"]) / "data"
+    src = json.loads((data / "edits" / "fixture.words.json").read_text(encoding="utf-8"))
+    (data / "edits" / f"{name}.words.json").write_text(json.dumps(src), encoding="utf-8")
+    (data / "edits" / f"{name}.edit.json").unlink(missing_ok=True)
+    return name
+
+
+def start_server(port):
+    """Run editor/server.py against the throwaway studio. Returns the process; call stop_server(proc) after."""
+    import subprocess, sys, time, urllib.request
+    root = Path(env()["SFS_TEST_ROOT"])
+    log = open(root / f"server-{port}.log", "w")
+    proc = subprocess.Popen([sys.executable, str(APP / "editor" / "server.py")], cwd=APP,
+                            env={**os.environ, "SFS_PORT": str(port)}, stdout=log, stderr=subprocess.STDOUT)
+    proc.log = log
+    for _ in range(80):
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/api/projects", timeout=2)
+            return proc
+        except OSError:
+            time.sleep(0.25)
+    raise RuntimeError(f"test server did not start; see {root / f'server-{port}.log'}")
+
+
+def stop_server(proc):
+    proc.terminate()
+    proc.wait(10)
+    proc.log.close()
+
+
 def make(root=None):
     root = Path(root or tempfile.mkdtemp(prefix="sfs-test-"))
     data, exports = root / "data", root / "exports"
