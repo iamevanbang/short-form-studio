@@ -1,6 +1,6 @@
 # Short Form Studio: checks this computer for everything the studio needs. Changes nothing.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File setup\check.ps1
-# Prints a readable report, then one line starting with SFS_CHECK_JSON for Claude to read.
+# Prints a readable report, then one line starting with SFS_CHECK_JSON for an AI assistant to read.
 $ErrorActionPreference = 'SilentlyContinue'
 $app = Split-Path -Parent $PSScriptRoot
 $r = [ordered]@{}

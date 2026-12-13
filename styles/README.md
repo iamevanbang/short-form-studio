@@ -9,7 +9,7 @@ otherwise `settings.json` -> `defaultStyle`.
    `reference/<id>.<ext>`, contact sheets go to `reference/<id>-sheet-N.jpg` (a frame every
    0.5 s, timestamped), and `<id>.json` is created as a copy of the default with
    `"status": "waiting"`.
-2. The user tells Claude: **"build my style from <id>"**. Claude then:
+2. The user tells their AI assistant: **"build my style from <id>"**. The assistant then:
    - reads the contact sheets (and pulls full-size frames with ffmpeg where detail matters),
    - fills in `<id>.json`: `name`, `notes` (what the look is), and the `captions`, `hook`,
      `stat`, `list` blocks (fonts, sizes in 1080x1920 px, colors, outline, positions),

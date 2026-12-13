@@ -439,7 +439,7 @@
     <input type="file" id="refIn" accept="video/*,.mov,.mp4,.m4v" hidden>
     <div id="notebox">
       <details id="noteDetails">
-        <summary>✎ Ask Claude for something custom (notes)</summary>
+        <summary>✎ AI Editing Notes: ask for something custom</summary>
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
           <div id="noteTarget"></div>
           <textarea id="noteText" placeholder="e.g. tighten the pause before this · make the hook say 'STOP SCROLLING' · put this list on the left"></textarea>
@@ -449,14 +449,14 @@
             <button id="sendNote">Add note <kbd>Ctrl+Enter</kbd></button>
           </div>
           <div id="shotPreview"></div>
-          <div id="copyRow"><button id="copyNotes" class="primary" title="Copies every open note, with its phrases, times and screenshots, ready to paste into your Claude chat">📋 Copy notes for Claude</button><span class="hint" id="copyHint"></span></div>
+          <div id="copyRow"><button id="copyNotes" class="primary" title="Copies every open note, with its phrases, times and screenshots, ready to paste into your AI assistant's chat">📋 Copy notes for AI</button><span class="hint" id="copyHint"></span></div>
           <div id="notes"></div>
         </div>
       </details>
     </div>
     <div id="stepFoot">
       <button id="fBack">← Back</button>
-      <button id="askBtn" title="Write a note for Claude on the selected phrases">✎ Ask Claude</button>
+      <button id="askBtn" title="Write a note for your AI assistant on the selected phrases">✎ Ask AI</button>
       <a href="#" id="keysLink" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">⌨</a>
       <span class="spacer"></span>
       <button id="fNext"></button>
@@ -593,7 +593,7 @@ const GUIDE = {
       '<b>Choosing a reference:</b> pick a talking-head short in your niche whose look you\'d love to have, with its captions and titles burned into the video. 30–60 seconds is plenty. It should show a hook title and captions, and a list if you use those.',
       '<b>No reference handy?</b> Click <b>🎨 New style from a theme</b> to start from one of 17 ready-made looks, then adjust colors and fonts under <b>Quick tweaks</b>.',
       '<b>Getting the file:</b> use the saved MP4 from your own drafts, or a screen recording of the video playing. It\'s only studied here to copy the look. Never post someone else\'s video.',
-      'After uploading, the studio makes <b>contact sheets</b> (a frame every half second). Then tell Claude in chat <b>"build my style from ref-02"</b> (use the style\'s code). Claude studies the fonts, colors, sizes, positions and pacing and fills in the style.',
+      'After uploading, the studio makes <b>contact sheets</b> (a frame every half second). Then tell your AI assistant <b>"build my style from ref-02"</b> (use the style\'s code). It studies the fonts, colors, sizes, positions and pacing and fills in the style.',
       'Use <b>Quick tweaks</b> to fine-tune any time: font, size, colors, words per caption. The sample updates automatically.',
       'A style is reused for every video. Click <b>Make default for new videos</b> so imports start with it.',
     ], next: 'Style looks good: import a video →' },
@@ -624,7 +624,7 @@ const GUIDE = {
       '<b>List:</b> select every phrase where you walk through the steps. Each item appears when you say its first word, so <b>start items with words you actually say</b> ("Trial Reel" if you say "trial reel").',
       'Captions hide while a hook or stat is on screen. If captions cover your mouth, move the <b>Caption height</b> slider (the yellow line) for the whole video, or <b>select phrases and drag the dashed caption box</b> to move just those. Hooks, stats and lists can be dragged the same way (purple boxes).',
       'Turn on <b>Safe zones</b> to see where the app\'s buttons and text will cover your video. Keep words out of the shaded areas.',
-      'Want something custom? Open <b>✎ Ask Claude</b> at the bottom, write a note on the selected phrases, add a <b>📸 Screenshot</b> of the frame, then click <b>📋 Copy notes for Claude</b> and paste into chat. Claude works through them all at once.',
+      'Want something custom? Open <b>✎ Ask AI</b> at the bottom, write a note on the selected phrases, add a <b>📸 Screenshot</b> of the frame, then click <b>📋 Copy notes for AI</b> and paste them to your AI assistant. It works through them all at once.',
       'Click a purple tag to <b>edit</b> a graphic, or ✕ to remove it.',
       '<b>✨ Effect:</b> select a phrase and pick one. <b>Moments</b> (flash, glitch, whip…) are a quick hit as the phrase starts; <b>looks</b> (VHS, grain, lighting…) cover the selection. They sit on the ✨ Effects row of the timeline: drag to move, drag the handle at either end to make it shorter or longer, click to change. The live draft only labels them: render a <b>Preview</b> to see them. Use them sparingly.',
       '<b>Click any word</b> for quick actions: <b>★ Emphasize</b> (bigger, in your emphasis color), <b>fix spelling</b>, <b>＋ Big stat</b> on that word, or hide captions for that phrase.',
@@ -729,7 +729,7 @@ async function openStyleStep() {
   renderStylePanel();
   refreshSample();
   clearInterval(stylePoll);
-  stylePoll = setInterval(async () => {   // pick up Claude finishing a style, or contact sheets finishing
+  stylePoll = setInterval(async () => {   // pick up the AI assistant finishing a style, or contact sheets finishing
     if (step !== 0) return clearInterval(stylePoll);
     const before = JSON.stringify(STY.styles.map(x => [x.id, x.status, x.sheets.length, x.notes, x.job && x.job.state]));
     await loadStyles();
@@ -775,7 +775,7 @@ function renderStylePanel() {
   $('#stylePanel').innerHTML = `
     <div class="row">
       <label style="color:var(--dim)">${P ? 'Style for this video' : 'Style'}</label>
-      <select id="styleSel">${STY.styles.map(x => `<option value="${x.id}" ${x.id === sid ? 'selected' : ''}>${esc(x.name)} (${x.id})${x.id === STY.default ? ' · default' : ''}${x.status === 'waiting' ? ' · waiting for Claude' : ''}</option>`).join('')}</select>
+      <select id="styleSel">${STY.styles.map(x => `<option value="${x.id}" ${x.id === sid ? 'selected' : ''}>${esc(x.name)} (${x.id})${x.id === STY.default ? ' · default' : ''}${x.status === 'waiting' ? ' · waiting for AI' : ''}</option>`).join('')}</select>
       <button id="styleDefault" ${st.id === STY.default ? 'disabled' : ''}>${st.id === STY.default ? '✓ Default for new videos' : 'Make default for new videos'}</button>
       <button id="styleDelete" title="Delete this style, its reference video and contact sheets">🗑 Delete style</button>
       <span class="spacer"></span>
@@ -784,8 +784,8 @@ function renderStylePanel() {
     </div>
     ${busy ? '<div class="waiting">Uploading done. Making contact sheets of the reference…</div>' : ''}
     ${st.job && st.job.state === 'error' ? `<div class="waiting">Couldn't read that video: ${esc(st.job.message)}</div>` : ''}
-    ${st.status === 'waiting' && !busy ? `<div class="waiting"><b>Next: let Claude study this reference.</b> In chat, say: <b>build my style from ${st.id}</b><br>
-      Until then, this style is a copy of your default, so it's safe to use. This page updates by itself when Claude is done.</div>` : ''}
+    ${st.status === 'waiting' && !busy ? `<div class="waiting"><b>Next: let your AI assistant study this reference.</b> Tell it: <b>build my style from ${st.id}</b><br>
+      Until then, this style is a copy of your default, so it's safe to use. This page updates by itself when it's done.</div>` : ''}
     ${st.notes ? `<p class="notes"><b>What this style copies:</b> ${esc(st.notes)}</p>` : ''}
     <h3>Sample</h3>
     <div class="row"><span class="seg"><button data-kind="hook" class="${sampleKind === 'hook' ? 'on' : ''}">Hook + captions</button><button data-kind="list" class="${sampleKind === 'list' ? 'on' : ''}">List + captions</button></span>
@@ -873,7 +873,7 @@ $('#refIn').onchange = e => {
     await loadStyles();
     if (!P) { await api(`/api/style-default?id=${r.id}`, { method: 'POST' }); await loadStyles(); }
     renderStylePanel();
-    toast(`Uploaded as ${r.id}. Next, tell Claude in chat: build my style from ${r.id}`);
+    toast(`Uploaded as ${r.id}. Next, tell your AI assistant: build my style from ${r.id}`);
   };
   xhr.onerror = () => toast('Upload failed. Is the studio still running?');
   xhr.send(file);
@@ -991,7 +991,7 @@ function openWordMenu(i, e) {
     <button class="it ${z && z != 1 ? 'on' : ''}" data-a="zoom">Punch-in zoom on this phrase</button>
     <button class="it" data-a="stat">＋ Big stat on this word</button>
     <button class="it" data-a="hook">＋ Hook title on this phrase</button>
-    <button class="it" data-a="note">✎ Note to Claude about this</button>`;
+    <button class="it" data-a="note">✎ Note for AI about this</button>`;
   const m = $('#wordMenu'); m.classList.add('show');
   const x = Math.min(e.clientX + 6, innerWidth - 262), y = Math.min(e.clientY + 10, innerHeight - m.offsetHeight - 8);
   m.style.left = x + 'px'; m.style.top = y + 'px';
@@ -1117,7 +1117,7 @@ const TOURS = {
   0: [
     { el: '#stylePanel .row', t: 'Pick your look', x: 'Your style is how captions and titles look. It\'s saved and reused for every video.' },
     { el: '#styleTheme', t: 'Quickest: a theme', x: 'Start from one of 17 ready-made looks.' },
-    { el: '#styleNew', t: 'Or copy a video you love', x: 'Upload a reference video and ask Claude to match its look.' },
+    { el: '#styleNew', t: 'Or copy a video you love', x: 'Upload a reference video and ask your AI assistant to match its look.' },
     { el: '#knobs', t: 'Fine-tune', x: 'Change fonts, colors and sizes here. The sample picture updates as you go.' },
     { el: '#fNext', t: 'Happy with it?', x: 'Move on when the sample looks right.', go: 'Click the orange button' },
   ],
@@ -1138,7 +1138,7 @@ const TOURS = {
   4: [
     { el: '#gRender', t: 'Render a preview', x: 'Makes the real video at low resolution, usually in 10–20 seconds.', go: 'Click <b>Render preview</b>' },
     { el: '#views', t: 'Switch views', x: '<b>Live draft</b> is for editing, <b>Preview</b> is the render, <b>Final</b> is your export.' },
-    { el: '#askBtn', t: 'Want a change?', x: 'Go back a step to fix it yourself, or write a note (with a 📸 screenshot) for Claude.' },
+    { el: '#askBtn', t: 'Want a change?', x: 'Go back a step to fix it yourself, or write a note (with a 📸 screenshot) for your AI assistant.' },
     { el: '#fNext', t: 'Looks great?', x: 'Watch it with sound all the way through, then export.', go: 'Click <b>Looks great: export</b>' },
   ],
   5: [
@@ -1948,18 +1948,18 @@ function renderCheck() {
 function renderNotes() {
   $('#notes').innerHTML = [...edit.notes].reverse().map(n => `
     <div class="note" data-note="${n.id}">
-      <div class="top"><span class="pill ${n.status}">${n.status === 'open' ? 'waiting for Claude' : n.status === 'question' ? 'Claude asks' : 'done'}</span>
+      <div class="top"><span class="pill ${n.status}">${n.status === 'open' ? 'waiting for AI' : n.status === 'question' ? 'AI asks' : 'done'}</span>
         <span>${n.phrases.length ? rangeLabel(n.phrases) : 'whole video'}</span>
         ${n.status === 'open' ? '<button class="del" title="Delete note">✕</button>' : ''}</div>
       <div>${esc(n.text)}</div>
       ${n.shot ? `<div class="shot"><img src="/media/file?path=${encodeURIComponent(n.shot.path)}" alt="Screenshot at ${fmt(n.shot.at)}"><span>📸 at ${fmt(n.shot.at)} in the ${n.shot.view === 'live' ? 'edited video' : n.shot.view}</span></div>` : ''}
-      ${n.reply ? `<div class="reply">Claude: ${esc(n.reply)}</div>` : ''}
+      ${n.reply ? `<div class="reply">AI: ${esc(n.reply)}</div>` : ''}
     </div>`).join('');
   const open = edit.notes.filter(n => n.status !== 'done').length;
   $('#copyNotes').disabled = !open;
-  $('#copyHint').textContent = open ? `${open} open note${open > 1 ? 's' : ''}. Paste into your Claude chat after copying.` : 'No open notes yet.';
-  $('#noteDetails summary').textContent = `✎ Ask Claude for something custom (notes)${open ? ` · ${open} open` : ''}`;
-  $('#askBtn').textContent = `✎ Ask Claude${open ? ` (${open})` : ''}`;
+  $('#copyHint').textContent = open ? `${open} open note${open > 1 ? 's' : ''}. Paste them to your AI assistant after copying.` : 'No open notes yet.';
+  $('#noteDetails summary').textContent = `✎ AI Editing Notes: ask for something custom${open ? ` · ${open} open` : ''}`;
+  $('#askBtn').textContent = `✎ Ask AI${open ? ` (${open})` : ''}`;
 }
 
 // ================= saving =================
@@ -1984,7 +1984,7 @@ async function save() {
     if (!dirty) { segs = data.segments; P.layouts = data.layouts; P.style = data.style; P.overlay = data.overlay; P.cues = data.cues; liveKey = ''; renderTimeline(); placeCapDrag(); }
     status('Saved');
   } else if (code === 409) {
-    toast('Claude just updated this edit, so it was reloaded.');
+    toast('Your AI assistant just updated this edit, so it was reloaded.');
     await loadProject(P.name, false);
     status('Reloaded');
   } else status('Save failed');
@@ -2270,7 +2270,7 @@ function sendNote() {
     ...(pendingShot ? { shot: pendingShot } : {}),
   });
   $('#noteText').value = ''; pendingShot = null; $('#shotPreview').innerHTML = '';
-  changed(); toast('Note saved. When your notes are done, click 📋 Copy notes for Claude and paste them into chat.');
+  changed(); toast('Note saved. When your notes are done, click 📋 Copy notes for AI and paste them to your AI assistant.');
 }
 $('#sendNote').onclick = sendNote;
 let pendingShot = null;
@@ -2288,7 +2288,7 @@ $('#shotBtn').onclick = async () => {
   if (!selected.size && live) { const ph = P.phrases.find(p => t >= p.start - 0.3 && t <= p.end + 0.3); if (ph) { selected = new Set([ph.id]); anchor = ph.id; renderPhrases(); renderTarget(); } }
   $('#noteText').focus();
 };
-function notesForClaude() {
+function notesForAI() {
   const open = edit.notes.filter(n => n.status !== 'done');
   const lines = [`Please work through my notes on the video "${P.name}" from the Short Form Studio.`,
     `Edit file: ${P.editPath || `edits/${P.name}.edit.json`} (each note has an id). Do them all, then set each note's "status" to "done" with a short "reply", or to "question" with your question in "reply".`, ''];
@@ -2303,10 +2303,10 @@ function notesForClaude() {
   return lines.join('\n');
 }
 $('#copyNotes').onclick = async () => {
-  const text = notesForClaude();
+  const text = notesForAI();
   try { await navigator.clipboard.writeText(text); }
   catch { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
-  toast('Copied. Paste it into your Claude chat (Ctrl+V).');
+  toast('Copied. Paste it to your AI assistant (Ctrl+V).');
 };
 $('#noteText').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sendNote(); } });
 $('#notes').addEventListener('click', e => {
@@ -2439,7 +2439,7 @@ async function startRender(mode) {
   status(mode === 'final' ? 'Exporting final…' : 'Rendering preview…');
 }
 function exportFinal() {
-  if (edit.notes.some(n => n.status === 'open') && !confirm('Some notes are still waiting for Claude. Export anyway?')) return;
+  if (edit.notes.some(n => n.status === 'open') && !confirm('Some notes are still waiting for your AI assistant. Export anyway?')) return;
   startRender('final');
 }
 function updateRenderButtons(busy) {
@@ -2509,13 +2509,13 @@ function watchImport(name) {
   }, 700);
 }
 
-// ================= polling: Claude's changes + render progress =================
+// ================= polling: AI assistant changes + render progress =================
 setInterval(async () => {
   if (!P) return;
   const { data } = await api(`/api/status?${q()}`);
   if (data.version > edit.version && !dirty && !saving) {
     await loadProject(P.name, false);
-    toast('Claude updated the edit.');
+    toast('Your AI assistant updated the edit.');
   }
   const job = data.job;
   if (job && job.state === 'checking') {

@@ -1,9 +1,7 @@
 # Short Form Studio: notes for Claude
 
-Short Form Studio is a local video editor for talking-head shorts (Reels, TikTok, Shorts). It runs on the person's
-own computer: a small Python server (`editor/server.py`, http://127.0.0.1:8765) and a single-page UI
-(`editor/index.html`). Nothing is uploaded anywhere. See README.md for what it does and CREDITS.md for where every
-piece comes from.
+Short Form Studio is a local video editor for talking-head shorts. The shared guide for every AI assistant is
+`AI_GUIDE.md`; this file adds the Claude-specific setup.
 
 ## First run: set the studio up
 
@@ -52,26 +50,8 @@ their OK.
 Windows 10/11 only for now. On macOS or Linux, say it's untested there; they need Python 3.10+, FFmpeg with libass
 and `python -m pip install -r requirements.txt`, then `python editor/server.py`.
 
-## Everyday requests
+## Everything else
 
-- **Notes from the studio.** The person writes notes on phrases in the studio (✎ Ask Claude) and pastes the copied
-  text here. It names the edit file and each note's id. Make each change in that edit file, then set the note's
-  `"status"` to `"done"` with a short `"reply"`, or `"question"` with your question in `"reply"`. The open studio
-  picks changes up by itself.
-- **"Build my style from ref-NN".** Follow `styles/README.md`.
-- **Where things are.** Project data lives in the folder chosen in ⚙ Settings (default `~/Short Form Studio`):
-  `takes/` (videos), `edits/` (`<name>.edit.json`, the editing decisions), `review/`, `final/`, `styles/`.
-  `studio-settings.json` next to the app records the chosen folders. Use `scripts/settings.py` (`data_dir()`,
-  `export_dir()`) rather than assuming paths.
-- **Restart after Python changes.** The page is read from disk on each request, so `index.html` changes only need a
-  browser refresh. Changes to `.py` files need the server restarted: stop the `pythonw ... editor\server.py`
-  process, then run `editor\launch.ps1`.
-
-## Rules for working on this code
-
-- Never edit files in `third_party/`. They are unmodified copies of Blotato ContentSkills (MIT). Glue code goes in
-  `scripts/contentskills.py`.
-- Update `CREDITS.md` whenever anything from another project is copied or adapted. Only add fonts with free, open
-  licenses, and keep their license files next to them in `fonts/`.
-- Never commit anyone's videos, edits, exports or reference clips. `.gitignore` keeps the data folders out.
-- Keep the studio self-serve: prefer an in-app button or tip over a step that only works by chatting with Claude.
+Read `AI_GUIDE.md`: the shared guide for every assistant (project files, editing operations and plans, notes,
+styles, editing rules, security, working on the code). Change videos through the studio's editing operations
+(`/api/plan`), not by writing edit files directly.
