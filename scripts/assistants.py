@@ -9,6 +9,7 @@ Chosen in ⚙ Settings ("aiAssistant"): "auto" (Claude Code if found, else Codex
 "codex" or "paste" (copy the request into any AI chat by hand)."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -74,26 +75,46 @@ def check_sign_in(kind):
     return p.returncode == 0 and "not logged in" not in text.lower(), text[-200:]
 
 
-def open_sign_in(kind):
-    """Open a window on this PC where the person signs the tool in with their own account (the browser opens
-    for it). The studio never sees or stores the password or token."""
+_sign_ins = {}   # kind -> {"proc", "url", "output"}: a sign-in running in the background
+
+
+def open_sign_in(kind, visible=False):
+    """Start the tool's own sign-in (claude auth login / codex login) with no window: it opens the person's
+    browser, and the login lands in the tool's own files. The studio never sees or stores the password or token.
+    The sign-in link it prints is kept, so the page can offer it if the browser didn't open.
+    visible=True opens it in a console window instead (fallback if the hidden one can't finish)."""
     exe = find(kind)
     if not exe:
         raise RuntimeError(f"{NAMES[kind]} isn't installed on this PC.")
-    args = "auth login" if kind == "claude" else "login"
-    script = Path(tempfile.gettempdir()) / f"sfs-sign-in-{kind}.cmd"
-    script.write_text("@echo off\r\n"
-                      f"title Sign in to {NAMES[kind]} for Short Form Studio\r\n"
-                      f"echo Signing in to {NAMES[kind]} with your own account. Your browser will open.\r\n"
-                      "echo.\r\n"
-                      f"\"{exe}\" {args}\r\n"
-                      "echo.\r\n"
-                      "echo Done. Close this window and go back to Short Form Studio.\r\n"
-                      "pause\r\n", encoding="utf-8")
-    if os.name == "nt":
-        subprocess.Popen(["cmd.exe", "/c", str(script)], env=_env(kind), creationflags=subprocess.CREATE_NEW_CONSOLE)
-    else:
-        subprocess.Popen([exe] + args.split(), env=_env(kind))
+    args = ["auth", "login"] if kind == "claude" else ["login"]
+    old = _sign_ins.pop(kind, None)
+    if old and old["proc"].poll() is None:
+        _kill(old["proc"])
+    if visible and os.name == "nt":
+        p = subprocess.Popen([exe] + args, env=_env(kind), creationflags=subprocess.CREATE_NEW_CONSOLE)
+        _sign_ins[kind] = {"proc": p, "url": "", "output": ""}
+        return
+    p = subprocess.Popen([exe] + args, env=_env(kind), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                         stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
+    job = _sign_ins[kind] = {"proc": p, "url": "", "output": ""}
+
+    def read():
+        for raw in iter(p.stdout.readline, b""):
+            line = raw.decode("utf-8", errors="replace")
+            job["output"] = (job["output"] + line)[-2000:]
+            m = re.search(r"https://\S+", line)
+            if m and not job["url"]:
+                job["url"] = m.group(0).rstrip(".,)")
+    threading.Thread(target=read, daemon=True).start()
+    threading.Timer(600, lambda: p.poll() is None and _kill(p)).start()   # give up after 10 minutes
+
+
+def sign_in_progress(kind):
+    """For the page: the sign-in link (if the tool printed one) and whether the background sign-in has ended."""
+    job = _sign_ins.get(kind)
+    if not job:
+        return {"running": False, "url": ""}
+    return {"running": job["proc"].poll() is None, "url": job["url"]}
 
 
 def signed_in(kind):

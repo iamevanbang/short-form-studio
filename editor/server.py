@@ -710,7 +710,7 @@ class Handler(BaseHTTPRequestHandler):
             if kind not in ("claude", "codex"):
                 return self.send_json({"error": "unknown assistant"}, 400)
             ok, detail = assistants.check_sign_in(kind)
-            return self.send_json({"kind": kind, "signedIn": ok, "detail": detail})
+            return self.send_json({"kind": kind, "signedIn": ok, "detail": detail, **assistants.sign_in_progress(kind)})
         if u.path == "/api/plan-schema":
             return self.send_json(operations.schema())
         if u.path in ("/api/ai-request", "/api/ai-activity"):
@@ -851,7 +851,7 @@ class Handler(BaseHTTPRequestHandler):
             if kind not in ("claude", "codex"):
                 return self.send_json({"error": "unknown assistant"}, 400)
             try:
-                assistants.open_sign_in(kind)
+                assistants.open_sign_in(kind, visible=q.get("window", ["0"])[0] == "1")
             except (RuntimeError, OSError) as e:
                 return self.send_json({"ok": False, "error": str(e)}, 400)
             return self.send_json({"ok": True})

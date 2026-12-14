@@ -1446,17 +1446,27 @@ function signInRow(el, kind, msg) {
       AI.signedIn[kind] = true; loadAi();
       return true;
     }
-    if (!quiet) msgEl.textContent = 'Not signed in yet.';
+    if (ok && started) {   // offer the link if the browser didn't open; a window if the background sign-in gave up
+      const link = data.url ? ` Browser didn't open? <a href="${esc(data.url)}" target="_blank" rel="noopener">Open the sign-in page</a>.` : '';
+      const ended = !data.running ? ' It stopped before finishing: <a href="#" class="sgWin">try it in a window</a>.' : '';
+      msgEl.innerHTML = `Finish signing in in your browser; this updates by itself.${link}${ended}`;
+      const w = msgEl.querySelector('.sgWin'); if (w) w.onclick = e => { e.preventDefault(); start(true); };
+      if (!data.running) { clearInterval(signPoll); signPoll = null; }
+    } else if (!quiet) msgEl.textContent = 'Not signed in yet.';
     return false;
   };
-  el.querySelector('.sgCheck').onclick = () => check(false);
-  el.querySelector('.sgIn').onclick = async () => {
-    const { ok, data } = await api(`/api/ai-signin?kind=${kind}`, { method: 'POST' });
-    if (!ok) { msgEl.textContent = data.error || "Couldn't open the sign-in window."; return; }
-    msgEl.textContent = 'A sign-in window opened (it may be behind this one). Finish signing in there; this updates by itself.';
+  let started = false;
+  const start = async (inWindow) => {
+    const { ok, data } = await api(`/api/ai-signin?kind=${kind}${inWindow ? '&window=1' : ''}`, { method: 'POST' });
+    if (!ok) { msgEl.textContent = data.error || "Couldn't start the sign-in."; return; }
+    started = true;
+    msgEl.textContent = inWindow ? 'A sign-in window opened (it may be behind this one). Finish there; this updates by itself.'
+      : 'Your browser is opening the sign-in page. Finish signing in there; this updates by itself.';
     clearInterval(signPoll); let n = 0;
-    signPoll = setInterval(async () => { if (++n > 60 || await check(true)) { clearInterval(signPoll); signPoll = null; } }, 4000);
+    signPoll = setInterval(async () => { if (++n > 150 || await check(true)) { clearInterval(signPoll); signPoll = null; } }, 4000);
   };
+  el.querySelector('.sgCheck').onclick = () => check(false);
+  el.querySelector('.sgIn').onclick = () => start(false);
 }
 async function loadAi() { const { ok, data } = await api('/api/settings'); if (ok) { AI = data.ai; applyAiMode(); } }
 let aiBusy = false;
