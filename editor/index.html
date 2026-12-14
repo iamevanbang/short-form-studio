@@ -1905,10 +1905,12 @@ function renderTarget() {
   document.querySelectorAll('#trV .clip').forEach(c => c.classList.toggle('sel', selected.has(+c.dataset.ph)));
   const ids = [...selected].sort((a, b) => a - b);
   $('#noteTarget').innerHTML = ids.length
-    ? `${document.body.classList.contains('aiDirect') ? 'About' : 'Note for'} <b>${rangeLabel(ids)}</b>: “${esc(quoteOf(ids).slice(0, 90))}${quoteOf(ids).length > 90 ? '…' : ''}”`
+    ? `${document.body.classList.contains('aiDirect') ? 'About' : 'Note for'} <b>${rangeLabel(ids)}</b>: “${esc(quoteOf(ids).slice(0, 90))}${quoteOf(ids).length > 90 ? '…' : ''}” <a href="#" id="selClear" title="Unselect (Esc)">✕ whole video instead</a>`
     : document.body.classList.contains('aiDirect') ? 'No phrases selected: this is about the <b>whole video</b>. Select phrases first to ask about just those.' : 'No phrases selected: the note will apply to the <b>whole video</b>.';
+  const sc = $('#selClear'); if (sc) sc.onclick = e => { e.preventDefault(); clearSelection(); };
   placeCapDrag();
 }
+function clearSelection() { selected.clear(); anchor = null; renderPhrases(); renderTarget(); }
 
 // ================= drag captions per phrase =================
 let previewStale = false;
@@ -2162,6 +2164,8 @@ $('#phrases').addEventListener('click', e => {
     for (let i = a; i <= b; i++) selected.add(i);
   } else if (e.ctrlKey || e.metaKey) {
     selected.has(id) ? selected.delete(id) : selected.add(id); anchor = id;
+  } else if (selected.size === 1 && selected.has(id) && !e.target.classList.contains('w')) {
+    selected.clear(); anchor = null;   // clicking the selected phrase again unselects it
   } else {
     selected.clear(); selected.add(id); anchor = id;
     if (view === 'live' && !e.target.classList.contains('w')) seekToPhrase(id);
@@ -2464,7 +2468,7 @@ $('#copyNotes').onclick = async () => {
   catch { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
   toast('Copied. Paste it to your AI assistant (Ctrl+V).');
 };
-$('#noteText').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); document.body.classList.contains('aiDirect') ? aiSend() : sendNote(); } });
+$('#noteText').addEventListener('keydown', e => { if (e.key === 'Escape' && selected.size) { e.preventDefault(); clearSelection(); return; } if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); document.body.classList.contains('aiDirect') ? aiSend() : sendNote(); } });
 $('#notes').addEventListener('click', e => {
   const el = e.target.closest('.note'); if (!el) return;
   const n = edit.notes.find(n => n.id == el.dataset.note);
