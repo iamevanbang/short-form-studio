@@ -340,6 +340,8 @@ def ai_ask(name, body):
               "and operations at the top level (like the example reply).\n\n" + ai_request(name, text))
     try:
         reply = assistants.ask(name, kind, prompt, images)
+    except assistants.SignInNeeded as e:
+        return 401, {"ok": False, "errors": [str(e)], "assistant": st["name"], "needsSignIn": kind}
     except RuntimeError as e:
         return 502, {"ok": False, "errors": [str(e)], "assistant": st["name"]}
     return 200, {"ok": True, "reply": reply[:MAX_PLAN_BYTES], "assistant": st["name"], "source": kind}
@@ -703,6 +705,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(json.loads(f.read_text(encoding="utf-8")) if f.exists()
                                       else {"error": "not found"}, 200 if f.exists() else 404)
             return self.send_json(history_list(name))
+        if u.path == "/api/ai-auth":   # is Claude Code / Codex signed in on this PC? (asks the tool itself)
+            kind = q.get("kind", [""])[0]
+            if kind not in ("claude", "codex"):
+                return self.send_json({"error": "unknown assistant"}, 400)
+            ok, detail = assistants.check_sign_in(kind)
+            return self.send_json({"kind": kind, "signedIn": ok, "detail": detail})
         if u.path == "/api/plan-schema":
             return self.send_json(operations.schema())
         if u.path in ("/api/ai-request", "/api/ai-activity"):
@@ -838,6 +846,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"path": path, "t": time.time()})
             except Exception as e:
                 return self.send_json({"error": str(e)}, 500)
+        if u.path == "/api/ai-signin":   # opens a sign-in window on this PC; the studio never sees the login
+            kind = q.get("kind", [""])[0]
+            if kind not in ("claude", "codex"):
+                return self.send_json({"error": "unknown assistant"}, 400)
+            try:
+                assistants.open_sign_in(kind)
+            except (RuntimeError, OSError) as e:
+                return self.send_json({"ok": False, "error": str(e)}, 400)
+            return self.send_json({"ok": True})
         name = self.project_name(q)
         if not name:
             return

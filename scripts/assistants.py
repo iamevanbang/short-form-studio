@@ -7,6 +7,7 @@ studio checks and shows before anything is applied.
 
 Chosen in ⚙ Settings ("aiAssistant"): "auto" (Claude Code if found, else Codex, else copy & paste), "claude",
 "codex" or "paste" (copy the request into any AI chat by hand)."""
+import json
 import os
 import shutil
 import subprocess
@@ -48,17 +49,57 @@ def _env(kind):
             if not (k.startswith("CLAUDE_CODE") or k in ("CLAUDECODE", "ANTHROPIC_BASE_URL", "CLAUDE_PID"))}
 
 
-def sign_in_help(kind):
+class SignInNeeded(RuntimeError):
+    """The tool is installed but not signed in: the page offers a Sign in button."""
+
+
+def check_sign_in(kind):
+    """Ask the tool itself (claude auth status / codex login status). Returns (signed in?, short detail)."""
     exe = find(kind)
+    if not exe:
+        return False, "not installed"
+    cmd = [exe, "auth", "status"] if kind == "claude" else [exe, "login", "status"]
+    try:
+        p = subprocess.run(cmd, capture_output=True, env=_env(kind), timeout=60,
+                           creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return False, str(e)
+    text = (p.stdout + p.stderr).decode("utf-8", errors="replace").strip()
     if kind == "claude":
-        return (f"Claude Code isn't signed in for use outside the Claude app. Sign it in once: open PowerShell, run "
-                f"& \"{exe}\" then type /login and follow the browser steps, then try again.")
-    return "Codex isn't signed in. Open PowerShell, run codex once and sign in with your ChatGPT account, then try again."
+        try:
+            info = json.loads(p.stdout)
+            return bool(info.get("loggedIn")), info.get("authMethod") or ""
+        except ValueError:
+            pass
+    return p.returncode == 0 and "not logged in" not in text.lower(), text[-200:]
+
+
+def open_sign_in(kind):
+    """Open a window on this PC where the person signs the tool in with their own account (the browser opens
+    for it). The studio never sees or stores the password or token."""
+    exe = find(kind)
+    if not exe:
+        raise RuntimeError(f"{NAMES[kind]} isn't installed on this PC.")
+    args = "auth login" if kind == "claude" else "login"
+    script = Path(tempfile.gettempdir()) / f"sfs-sign-in-{kind}.cmd"
+    script.write_text("@echo off\r\n"
+                      f"title Sign in to {NAMES[kind]} for Short Form Studio\r\n"
+                      f"echo Signing in to {NAMES[kind]} with your own account. Your browser will open.\r\n"
+                      "echo.\r\n"
+                      f"\"{exe}\" {args}\r\n"
+                      "echo.\r\n"
+                      "echo Done. Close this window and go back to Short Form Studio.\r\n"
+                      "pause\r\n", encoding="utf-8")
+    if os.name == "nt":
+        subprocess.Popen(["cmd.exe", "/c", str(script)], env=_env(kind), creationflags=subprocess.CREATE_NEW_CONSOLE)
+    else:
+        subprocess.Popen([exe] + args.split(), env=_env(kind))
 
 
 def signed_in(kind):
     """Best guess, without running anything: the sign-in file each tool keeps after you log in on this PC.
-    (The Claude desktop app signs its own copy in only while the app runs it, so that copy alone doesn't count.)"""
+    (The Claude desktop app signs its own copy in only while the app runs it, so that copy alone doesn't count.)
+    check_sign_in asks the tool itself."""
     home = Path.home()
     if kind == "claude":
         return (home / ".claude" / ".credentials.json").is_file() or bool(os.environ.get("ANTHROPIC_API_KEY"))
@@ -125,7 +166,8 @@ def ask(project, kind, prompt, images=()):
             why = (err.decode("utf-8", errors="replace") + out.decode("utf-8", errors="replace")).strip() or reply
             low = why.lower()
             if any(k in low for k in ("login", "log in", "logged in", "auth", "api key", "401")):
-                raise RuntimeError(sign_in_help(kind))
+                raise SignInNeeded(f"{NAMES[kind]} isn't signed in on this PC yet. Click Sign in, finish in the "
+                                   f"window that opens, then ask again.")
             raise RuntimeError(why[-600:] or f"{NAMES[kind]} stopped without an answer.")
         return reply
 
