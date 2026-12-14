@@ -30,20 +30,53 @@ def find(kind):
     spots = {"claude": [home / ".local" / "bin" / "claude.exe", appdata / "npm" / "claude.cmd",
                         home / ".claude" / "local" / "claude.exe"],
              "codex": [appdata / "npm" / "codex.cmd", home / ".local" / "bin" / "codex.exe"]}[kind]
-    return next((str(p) for p in spots if p.is_file()), None)
+    hit = next((str(p) for p in spots if p.is_file()), None)
+    if hit or kind != "claude":
+        return hit
+    # The Claude desktop app's own copy of Claude Code (its folder changes with each app update: take the newest)
+    local = Path(os.environ.get("LOCALAPPDATA", ""))
+    bundled = sorted(local.glob("Claude-Data/claude_*/claude-code/*/*/claude.exe"), key=lambda p: p.stat().st_mtime)
+    return str(bundled[-1]) if bundled else None
+
+
+def _env(kind):
+    """The environment for the tool. When the studio was started from inside a Claude Code session, that
+    session's variables (its proxy, session ids) must not leak into a separate run."""
+    if kind != "claude":
+        return None
+    return {k: v for k, v in os.environ.items()
+            if not (k.startswith("CLAUDE_CODE") or k in ("CLAUDECODE", "ANTHROPIC_BASE_URL", "CLAUDE_PID"))}
+
+
+def sign_in_help(kind):
+    exe = find(kind)
+    if kind == "claude":
+        return (f"Claude Code isn't signed in for use outside the Claude app. Sign it in once: open PowerShell, run "
+                f"& \"{exe}\" then type /login and follow the browser steps, then try again.")
+    return "Codex isn't signed in. Open PowerShell, run codex once and sign in with your ChatGPT account, then try again."
+
+
+def signed_in(kind):
+    """Best guess, without running anything: the sign-in file each tool keeps after you log in on this PC.
+    (The Claude desktop app signs its own copy in only while the app runs it, so that copy alone doesn't count.)"""
+    home = Path.home()
+    if kind == "claude":
+        return (home / ".claude" / ".credentials.json").is_file() or bool(os.environ.get("ANTHROPIC_API_KEY"))
+    codex_home = Path(os.environ.get("CODEX_HOME") or home / ".codex")
+    return (codex_home / "auth.json").is_file() or bool(os.environ.get("OPENAI_API_KEY"))
 
 
 def status(choice):
-    """What Settings and the Ask AI panel show: what's installed and which one is in use."""
-    found = {k: find(k) for k in ("claude", "codex")}
+    """What Settings and the Ask AI panel show: what's installed, signed in, and which one is in use."""
+    found = {k: bool(find(k)) for k in ("claude", "codex")}
+    signed = {k: found[k] and signed_in(k) for k in found}
     choice = choice if choice in CHOICES else "auto"
-    if choice == "auto":
-        active = "claude" if found["claude"] else "codex" if found["codex"] else "paste"
-    else:
-        active = choice
-    ready = active == "paste" or bool(found.get(active))
-    return {"choice": choice, "active": active, "ready": ready, "name": NAMES[active],
-            "found": {k: bool(v) for k, v in found.items()}}
+    auto = next((k for k in ("claude", "codex") if signed[k]), None) or \
+        next((k for k in ("claude", "codex") if found[k]), "paste")   # signed in first, then installed, then paste
+    active = auto if choice == "auto" else choice
+    ready = active == "paste" or found.get(active, False)
+    return {"choice": choice, "active": active, "auto": auto, "ready": ready, "name": NAMES[active], "found": found,
+            "signedIn": signed}
 
 
 def _command(kind, exe, work, out_file, images):
@@ -71,7 +104,7 @@ def ask(project, kind, prompt, images=()):
         work, out_file = Path(tmp), Path(tmp) / "reply.txt"
         flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
         p = subprocess.Popen(_command(kind, exe, work, out_file, images), cwd=work, stdin=subprocess.PIPE,
-                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=flags)
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=flags, env=_env(kind))
         with _lock:
             _running[project] = p
         try:
@@ -87,12 +120,12 @@ def ask(project, kind, prompt, images=()):
             raise RuntimeError("Cancelled.")
         reply = out_file.read_text(encoding="utf-8", errors="replace") if out_file.exists() else ""
         reply = reply or out.decode("utf-8", errors="replace")
-        if p.returncode != 0 and not reply.strip():
-            why = (err.decode("utf-8", errors="replace") or out.decode("utf-8", errors="replace")).strip()
+        low = reply.lower()
+        if p.returncode != 0 and (not reply.strip() or "not logged in" in low or "/login" in low):
+            why = (err.decode("utf-8", errors="replace") + out.decode("utf-8", errors="replace")).strip() or reply
             low = why.lower()
             if any(k in low for k in ("login", "log in", "logged in", "auth", "api key", "401")):
-                why = (f"{NAMES[kind]} isn't signed in. Open a terminal, run `{kind}` once and sign in with your "
-                       f"account, then try again.\n\n{why[-300:]}")
+                raise RuntimeError(sign_in_help(kind))
             raise RuntimeError(why[-600:] or f"{NAMES[kind]} stopped without an answer.")
         return reply
 

@@ -10,8 +10,21 @@ import assistants  # noqa: E402
 
 
 class Status(unittest.TestCase):
-    def found(self, claude, codex):
-        return mock.patch.object(assistants, "find", lambda k: {"claude": claude, "codex": codex}[k])
+    def found(self, claude, codex, signed=("claude", "codex")):
+        f = mock.patch.object(assistants, "find", lambda k: {"claude": claude, "codex": codex}[k])
+        s = mock.patch.object(assistants, "signed_in", lambda k: k in signed)
+        class Both:
+            def __enter__(self):
+                f.__enter__(); s.__enter__()
+            def __exit__(self, *a):
+                s.__exit__(*a); f.__exit__(*a)
+        return Both()
+
+    def test_auto_prefers_a_signed_in_tool(self):
+        with self.found("c.exe", "x.cmd", signed=("codex",)):
+            self.assertEqual(assistants.status("auto")["active"], "codex")
+        with self.found("c.exe", None, signed=()):
+            self.assertEqual(assistants.status("auto")["active"], "claude")
 
     def test_auto_prefers_claude_then_codex_then_paste(self):
         with self.found("c.exe", "x.cmd"):

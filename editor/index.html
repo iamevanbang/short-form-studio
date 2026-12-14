@@ -1394,8 +1394,10 @@ let AI = null;
 const AI_SHORT = { claude: 'Claude', codex: 'Codex' };
 function renderAiPick(ai) {
   if (!ai) return;
-  const auto = ai.found.claude ? 'Claude Code' : ai.found.codex ? 'Codex' : 'copy & paste';
-  const has = k => ai.found[k] ? '<span class="found">✓ found on this PC</span>' : '<span class="missing">not found on this PC</span>';
+  const auto = { claude: 'Claude Code', codex: 'Codex', paste: 'copy & paste' }[ai.auto];
+  const has = k => !ai.found[k] ? '<span class="missing">not found on this PC</span>'
+    : ai.signedIn[k] ? '<span class="found">✓ ready on this PC</span>'
+    : `<span class="missing">found; needs a one-time sign-in (✨ Ask shows how)</span>`;
   const opt = (v, label, extra) => `<label><input type="radio" name="aiPick" value="${v}" ${ai.choice === v ? 'checked' : ''}${v !== 'auto' && v !== 'paste' && !ai.found[v] ? ' disabled' : ''}> <span><b>${label}</b> ${extra}</span></label>`;
   $('#setAi').innerHTML = opt('auto', 'Automatic', `<span class="missing">(uses ${auto})</span>`)
     + opt('claude', 'Claude Code', has('claude'))
