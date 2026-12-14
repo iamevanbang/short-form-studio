@@ -10,6 +10,7 @@ Words are addressed by index and phrases by id, as in <name>.words.json. Overlay
 effects are addressed by their position in edit["graphics"] / edit["effects"], as get_project returns them.
 """
 import copy
+import re
 
 import cleanup
 
@@ -36,12 +37,19 @@ class Ctx:
 
 
 def _int(v, what):
+    # AIs often quote ids ("3", "#3") or write 3.0: same number, so accept it
+    if isinstance(v, str) and re.fullmatch(r"\s*#?\d+\s*", v):
+        v = int(v.strip().lstrip("#"))
+    elif isinstance(v, float) and v.is_integer():
+        v = int(v)
     if isinstance(v, bool) or not isinstance(v, int):
         raise PlanError(f"{what} must be a whole number, got {v!r}")
     return v
 
 
 def _num(v, what, lo, hi):
+    if isinstance(v, str) and re.fullmatch(r"\s*-?\d+(\.\d+)?\s*", v):
+        v = float(v)
     if isinstance(v, bool) or not isinstance(v, (int, float)):
         raise PlanError(f"{what} must be a number, got {v!r}")
     if not lo <= v <= hi:

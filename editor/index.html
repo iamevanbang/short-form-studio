@@ -541,7 +541,7 @@
     <button id="welcomeSound" class="primary" style="display:none">🔊 Turn on sound</button><button id="welcomeSkip">Skip</button><button class="primary" id="welcomeGo">Let's start →</button></div></div></div>
 <div class="modal" id="planModal" role="dialog" aria-modal="true" aria-labelledby="planTitle"><div class="card" style="width:min(680px,94vw)">
   <h2 id="planTitle" style="margin:0 0 4px">Import AI Editing Plan</h2>
-  <p class="hint" style="margin:0 0 10px">Paste the AI's reply below. The studio checks every change first; nothing is applied until you click Apply. You can undo it afterwards.</p>
+  <p class="hint" id="planHint" style="margin:0 0 10px">Paste the AI's reply below. The studio checks every change first; nothing is applied until you click Apply. You can undo it afterwards.</p>
   <textarea id="planIn" spellcheck="false" placeholder='{ "schema_version": "1.0", "base_version": …, "operations": [ … ] }'></textarea>
   <div id="planOut"></div>
   <div class="actions" style="display:flex;gap:8px;justify-content:flex-end"><button id="planCancel">Cancel</button><button id="planCheck">Check plan</button><button id="planApply" class="primary" disabled>Apply changes</button></div>
@@ -1460,9 +1460,11 @@ function signInRow(el, kind, msg) {
 }
 async function loadAi() { const { ok, data } = await api('/api/settings'); if (ok) { AI = data.ai; applyAiMode(); } }
 let aiBusy = false;
-async function aiSend() {
+let lastAsk = '';
+async function aiSend(retry) {
   if (!P || aiBusy) return;
-  const text = $('#noteText').value.trim();
+  const text = typeof retry === 'string' ? retry : $('#noteText').value.trim();
+  if (typeof retry !== 'string') lastAsk = text;
   if (!text) { $('#noteText').focus(); return toast("Write what you'd like changed first."); }
   await flushSave();
   const nm = AI_SHORT[AI.active];
@@ -2675,11 +2677,13 @@ $('#aiImport').onclick = () => {
   if (!P) return;
   planChecked = null; planSource = 'manual'; $('#planIn').value = ''; $('#planOut').innerHTML = ''; $('#planApply').disabled = true;
   $('#planTitle').textContent = 'Import AI Editing Plan'; $('#planIn').style.display = '';
+  $('#planHint').textContent = "Paste the AI's reply below. The studio checks every change first; nothing is applied until you click Apply. You can undo it afterwards.";
   $('#planModal').classList.add('show'); $('#planIn').focus();
 };
 let planSource = 'manual';
 function openPlan(reply, source, assistant) {   // a plan from the AI assistant on this PC: check it straight away
   planChecked = null; planSource = source; $('#planOut').innerHTML = ''; $('#planApply').disabled = true;
+  $('#planHint').textContent = 'The studio checked every change. Nothing is applied until you click Apply, and you can undo it afterwards.';
   $('#planTitle').textContent = `${assistant} suggests these changes`;
   $('#planIn').value = reply; $('#planIn').style.display = 'none';
   $('#planModal').classList.add('show');
@@ -2701,6 +2705,10 @@ $('#planCheck').onclick = async () => {
   const { data } = await api(`/api/plan?${q()}&dry=1`, { method: 'POST', body: JSON.stringify(plan) });
   if (!data.ok) {
     $('#planOut').innerHTML = `<div class="bad"><b>This plan can't be applied:</b><ul>${(data.errors || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+    if (planSource !== 'manual' && lastAsk) {   // the AI on this PC made it: let it correct itself
+      $('#planOut').innerHTML += `<div style="margin-top:8px"><button class="primary" id="planRetry">↻ Ask ${esc(AI_SHORT[planSource] || 'the AI')} to fix these</button></div>`;
+      $('#planRetry').onclick = () => { $('#planModal').classList.remove('show'); aiSend(`${lastAsk}\n\nYour last plan was rejected by the studio's checks:\n- ${data.errors.join('\n- ')}\nSend a corrected plan.`); };
+    }
     return;
   }
   const desc = plan.description ? `<div><b>${esc(plan.description)}</b></div>` : '';

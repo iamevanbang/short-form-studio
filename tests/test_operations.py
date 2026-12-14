@@ -55,6 +55,16 @@ class Operations(unittest.TestCase):
         new2, _, _ = operations.run_plan(plan(1, {"op": "restore_words", "words": [4]}), self.words, new, FX, SND, STY)
         self.assertEqual(new2["cutWords"], [5])
 
+    def test_quoted_numbers_are_accepted(self):
+        """AIs often write ids as strings ("3", "#3") or 3.0: same number."""
+        ph = self.words["phrases"][1]["id"]
+        new, _, errors = self.run_plan({"op": "remove_words", "words": ["4", 5.0]},
+                                       {"op": "set_zoom", "phrase": f"#{ph}", "zoom": "1.15"})
+        self.assertEqual(errors, [])
+        self.assertEqual(sorted(new["cutWords"]), [4, 5])
+        _, _, errors = self.run_plan({"op": "remove_words", "words": ["four"]})
+        self.assertTrue(errors)
+
     def test_filler_cleanup_records_auto_cuts(self):
         new, summary, errors = self.run_plan({"op": "remove_filler_words"})
         self.assertEqual(errors, [])
