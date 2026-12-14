@@ -1,0 +1,50 @@
+"""The AI assistant setting: which tool is used, and that nothing runs when none is connected.
+Run: python -m unittest discover tests"""
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+import assistants  # noqa: E402
+
+
+class Status(unittest.TestCase):
+    def found(self, claude, codex):
+        return mock.patch.object(assistants, "find", lambda k: {"claude": claude, "codex": codex}[k])
+
+    def test_auto_prefers_claude_then_codex_then_paste(self):
+        with self.found("c.exe", "x.cmd"):
+            self.assertEqual(assistants.status("auto")["active"], "claude")
+        with self.found(None, "x.cmd"):
+            self.assertEqual(assistants.status("auto")["active"], "codex")
+        with self.found(None, None):
+            s = assistants.status("auto")
+            self.assertEqual((s["active"], s["ready"]), ("paste", True))
+
+    def test_explicit_choice_not_installed_is_not_ready(self):
+        with self.found(None, "x.cmd"):
+            s = assistants.status("claude")
+            self.assertEqual((s["active"], s["ready"]), ("claude", False))
+
+    def test_unknown_choice_means_auto(self):
+        with self.found(None, None):
+            self.assertEqual(assistants.status("gemini")["choice"], "auto")
+
+    def test_missing_tool_raises_plain_message(self):
+        with self.found(None, None):
+            with self.assertRaisesRegex(RuntimeError, "isn't installed"):
+                assistants.ask("p", "codex", "hi")
+
+    def test_commands_give_the_ai_no_write_or_shell_access(self):
+        codex = assistants._command("codex", "codex", Path("w"), Path("o"), [])
+        self.assertIn("read-only", codex)
+        self.assertNotIn("--dangerously-bypass-approvals-and-sandbox", codex)
+        claude = assistants._command("claude", "claude", Path("w"), Path("o"), [])
+        blocked = claude[claude.index("--disallowedTools") + 1].split()
+        for tool in ("Bash", "Edit", "Write", "WebFetch", "Read"):
+            self.assertIn(tool, blocked)
+
+
+if __name__ == "__main__":
+    unittest.main()

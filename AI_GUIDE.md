@@ -74,6 +74,15 @@ Invoke-RestMethod "$base/api/ai-undo?name=my%20video" -Method Post              
 A refused plan comes back as HTTP 400 (`errors` says why, per operation) or 409 (the video changed: read it again).
 Words are referred to by their index in `$p.words` (0-based).
 
+### Asked from inside the studio (✨ Ask)
+
+When ⚙ Settings → AI assistant is Claude Code or Codex (or Automatic finds one), the studio itself runs that tool
+(`scripts/assistants.py`): `claude -p` with file, shell and web tools blocked, or `codex exec --sandbox read-only`,
+in an empty temporary folder, with one prompt on stdin (`server.ai_request`: the request, the selected phrases, the
+transcript and the plan format). The reply must be the JSON plan only. The studio checks it with a dry run, shows the
+changes, and applies it with `source=claude` or `source=codex` when the person clicks Apply. If you are run this
+way: don't try to use tools; answer with the plan, or a plan with no operations and your question in `description`.
+
 ### Any AI chat (no setup)
 
 People without a connected assistant use **📋 Copy AI Editing Request** in the studio (under AI Editing Notes). It

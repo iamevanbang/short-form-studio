@@ -229,6 +229,18 @@
   #aiTools { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
   #aiTools .aiHead { font-size: 13px; color: var(--text); } #aiTools .aiHead span { color: var(--dim); }
   #aiTools .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  /* An AI assistant on this PC is connected (⚙ Settings): one box, one Ask button, no copying */
+  body.aiDirect #sendNote, body.aiDirect #copyRow, body.aiDirect #aiTools > .aiHead, body.aiDirect #aiAsk, body.aiDirect #aiTools > .row { display: none; }
+  body:not(.aiDirect) #aiSend, body:not(.aiDirect) #aiStatus { display: none; }
+  body.aiDirect #aiTools { border-top: 0; padding-top: 0; } body.aiDirect #noteRow > .hint { display: none; }
+  body.aiDirect #noteRow { justify-content: flex-end; }
+  #aiStatus { font-size: 12.5px; color: var(--dim); } #aiStatus:empty { display: none; }
+  #aiStatus .bad { color: #ff8a80; white-space: pre-wrap; } #aiStatus a { color: var(--accent); }
+  #aiStatus .spin { display: inline-block; width: 10px; height: 10px; border: 2px solid var(--dim); border-top-color: transparent; border-radius: 50%; animation: aiSpin .8s linear infinite; vertical-align: -1px; margin-right: 4px; }
+  @keyframes aiSpin { to { transform: rotate(360deg); } }
+  .aiPick { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .aiPick label { display: flex; gap: 8px; align-items: baseline; cursor: pointer; }
+  .aiPick .found { color: #7fd48a; font-size: 12px; } .aiPick .missing { color: var(--dim); font-size: 12px; }
   #aiActivity { font-size: 12px; color: var(--dim); display: flex; flex-direction: column; gap: 4px; }
   #aiActivity .act { display: flex; gap: 8px; align-items: baseline; } #aiActivity .act b { color: var(--text); font-weight: 600; }
   #aiActivity .act.undone { opacity: .5; text-decoration: line-through; }
@@ -456,7 +468,9 @@
             <span class="hint">Pause where you want a change, add a <b>📸 Screenshot</b> if it helps, then write the note.</span>
             <button id="shotBtn" title="Attach a picture of the frame you're paused on, exactly as viewers would see it (with captions and graphics)">📸 Screenshot</button>
             <button id="sendNote">Add note <kbd>Ctrl+Enter</kbd></button>
+            <button id="aiSend" class="primary" title="Send this to the AI assistant on your PC. You'll see every change before anything is applied.">✨ Ask AI <kbd>Ctrl+Enter</kbd></button>
           </div>
+          <div id="aiStatus" aria-live="polite"></div>
           <div id="shotPreview"></div>
           <div id="copyRow"><button id="copyNotes" class="primary" title="Copies every open note, with its phrases, times and screenshots, ready to paste into your AI assistant's chat">📋 Copy notes for AI</button><span class="hint" id="copyHint"></span></div>
           <div id="notes"></div>
@@ -547,6 +561,11 @@
     <div class="hint">Every export is also saved here, named after the video, ready to post.</div>
     <div class="setPath"><input type="text" id="setExp" spellcheck="false" aria-label="Exports folder"><button id="setExpPick">Change…</button></div>
     <div class="setWarn" id="setExpWarn"></div>
+  </div>
+  <div class="setRow" id="setAiRow">
+    <div class="setHead">🤖 AI assistant</div>
+    <div class="hint">Who edits your video when you click ✨ Ask. The studio uses the AI app already on this PC, signed in with your own account: no extra subscription or API key.</div>
+    <div class="aiPick" id="setAi"></div>
   </div>
   <label class="setRow" style="display:flex;gap:8px;align-items:center;cursor:pointer" id="setTipsRow"><input type="checkbox" id="setTips"> Pop up tips on each step (？ Tour always shows them)</label>
   <div id="setErr" class="setErr"></div>
@@ -1335,6 +1354,8 @@ async function openSettings(first = false) {
   $('#setSave').textContent = first ? 'Use these folders' : 'Save';
   $('#setErr').textContent = '';
   setWarnings();
+  renderAiPick(SET.ai);
+  $('#setAiRow').style.display = first ? 'none' : '';
   m.classList.add('show');
   return new Promise(res => { m._done = res; });
 }
@@ -1352,7 +1373,8 @@ $('#setData').oninput = $('#setExp').oninput = setWarnings;
 $('#setCancel').onclick = () => closeSettings(false);
 $('#setModal').addEventListener('click', e => { if (e.target === $('#setModal') && !$('#setModal').dataset.first) closeSettings(false); });
 $('#setSave').onclick = async () => {
-  const body = { dataDir: $('#setData').value.trim(), exportDir: $('#setExp').value.trim(), move: $('#setMoveRow').style.display !== 'none' && $('#setMove').checked };
+  const body = { dataDir: $('#setData').value.trim(), exportDir: $('#setExp').value.trim(), move: $('#setMoveRow').style.display !== 'none' && $('#setMove').checked,
+                 aiAssistant: (document.querySelector('input[name=aiPick]:checked') || {}).value };
   if (!$('#setModal').dataset.first) { if ($('#setTips').checked) localStorage.removeItem('tourOff'); else localStorage.setItem('tourOff', '1'); }
   const dataChanging = body.dataDir.toLowerCase() !== SET.dataDir.toLowerCase();
   if (dataChanging && SET.projects && !body.move && !confirm(`Your ${SET.projects} existing video${SET.projects > 1 ? 's stay' : ' stays'} in ${SET.dataDir} and won't show in the list. Continue?`)) return;
@@ -1361,10 +1383,60 @@ $('#setSave').onclick = async () => {
   $('#setSave').disabled = false; $('#setSave').textContent = $('#setModal').dataset.first ? 'Use these folders' : 'Save';
   if (!ok) { $('#setErr').textContent = data.error || 'Could not save.'; return; }
   closeSettings(true);
+  AI = data.ai; applyAiMode();
   toast(data.moved ? `Saved. Moved ${data.moved} item${data.moved > 1 ? 's' : ''} to your projects folder.` : 'Saved.');
   if (dataChanging) { closeProject(); await loadStyles(); await loadProjects(); }
 };
 $('#setBtn').onclick = () => openSettings(false);
+
+// ================= AI assistant on this PC (⚙ Settings): Claude Code, Codex, or copy & paste =================
+let AI = null;
+const AI_SHORT = { claude: 'Claude', codex: 'Codex' };
+function renderAiPick(ai) {
+  if (!ai) return;
+  const auto = ai.found.claude ? 'Claude Code' : ai.found.codex ? 'Codex' : 'copy & paste';
+  const has = k => ai.found[k] ? '<span class="found">✓ found on this PC</span>' : '<span class="missing">not found on this PC</span>';
+  const opt = (v, label, extra) => `<label><input type="radio" name="aiPick" value="${v}" ${ai.choice === v ? 'checked' : ''}${v !== 'auto' && v !== 'paste' && !ai.found[v] ? ' disabled' : ''}> <span><b>${label}</b> ${extra}</span></label>`;
+  $('#setAi').innerHTML = opt('auto', 'Automatic', `<span class="missing">(uses ${auto})</span>`)
+    + opt('claude', 'Claude Code', has('claude'))
+    + opt('codex', 'Codex (ChatGPT)', has('codex'))
+    + opt('paste', 'Any AI chat: copy & paste', '<span class="missing">(ChatGPT, Claude, Gemini… in your browser)</span>')
+    + (ai.found.claude || ai.found.codex ? '' : '<div class="hint">Have a Claude or ChatGPT plan? Install Claude Code or Codex and sign in once, then pick it here. See the README.</div>');
+}
+function applyAiMode() {
+  const on = !!AI && AI.active !== 'paste';
+  document.body.classList.toggle('aiDirect', on);
+  const nm = on ? AI_SHORT[AI.active] : '';
+  $('#aiSend').innerHTML = `✨ Ask ${nm} <kbd>Ctrl+Enter</kbd>`;
+  $('#noteDetails summary').textContent = on ? `✨ Ask ${nm}: tell it what to change` : '✎ AI Editing Notes: ask for something custom';
+  $('#noteText').placeholder = on ? 'e.g. add motion graphics throughout: a hook title in the first 3 seconds and a stat whenever I say a number'
+    : "e.g. tighten the pause before this · make the hook say 'STOP SCROLLING' · put this list on the left";
+  if (on && !AI.ready) $('#aiStatus').innerHTML = `<div class="bad">${esc(AI.name)} isn't found on this PC. Pick another assistant in ⚙ Settings.</div>`;
+  if (P) renderTarget();
+}
+async function loadAi() { const { ok, data } = await api('/api/settings'); if (ok) { AI = data.ai; applyAiMode(); } }
+let aiBusy = false;
+async function aiSend() {
+  if (!P || aiBusy) return;
+  const text = $('#noteText').value.trim();
+  if (!text) { $('#noteText').focus(); return toast("Write what you'd like changed first."); }
+  await flushSave();
+  const nm = AI_SHORT[AI.active];
+  aiBusy = true; $('#aiSend').disabled = true;
+  $('#aiStatus').innerHTML = `<span class="spin"></span>${nm} is working on it. This usually takes under a minute. <a href="#" id="aiCancel">Cancel</a>`;
+  $('#aiCancel').onclick = e => { e.preventDefault(); api(`/api/ai-cancel?${q()}`, { method: 'POST' }); };
+  const ids = [...selected].sort((a, b) => a - b);
+  const { data } = await api(`/api/ai-ask?${q()}`, { method: 'POST', body: JSON.stringify({ text, phrases: ids, shot: pendingShot ? pendingShot.path : '' }) });
+  aiBusy = false; $('#aiSend').disabled = false; $('#aiStatus').innerHTML = '';
+  if (!data || !data.ok) {
+    const why = (data && data.errors || [`${nm} didn't answer.`]).join(' ');
+    if (why !== 'Cancelled.') $('#aiStatus').innerHTML = `<div class="bad">${esc(why)}</div>`;
+    return;
+  }
+  openPlan(data.reply, data.source, data.assistant);
+}
+$('#aiSend').onclick = aiSend;
+loadAi();
 $('#introBtn').onclick = () => { try { endTour(); } catch (e) {} openWelcome(false); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#setModal').classList.contains('show') && !$('#setModal').dataset.first) closeSettings(false); }, true);
 
@@ -1776,8 +1848,8 @@ function renderTarget() {
   document.querySelectorAll('#trV .clip').forEach(c => c.classList.toggle('sel', selected.has(+c.dataset.ph)));
   const ids = [...selected].sort((a, b) => a - b);
   $('#noteTarget').innerHTML = ids.length
-    ? `Note for <b>${rangeLabel(ids)}</b>: “${esc(quoteOf(ids).slice(0, 90))}${quoteOf(ids).length > 90 ? '…' : ''}”`
-    : 'No phrases selected: the note will apply to the <b>whole video</b>.';
+    ? `${document.body.classList.contains('aiDirect') ? 'About' : 'Note for'} <b>${rangeLabel(ids)}</b>: “${esc(quoteOf(ids).slice(0, 90))}${quoteOf(ids).length > 90 ? '…' : ''}”`
+    : document.body.classList.contains('aiDirect') ? 'No phrases selected: this is about the <b>whole video</b>. Select phrases first to ask about just those.' : 'No phrases selected: the note will apply to the <b>whole video</b>.';
   placeCapDrag();
 }
 
@@ -1984,7 +2056,8 @@ function renderNotes() {
   const open = edit.notes.filter(n => n.status !== 'done').length;
   $('#copyNotes').disabled = !open;
   $('#copyHint').textContent = open ? `${open} open note${open > 1 ? 's' : ''}. Paste them to your AI assistant after copying.` : 'No open notes yet.';
-  $('#noteDetails summary').textContent = `✎ AI Editing Notes: ask for something custom${open ? ` · ${open} open` : ''}`;
+  const direct = document.body.classList.contains('aiDirect') && AI_SHORT[AI.active];
+  $('#noteDetails summary').textContent = (direct ? `✨ Ask ${direct}: tell it what to change` : '✎ AI Editing Notes: ask for something custom') + (open ? ` · ${open} open` : '');
   $('#askBtn').textContent = `✎ Ask AI${open ? ` (${open})` : ''}`;
 }
 
@@ -2334,7 +2407,7 @@ $('#copyNotes').onclick = async () => {
   catch { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
   toast('Copied. Paste it to your AI assistant (Ctrl+V).');
 };
-$('#noteText').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sendNote(); } });
+$('#noteText').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); document.body.classList.contains('aiDirect') ? aiSend() : sendNote(); } });
 $('#notes').addEventListener('click', e => {
   const el = e.target.closest('.note'); if (!el) return;
   const n = edit.notes.find(n => n.id == el.dataset.note);
@@ -2550,13 +2623,28 @@ let planChecked = null;
 function parsePlan(text) {
   const t = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');   // chats often wrap it in a code block
   const a = t.indexOf('{'), b = t.lastIndexOf('}');
-  return JSON.parse(a >= 0 && b > a ? t.slice(a, b + 1) : t);
+  const p = JSON.parse(a >= 0 && b > a ? t.slice(a, b + 1) : t);
+  return p && !p.operations && p.plan && typeof p.plan === 'object' ? p.plan : p;   // some AIs wrap it: {"plan": {…}}
 }
 $('#aiImport').onclick = () => {
   if (!P) return;
-  planChecked = null; $('#planIn').value = ''; $('#planOut').innerHTML = ''; $('#planApply').disabled = true;
+  planChecked = null; planSource = 'manual'; $('#planIn').value = ''; $('#planOut').innerHTML = ''; $('#planApply').disabled = true;
+  $('#planTitle').textContent = 'Import AI Editing Plan'; $('#planIn').style.display = '';
   $('#planModal').classList.add('show'); $('#planIn').focus();
 };
+let planSource = 'manual';
+function openPlan(reply, source, assistant) {   // a plan from the AI assistant on this PC: check it straight away
+  planChecked = null; planSource = source; $('#planOut').innerHTML = ''; $('#planApply').disabled = true;
+  $('#planTitle').textContent = `${assistant} suggests these changes`;
+  $('#planIn').value = reply; $('#planIn').style.display = 'none';
+  $('#planModal').classList.add('show');
+  let plan = null; try { plan = parsePlan(reply); } catch {}
+  if (plan && Array.isArray(plan.operations) && !plan.operations.length) {
+    $('#planOut').innerHTML = `<div><b>${esc(AI_SHORT[source] || 'The AI')} asks:</b> ${esc(plan.description || 'Could you say more about what you want?')}</div><div class="hint" style="margin-top:6px">Answer in the box and ask again.</div>`;
+    return;
+  }
+  $('#planCheck').click();
+}
 $('#planCancel').onclick = () => $('#planModal').classList.remove('show');
 $('#planModal').addEventListener('click', e => { if (e.target === $('#planModal')) $('#planModal').classList.remove('show'); });
 $('#planIn').addEventListener('input', () => { planChecked = null; $('#planApply').disabled = true; });
@@ -2579,9 +2667,10 @@ $('#planCheck').onclick = async () => {
 $('#planApply').onclick = async () => {
   if (!planChecked) return;
   $('#planApply').disabled = true;
-  const { data } = await api(`/api/plan?${q()}&source=manual`, { method: 'POST', body: JSON.stringify(planChecked) });
+  const { data } = await api(`/api/plan?${q()}&source=${planSource}`, { method: 'POST', body: JSON.stringify(planChecked) });
   if (!data.ok) { $('#planOut').innerHTML += `<div class="bad">${esc((data.errors || ['Not applied.']).join(' '))}</div>`; return; }
   $('#planModal').classList.remove('show');
+  if (planSource !== 'manual') { $('#noteText').value = ''; pendingShot = null; $('#shotPreview').innerHTML = ''; }
   await loadProject(P.name, false);
   loadAiActivity();
   toast(`Applied ${data.summary.length} AI change${data.summary.length === 1 ? '' : 's'}. Undo is under AI Editing Notes, or in History.`, 5000);
@@ -2592,7 +2681,7 @@ async function loadAiActivity() {
   if (!ok) return;
   const rows = data.slice(-5).reverse();
   const live = data.filter(r => !r.undone);
-  $('#aiActivity').innerHTML = rows.length ? `<div>Recent AI changes:</div>` + rows.map(r => `<div class="act ${r.undone ? 'undone' : ''}" title="${esc((r.summary || []).join('\n'))}"><b>${esc(r.description)}</b> · ${r.summary.length} change${r.summary.length === 1 ? '' : 's'} · ${r.source === 'assistant' ? 'AI assistant' : 'imported plan'} · ${new Date(r.time * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</div>`).join('')
+  $('#aiActivity').innerHTML = rows.length ? `<div>Recent AI changes:</div>` + rows.map(r => `<div class="act ${r.undone ? 'undone' : ''}" title="${esc((r.summary || []).join('\n'))}"><b>${esc(r.description)}</b> · ${r.summary.length} change${r.summary.length === 1 ? '' : 's'} · ${({ assistant: 'AI assistant', claude: 'Claude', codex: 'Codex', notes: 'AI notes' })[r.source] || 'imported plan'} · ${new Date(r.time * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</div>`).join('')
     + (live.length ? `<div class="row"><button id="aiUndo">↶ Undo last AI change</button></div>` : '') : '';
   const u = $('#aiUndo');
   if (u) u.onclick = async () => {

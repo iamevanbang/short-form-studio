@@ -33,6 +33,7 @@ import themes  # noqa: E402
 import effects  # noqa: E402
 import contact_sheet  # noqa: E402
 import operations  # noqa: E402
+import assistants  # noqa: E402
 import shutil  # noqa: E402
 import settings  # noqa: E402
 from urllib.parse import unquote  # noqa: E402
@@ -309,6 +310,41 @@ def ai_request(name, instructions=""):
     return "\n".join(out)
 
 
+def ai_ask(name, body):
+    """Ask the AI assistant chosen in ⚙ Settings (Claude Code or Codex on this PC) for an editing plan.
+    Nothing is applied here: the reply goes back to the page, which checks it and shows every change first."""
+    st = assistants.status(settings.load().get("aiAssistant", "auto"))
+    kind = st["active"]
+    if kind == "paste":
+        return 400, {"ok": False, "errors": ["No AI assistant is connected. Pick Claude Code or Codex in ⚙ Settings."]}
+    text = str(body.get("text") or "").strip()[:4000]
+    if not text:
+        return 400, {"ok": False, "errors": ["Write what you'd like the AI to do."]}
+    words, _ = cut.load(name)
+    ids = [p for p in body.get("phrases") or [] if isinstance(p, int)]
+    known = {ph["id"]: ph for ph in words["phrases"]}
+    ids = [i for i in ids if i in known]
+    if ids:
+        a, b = known[ids[0]], known[ids[-1]]
+        text = (f"(This is about phrase{'s' if len(ids) > 1 else ''} {', '.join('#' + str(i) for i in ids)}, "
+                f"{a['start']:.1f}s to {b['end']:.1f}s in the take.)\n{text}")
+    images = []
+    shot = str(body.get("shot") or "")
+    if shot and kind == "codex":   # Codex can look at a picture; Claude Code runs here without file access
+        f = (DATA / shot).resolve()
+        if (DATA / "review" / "notes").resolve() in f.parents and f.is_file():
+            images.append(f)
+            text += "\n(A screenshot of the frame I mean is attached.)"
+    prompt = ("You are helping inside Short Form Studio. Do not run commands, open files or browse: everything you "
+              "need is below. Your whole reply must be the JSON plan itself, with schema_version, base_version, description "
+              "and operations at the top level (like the example reply).\n\n" + ai_request(name, text))
+    try:
+        reply = assistants.ask(name, kind, prompt, images)
+    except RuntimeError as e:
+        return 502, {"ok": False, "errors": [str(e)], "assistant": st["name"]}
+    return 200, {"ok": True, "reply": reply[:MAX_PLAN_BYTES], "assistant": st["name"], "source": kind}
+
+
 # ---------------- removing a video (🗑 next to "Open a video…") ----------------
 
 
@@ -464,7 +500,8 @@ def settings_payload():
     return {"configured": settings.configured(), "dataDir": str(d), "exportDir": str(e) if e else "",
             "defaults": settings.defaults(), "appDir": str(settings.APP),
             "dataSynced": settings.synced(d), "exportSynced": settings.synced(e) if e else False,
-            "projects": len(settings.existing_projects(d)), "appProjects": len(settings.existing_projects(settings.APP))}
+            "projects": len(settings.existing_projects(d)), "appProjects": len(settings.existing_projects(settings.APP)),
+            "ai": assistants.status(settings.load().get("aiAssistant", "auto"))}
 
 
 def pick_folder(initial, title):
@@ -717,7 +754,9 @@ class Handler(BaseHTTPRequestHandler):
             if moving and busy:
                 return self.send_json({"error": "Wait for the render or import to finish, then move your videos."}, 409)
             moved = settings.move_data(old, new_data) if moving else 0
-            settings.save({"dataDir": new_data, "exportDir": new_exp})
+            ai = body.get("aiAssistant")
+            settings.save({"dataDir": new_data, "exportDir": new_exp,
+                           "aiAssistant": ai if ai in assistants.CHOICES else None})
             return self.send_json({**settings_payload(), "moved": moved})
         if u.path == "/api/import":
             filename = unquote(q.get("filename", ["take.mp4"])[0])
@@ -809,8 +848,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": False, "errors": [f"Couldn't read the plan: {e}"]}, 400)
             src = q.get("source", ["manual"])[0]
             code, r = apply_plan(name, plan, dry=q.get("dry", ["0"])[0] == "1",
-                                 source=src if src in ("manual", "assistant", "notes") else "manual")
+                                 source=src if src in ("manual", "assistant", "notes", "claude", "codex") else "manual")
             return self.send_json(r, code)
+        if u.path == "/api/ai-ask":
+            try:
+                body = read_body(self, 64 * 1024)
+            except ValueError as e:
+                return self.send_json({"ok": False, "errors": [str(e)]}, 400)
+            code, r = ai_ask(name, body)
+            return self.send_json(r, code)
+        if u.path == "/api/ai-cancel":
+            return self.send_json({"ok": assistants.cancel(name)})
         if u.path == "/api/ai-undo":
             code, r = ai_undo(name, force=q.get("force", ["0"])[0] == "1")
             return self.send_json(r, code)

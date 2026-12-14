@@ -46,19 +46,24 @@ You also get:
 
 ## Edit with AI
 
-The studio works fine without any AI. When you want help, there are two ways, and both go through the same checks:
-every change is validated against your transcript, you see it before it's applied, and **↶ Undo last AI change**
-puts things back.
+The studio works fine without any AI. When you want help, use the AI you already pay for: there's no extra
+subscription and no API key. Every change goes through the same checks: it's validated against your transcript,
+you see it before it's applied, and **↶ Undo last AI change** puts things back.
 
-**Any AI chat (ChatGPT, Claude, Gemini…), no setup.** Under **✎ AI Editing Notes**, type what you want ("cut the
-filler words and add a hook in the first 3 seconds") and click **📋 Copy AI Editing Request**. Paste it into the
-chat. Copy the chat's reply, click **📥 Import AI Editing Plan**, paste it, check the list of changes and click
-**Apply changes**. Only the transcript and your request are shared with the chat: never your video.
+**Ask from inside the studio (Claude Code or Codex on your PC).** If you have
+[Claude Code](https://claude.com/claude-code) (with a Claude plan) or [Codex](https://github.com/openai/codex)
+(with a ChatGPT plan) installed and signed in, the studio finds it. Pick it in **⚙ Settings → AI assistant**
+(Automatic picks whichever is installed). Then click **✎ Ask AI**, select phrases if it's about part of the video,
+type what you want ("add motion graphics throughout: a hook title in the first 3 seconds and a stat whenever I say
+a number") and click **✨ Ask**. A minute later you see the list of changes; click **Apply changes**. The AI gets
+your transcript and request only: no access to your files, commands or the internet.
 
-**An AI assistant that runs on your computer (Claude Code, OpenAI Codex).** Open the studio's folder in it and ask
-for edits in plain words ("remove the filler words and add a title during the first three seconds"). It reads
-[AI_GUIDE.md](AI_GUIDE.md) and makes the changes through the studio, which updates by itself. Leave notes on any
-moment with **✎ Ask AI**, then **📋 Copy notes for AI** and paste them to the assistant.
+**Any AI chat (ChatGPT, Claude, Gemini…), copy & paste.** Pick **Any AI chat** in Settings (it's also what you get
+when neither tool is installed). Type what you want and click **📋 Copy AI Editing Request**, paste it into the
+chat, then copy the chat's reply, click **📥 Import AI Editing Plan**, paste it and click **Apply changes**.
+
+**Working on the studio itself in Claude Code or Codex.** Open the studio's folder in it and ask in plain words.
+It reads [AI_GUIDE.md](AI_GUIDE.md) and makes changes through the studio, which updates by itself.
 
 Either way, the assistant sees your transcript and notes, so they go to that AI provider under its terms. Your video
 stays on your computer.

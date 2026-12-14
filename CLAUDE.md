@@ -45,7 +45,9 @@ their OK.
    `powershell -NoProfile -ExecutionPolicy Bypass -File editor\launch.ps1` (it opens the browser). The welcome
    video plays the first time; ▶ Intro in the header replays it.
 6. Tell them: videos and projects go to `Short Form Studio` in their user folder, finished exports to
-   `Videos\Short Form Studio`, and they can change both in ⚙ Settings once they're comfortable.
+   `Videos\Short Form Studio`, and they can change both in ⚙ Settings once they're comfortable. If `check.ps1`
+   found Claude Code or Codex, tell them ✨ Ask in the studio uses it with their own account (⚙ Settings → AI
+   assistant); otherwise copy & paste to any AI chat works. Never install either one for them unasked.
 
 Windows 10/11 only for now. On macOS or Linux, say it's untested there; they need Python 3.10+, FFmpeg with libass
 and `python -m pip install -r requirements.txt`, then `python editor/server.py`.

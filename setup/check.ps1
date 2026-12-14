@@ -78,6 +78,9 @@ try { Invoke-WebRequest 'http://127.0.0.1:8765/api/projects' -UseBasicParsing -T
 Add-Item 'running' $running $(if ($running) { 'yes, at http://127.0.0.1:8765' } else { 'not running' }) 'informational'
 
 # Report
+$aiFound = @(foreach ($t in 'claude', 'codex') { if (Get-Command $t -ErrorAction SilentlyContinue) { $t } elseif (($t -eq 'claude') -and (Test-Path "$HOME\.local\bin\claude.exe")) { $t } })
+Add-Item 'ai' ($aiFound.Count -gt 0) $(if ($aiFound) { "found: $($aiFound -join ', ')" } else { 'none (copy & paste to any AI chat works without one)' }) 'Claude Code or Codex for asking from inside the studio (optional, never installed by setup)'
+
 $required = 'windows', 'python', 'packages', 'ffmpeg', 'disk'
 $ready = -not ($required | Where-Object { -not $r[$_].ok })
 Write-Output ''
