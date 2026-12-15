@@ -377,9 +377,14 @@
   #delModal .sure.soft { background: #1f2a24; border-color: var(--keep); }
   button.dangerBtn { background: var(--cut); color: #fff; border-color: var(--cut); font-weight: 600; }
   kbd { font-size: 12px; border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; color: var(--dim); }
+  button.primary kbd { color: inherit; border-color: currentColor; opacity: .65; }
+  #selClear { color: var(--dim); text-decoration: none; white-space: nowrap; margin-left: 4px; }
+  #selClear:hover { color: var(--text); text-decoration: underline; }
+  /* nothing open: no shape, fill or framing to set */
+  body.noVideo #shapeRow, body.noVideo #fillRow, body.noVideo #cropRow { display: none !important; }
 </style>
 </head>
-<body>
+<body class="noVideo">
 <header>
   <h1><img id="logo" alt="" width="26" height="26">Short Form Studio</h1>
   <span class="spacer"></span>
@@ -1616,14 +1621,15 @@ function openWelcome(first) {
 function closeProject() {
   P = null; segs = []; selected.clear(); anchor = null; liveKey = ''; $('#projDel').disabled = true;
   video.pause(); video.removeAttribute('src'); video.removeAttribute('style'); video.load();
-  stage.classList.remove('rendered');
+  stage.classList.remove('rendered', 'blurFill'); bgVid.pause();
+  document.body.classList.add('noVideo'); document.body.classList.remove('wide', 'square'); fitStage();
   ['#liveLayer', '#gfxLayer', '#trV', '#trT', '#trF', '#trC', '#trS', '#ruler', '#notes'].forEach(s => $(s) && ($(s).innerHTML = ''));
   $('#capDrag').style.display = 'none'; $('#fxBadge').style.display = 'none';
   $('#time').textContent = '0:00.0 / 0:00.0'; $('#tlTime').textContent = '';
   const n = $('#project').options.length - 1;
   $('#phrases').innerHTML = `<div id="startCard"><h3>Start a new video</h3><p>Bring in the take you just filmed. The studio transcribes every word, then walks you through the rest.</p>
-    <button class="primary" onclick="openImport()">＋ Import a video</button> <button onclick="openWelcome()" title="A 90-second tour of the whole studio">▶ Watch the intro</button>
-    ${n ? `<p style="margin:14px 0 0;font-size:13px">Or keep working on one of your ${n} video${n > 1 ? 's' : ''}: pick it from <b>Open a video…</b> at the top.</p>` : ''}</div>`;
+    <button class="primary" onclick="openImport()">＋ Import a video</button> <button onclick="openWelcome()" title="A two-minute tour of the whole studio">▶ Watch the intro</button>
+    ${n ? `<p style="margin:14px 0 0;font-size:13px">Or keep working on ${n > 1 ? `one of your ${n} videos` : 'your video'}: pick it from <b>Open a video…</b> at the top.</p>` : ''}</div>`;
   $('#stageEmpty').classList.add('on');
   setStep(step === 0 ? 0 : 1);
   if (!localStorage.getItem('welcomeSeen')) setTimeout(() => openWelcome(true), 300);
@@ -1736,6 +1742,7 @@ function layoutVideo(zoom) {
 function renderAll() {
   if (!P) return;
   renderPhrases(); renderTimeline(); renderNotes(); renderTarget();
+  document.body.classList.remove('noVideo');
   document.body.classList.toggle('wide', isWide());
   document.body.classList.toggle('square', frameName() === '1:1');
   document.querySelectorAll('[data-frame]').forEach(b => b.classList.toggle('on', b.dataset.frame === frameName()));

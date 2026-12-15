@@ -40,7 +40,7 @@ You also get:
 - **A timeline like a video editor.** Drag the playhead to scrub. Drag a block's front or back handle to make it shorter or longer, or drag the whole block to move it. Caption handles choose which words of a phrase get captions; sound effects can be dragged earlier or later.
 - **A live draft.** Plays your edit instantly, skipping cuts, with captions and titles drawn on top.
 - **Undo, redo and a full history.** Go back to any saved version of an edit.
-- **Guidance for first-timers.** A 90-second welcome video and tip bubbles on each step. Tick *"don't pop up tips anymore"* once you're comfortable; **？ Tour** brings them back.
+- **Guidance for first-timers.** A two-minute welcome video and tip bubbles on each step. Tick *"don't pop up tips anymore"* once you're comfortable; **？ Tour** brings them back.
 - **Edit with AI (optional).** Works with any AI assistant, or none. See [Edit with AI](#edit-with-ai).
 
 ---
