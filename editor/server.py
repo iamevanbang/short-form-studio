@@ -34,6 +34,7 @@ import effects  # noqa: E402
 import contact_sheet  # noqa: E402
 import operations  # noqa: E402
 import assistants  # noqa: E402
+import updater  # noqa: E402
 import shutil  # noqa: E402
 import settings  # noqa: E402
 from urllib.parse import unquote  # noqa: E402
@@ -129,7 +130,6 @@ def render_sample(sid, kind, project=None):
     if project and project in cut.list_projects():
         words, edit = cut.load(project)
         src, dur = words["video"], words["duration"]
-        crop_x = edit.get("cropX", 0.5)
     style = graphics.for_frame(graphics.load_style(sid), graphics.frame_of(edit))
     fw, fh = graphics.dims(style)
     out = DATA / "styles" / f"{sid}-sample.jpg"
@@ -139,11 +139,11 @@ def render_sample(sid, kind, project=None):
     burn = f"ass=filename='{esc(ass)}':fontsdir='{esc(graphics.FONTS)}'"
     if src:
         info = cut.probe(src)
-        x, y, w, h = cut.crop_box(info["width"], info["height"], crop_x, 0.4, 1.0, fw / fh)
         dur = dur or float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of",
                                            "csv=p=0", src], capture_output=True, text=True).stdout or 2)
+        fc = cut.picture({**edit, "cropY": 0.4}, info, 1.0, fw, fh, "[0:v]", "pic") + f";[pic]{burn}[o]"
         cmd = ["ffmpeg", "-y", "-v", "error", "-ss", f"{dur * 0.4:.2f}", "-i", src,
-               "-vf", f"crop={w}:{h}:{x}:{y},scale={fw}:{fh},{burn}", "-frames:v", "1", "-q:v", "3", str(out)]
+               "-filter_complex", fc, "-map", "[o]", "-frames:v", "1", "-q:v", "3", str(out)]
     else:
         cmd = ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", f"color=c=0x4a4f57:s={fw}x{fh}",
                "-vf", burn, "-frames:v", "1", "-q:v", "3", str(out)]
@@ -296,7 +296,9 @@ def ai_request(name, instructions=""):
                                                    for k, g in enumerate(edit["graphics"])) or "none"))
     out.append("Effects (by index): " + ("; ".join(f"{k}: {json.dumps(e)}" for k, e in enumerate(edit["effects"])) or "none"))
     fw, fh = graphics.FRAMES[graphics.frame_of(edit)]
-    out.append(f"Frame: {graphics.frame_of(edit)} ({'wide video' if fw > fh else 'vertical short'}, {fw}x{fh} pixels).")
+    out.append(f"Frame: {graphics.frame_of(edit)} ({ {'16:9': 'wide video', '1:1': 'square video'}.get(graphics.frame_of(edit), 'vertical short')}, {fw}x{fh} pixels)"
+               + (f"; the final export also makes {', '.join(extra_frames(edit))}" if extra_frames(edit) else "")
+               + ("; a take of another shape is shown whole on blurred sides" if edit.get("fill") == "blur" else "") + ".")
     out.append(f"Captions: {'on' if edit.get('captions', True) else 'off'}. Style: {edit.get('style') or 'default'}.")
     open_notes = [n for n in edit.get("notes", []) if n.get("status") == "open"]
     if open_notes:
@@ -523,32 +525,64 @@ def pick_folder(initial, title):
     return str(Path(r.stdout.strip())) if r.stdout.strip() else None
 
 
-def export_copy(name):
-    """A finished export also goes to your exports folder, named after the video."""
+def export_copy(name, frame=None):
+    """A finished export also goes to your exports folder, named after the video
+    (another shape: "<name> (wide).mp4", "(square)", "(vertical)")."""
     e = settings.export_dir()
     if not e:
         return None
     e.mkdir(parents=True, exist_ok=True)
-    dst = e / f"{name}.mp4"
-    shutil.copy2(cut.paths(name)["final"], dst)
+    dst = e / (f"{name} ({graphics.FRAME_NAMES[frame]}).mp4" if frame else f"{name}.mp4")
+    shutil.copy2(cut.shape_path(name, frame) if frame else cut.paths(name)["final"], dst)
     return str(dst)
+
+
+def extra_frames(edit):
+    """The other shapes the final export also makes (edit "alsoExport"), in a fixed order."""
+    main = graphics.frame_of(edit)
+    want = edit.get("alsoExport") or []
+    return [f for f in graphics.FRAMES if f in want and f != main]
 
 
 def run_job(name, mode):
     job = JOBS[name] = {"mode": mode, "progress": 0.0, "state": "running", "message": ""}
     try:
-        cut.render(name, mode, lambda f: job.__setitem__("progress", f))
+        extra = extra_frames(cut.load(name)[1]) if mode == "final" else []
+        n = 1 + len(extra)   # each shape gets an equal share of the progress bar
+        cut.render(name, mode, lambda f: job.__setitem__("progress", f / n))
         if mode == "final":
-            job.update(state="checking", progress=1.0)
-            job["check"] = check_final.check(name)
             try:
                 job["exported"] = export_copy(name)
             except OSError as e:
                 job["exportError"] = f"Couldn't copy it to your exports folder: {e}"
+            job["shapes"] = []
+            for i, fr in enumerate(extra, 1):   # the other shapes first, so a word check that can't run stops nothing
+                job["message"] = f"Exporting the {graphics.FRAME_NAMES[fr]} version"
+                cut.render(name, "final", lambda f, i=i: job.__setitem__("progress", (i + f) / n), fr)
+                shape = {"frame": fr, "path": str(cut.shape_path(name, fr))}
+                try:
+                    shape["exported"] = export_copy(name, fr)
+                except OSError as e:
+                    job["exportError"] = f"Couldn't copy it to your exports folder: {e}"
+                job["shapes"].append(shape)
+            job.update(state="checking", progress=1.0, message="")
+            job["check"] = check_final.check(name)
         job.update(state="done", progress=1.0, message=str(cut.paths(name)[mode]))
     except Exception as e:  # report to the page
         job.update(state="error", message=str(e))
     job["finished"] = time.time()
+
+
+def restart_soon():
+    """A new server starts once this one has let go of the port; this one quits half a second after answering."""
+    code = ("import subprocess, sys, time; time.sleep(2); "
+            "subprocess.Popen([sys.argv[1], sys.argv[2]], cwd=sys.argv[3])")
+    flags = (0x00000008 | 0x00000200) if os.name == "nt" else 0   # detached, own process group
+    pyw = Path(sys.executable).with_name("pythonw.exe")   # no console window for the new server
+    exe = str(pyw) if pyw.exists() else sys.executable
+    subprocess.Popen([exe, "-c", code, exe, str(Path(__file__).resolve()), str(HERE.parent)],
+                     creationflags=flags, close_fds=True)
+    threading.Timer(0.5, lambda: os._exit(0)).start()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -605,7 +639,21 @@ class Handler(BaseHTTPRequestHandler):
             except (ConnectionResetError, BrokenPipeError, ConnectionAbortedError):
                 pass
 
+    def local_only(self):
+        """Only the studio's own page (or a tool on this PC, which sends no Origin) may change things: a web page
+        elsewhere can't make your browser post here, and a renamed host (DNS rebinding) is refused."""
+        host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]").lower()
+        origin = (self.headers.get("Origin") or "").lower()
+        ok_hosts = ("127.0.0.1", "localhost", "::1")
+        if host not in ok_hosts:
+            return False
+        if origin and origin not in {f"http://{h}:{PORT}" for h in ("127.0.0.1", "localhost", "[::1]")}:
+            return False
+        return True
+
     def do_GET(self):
+        if not self.local_only():
+            return self.send_json({"error": "forbidden"}, 403)
         if urlparse(self.path).path == "/api/settings":
             return self.send_json(settings_payload())
         u = urlparse(self.path)
@@ -621,6 +669,8 @@ class Handler(BaseHTTPRequestHandler):
             if f.suffix == ".ttf" and f.exists():
                 return self.send_file(f)
             return self.send_json({"error": "not found"}, 404)
+        if u.path == "/api/update":
+            return self.send_json(updater.check(force=q.get("force", ["0"])[0] == "1"))
         if u.path == "/api/sounds":
             return self.send_json({"sfx": contentskills.sfx_catalog(), "defaults": contentskills.DEFAULT_SFX,
                                    "safeZone": json.loads(contentskills.SAFE_ZONE.read_text(encoding="utf-8"))})
@@ -637,9 +687,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "not found"}, 404)
             try:
                 words, edit = cut.load(name)
-                wide = graphics.frame_of(edit) == "16:9"
+                fw, fh = graphics.FRAMES[graphics.frame_of(edit)]
                 jpg = effects.preview_jpeg(words["video"], float(q.get("t", ["0"])[0]), edit.get("cropX", 0.5), fx,
-                                           float(q.get("amount", ["1"])[0]), *((384, 216) if wide else (216, 384)))
+                                           float(q.get("amount", ["1"])[0]), round(384 * min(1, fw / fh)), round(384 * min(1, fh / fw)))
             except Exception as e:
                 return self.send_json({"error": str(e)[-400:]}, 500)
             self.send_response(200)
@@ -750,8 +800,21 @@ class Handler(BaseHTTPRequestHandler):
         self.send_json({"error": "not found"}, 404)
 
     def do_POST(self):
+        if not self.local_only():
+            return self.send_json({"error": "forbidden"}, 403)
         u = urlparse(self.path)
         q = parse_qs(u.query)
+        if u.path == "/api/update":   # get the newest version from GitHub (only the app's files change)
+            busy = [n for n, j in {**JOBS, **IMPORTS}.items() if (j or {}).get("state") in ("running", "checking")]
+            if busy:
+                return self.send_json({"ok": False, "message": "Wait until the render or import finishes, then update."}, 409)
+            try:
+                return self.send_json(updater.apply())
+            except Exception as e:
+                return self.send_json({"ok": False, "message": f"The update didn't go through: {str(e)[-300:]}"}, 500)
+        if u.path == "/api/restart":   # start a fresh copy of this server (new code), then quit
+            restart_soon()
+            return self.send_json({"ok": True})
         if u.path == "/api/pick-folder":
             return self.send_json({"path": pick_folder(q.get("initial", [""])[0], q.get("title", ["Choose a folder"])[0])})
         if u.path == "/api/settings":

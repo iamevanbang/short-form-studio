@@ -4,7 +4,8 @@
 
 Drop in the take you just filmed. Short Form Studio writes out everything you said, and you cut the video by editing
 the text. Then add hook titles, stats, lists, captions and effects, preview, and export a vertical 1080×1920 video
-ready for Reels, TikTok and Shorts, or a wide 1920×1080 one for YouTube and websites.
+ready for Reels, TikTok and Shorts, a wide 1920×1080 one for YouTube and websites, or a square 1080×1080 one for
+feed posts. One edit can export all three.
 
 Everything runs on your own computer. Your videos are never uploaded anywhere.
 
@@ -29,11 +30,11 @@ Claude downloads the studio, checks your computer, tells you what's missing and 
 | Step | What you do |
 |---|---|
 | **1 · Style** | Pick the look of your captions and titles. Start from one of 17 ready-made themes, or build a style from a video you like. Set it once and reuse it for every video. |
-| **2 · Import** | Bring in your take. Every word is transcribed automatically, on your computer. Choose a vertical short or a wide video (it matches your clip unless you pick), and switch any time with **Shape** under the video. |
+| **2 · Import** | Bring in your take. Every word is transcribed automatically, on your computer. Choose a vertical short, a wide or a square video (it matches your clip unless you pick), and switch any time with **Shape** under the video. A tall phone clip in a wide video can show whole, on **blurred sides**. |
 | **3 · Words** | Your video becomes text. Untick a phrase or click a word to cut it. **✨ Clean up** removes ums, stutters and restarted lines in one click. |
 | **4 · Text** | Add hook titles, big stats and lists right as you say them. Captions are added for you. Add effects like glitch, VHS or a flash (60 to choose from). |
 | **5 · Preview** | Render the real thing at low resolution and check it. |
-| **6 · Export** | Full-quality export (1080×1920, or 1920×1080 wide), checked automatically by re-transcribing it, so no word gets clipped. |
+| **6 · Export** | Full-quality export (1080×1920, 1920×1080 wide or 1080×1080 square), checked automatically by re-transcribing it, so no word gets clipped. Tick **Also export** to get the same video in other shapes too. |
 
 You also get:
 - **A timeline like a video editor.** Drag the playhead to scrub. Drag a block's front or back handle to make it shorter or longer, or drag the whole block to move it. Caption handles choose which words of a phrase get captions; sound effects can be dragged earlier or later.
@@ -149,6 +150,16 @@ Inside your projects folder:
 
 Your folder choices are saved in `studio-settings.json` next to the app. That file, and the folders above if you
 keep them inside the app folder, are in `.gitignore`, so your own videos never end up in a repository.
+
+## Updates
+
+When a newer version is on GitHub, an **⬆ Update** button appears at the top of the studio. Click it to see
+what's new and update in one click; the studio restarts itself. Only the app's own files change: your videos,
+projects, styles, exports and settings are kept. To check by hand, or to turn the reminder off, open **⚙ Settings**.
+The check asks GitHub for the newest version and sends nothing about you or your videos.
+
+If you installed with `git clone`, updating runs `git pull`. If you changed the studio's own files, it won't
+overwrite them: ask your AI assistant to update instead.
 
 ---
 

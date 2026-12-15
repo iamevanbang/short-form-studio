@@ -193,12 +193,31 @@ def op_set_crop_position(ctx, op):
     return f"Frame the shot at x {ctx.edit['cropX']:.2f}, y {ctx.edit['cropY']:.2f}"
 
 
+FRAME_WORDS = {"9:16": "a vertical 9:16 short", "16:9": "a wide 16:9 video", "1:1": "a square 1:1 video"}
+
+
 def op_set_frame(ctx, op):
     f = op.get("frame")
-    if f not in ("9:16", "16:9"):
-        raise PlanError("frame must be '9:16' (vertical short) or '16:9' (wide video)")
+    if f not in FRAME_WORDS:
+        raise PlanError("frame must be '9:16' (vertical short), '16:9' (wide video) or '1:1' (square)")
     ctx.edit["frame"] = f
-    return "Make it a wide 16:9 video" if f == "16:9" else "Make it a vertical 9:16 short"
+    return f"Make it {FRAME_WORDS[f]}"
+
+
+def op_set_fill(ctx, op):
+    f = op.get("fill")
+    if f not in ("crop", "blur"):
+        raise PlanError("fill must be 'crop' or 'blur'")
+    ctx.edit["fill"] = f
+    return "Show the whole shot on blurred sides" if f == "blur" else "Crop the shot to fill the frame"
+
+
+def op_set_also_export(ctx, op):
+    fs = op.get("frames")
+    if not isinstance(fs, list) or any(f not in FRAME_WORDS for f in fs):
+        raise PlanError("frames must be a list of '9:16', '16:9' and/or '1:1'")
+    ctx.edit["alsoExport"] = [f for f in FRAME_WORDS if f in fs]
+    return ("Also export " + ", ".join(FRAME_WORDS[f] for f in ctx.edit["alsoExport"])) if fs else "Export one shape only"
 
 
 def op_set_captions(ctx, op):
@@ -430,7 +449,9 @@ OPS = {
     "remove_filler_words": (op_remove_filler_words, "Cut filler sounds (um, uh, you know,) and stutters, like ✨ Clean up.", {}, [], False),
     "remove_repeated_phrases": (op_remove_repeated_phrases, "Cut restarted lines, keeping the later take.", {}, [], False),
     "set_zoom": (op_set_zoom, "Punch in on a phrase (1 = no zoom, up to 2).", _fields(phrase="phrase id", zoom="1.0 to 2.0"), ["phrase", "zoom"], False),
-    "set_frame": (op_set_frame, "The video's shape: '9:16' vertical short or '16:9' wide video. Cuts, captions and titles are kept and re-placed.", _fields(frame="'9:16' or '16:9'"), ["frame"], False),
+    "set_frame": (op_set_frame, "The video's shape: '9:16' vertical short, '16:9' wide video or '1:1' square. Cuts, captions and titles are kept and re-placed.", _fields(frame="'9:16', '16:9' or '1:1'"), ["frame"], False),
+    "set_fill": (op_set_fill, "When the take's shape differs from the frame's: 'crop' it to fill the frame, or 'blur' to show the whole shot on a blurred copy of itself.", _fields(fill="'crop' or 'blur'"), ["fill"], False),
+    "set_also_export": (op_set_also_export, "Other shapes the final export also makes from the same edit (each its own file).", _fields(frames="list of '9:16', '16:9', '1:1'; [] for none"), ["frames"], False),
     "set_crop_position": (op_set_crop_position, "Where the frame sits in the shot.", _fields(x="0 (left) to 1 (right)", y="0 (top) to 1 (bottom), matters when zoomed"), [], False),
     "set_captions": (op_set_captions, "Turn the running word-by-word captions on or off.", _fields(on="true or false"), ["on"], False),
     "fix_caption_word": (op_fix_caption_word, "Change how one word is spelled in the captions (not what was said).", _fields(word="word index", text="the spelling"), ["word", "text"], False),

@@ -97,10 +97,19 @@
   #stage { position: relative; height: calc(100vh - 52px - var(--dock) - 112px); min-height: 260px; aspect-ratio: 9 / 16; background: #000; overflow: hidden; border-radius: 8px; }
   /* wide (16:9) projects: a slimmer side panel so the player gets more room; the stage is limited by its width */
   body.wide main { grid-template-columns: 76px minmax(340px, 30vw) 1fr; }
-  body.wide #stage { aspect-ratio: 16 / 9; height: auto; min-height: 0; width: min(100%, calc((100vh - 52px - var(--dock) - 140px) * 16 / 9)); }
+  body.wide #stage { flex: none; aspect-ratio: 16 / 9; height: auto; min-height: 0; width: min(100%, calc((100vh - 52px - var(--dock) - 140px) * 16 / 9)); }  /* fitStage() sets the exact size */
   body.wide #left > div:not(#stage) { max-width: none; }
   body.wide #safe, body.wide #safeLbl { display: none !important; }
   body.wide .fxc img { aspect-ratio: 16 / 9; }
+  /* square (1:1) projects: limited by height like a vertical one, but never wider than the column */
+  body.square #stage { flex: none; aspect-ratio: 1 / 1; height: auto; min-height: 0; width: min(100%, calc(100vh - 52px - var(--dock) - 140px)); }
+  body.square #safe, body.square #safeLbl { display: none !important; }
+  body.square .fxc img { aspect-ratio: 1 / 1; }
+  /* blurred sides: a blurred copy of the take fills the frame behind the whole shot */
+  #bgVid { position: absolute; inset: -6%; width: 112%; height: 112%; object-fit: cover; filter: blur(18px) brightness(.85); display: none; pointer-events: none; }
+  #stage.blurFill:not(.rendered) #bgVid { display: block; }
+  #alsoRow { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 10px 0 2px; font-size: 13px; color: var(--dim); }
+  #alsoRow label { display: inline-flex; gap: 5px; align-items: center; color: var(--text); cursor: pointer; }
   .shapePick { display: inline-flex; gap: 4px; }
   .shapePick button { padding: 3px 10px; font-size: 12px; }
   .shapePick button.on { background: var(--accent, #7c3aed); color: #fff; border-color: transparent; }
@@ -379,6 +388,7 @@
   <button id="projDel" class="icon" title="Remove the open video from this list (archive or delete it)" aria-label="Remove this video" disabled>🗑</button>
   <button id="importBtn" title="Bring in a video you just filmed">＋ Import</button>
   <span class="seg"><button id="undoBtn" class="icon" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="redoBtn" class="icon" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button></span>
+  <button id="updBtn" class="primary" hidden title="A newer Short Form Studio is out. Click to see what's new and update.">⬆ Update</button>
   <button id="introBtn" title="Watch the welcome video again: a quick tour of the whole studio">▶ Intro</button>
   <button id="tourBtn" title="Show the guided tips for this step again">？ Tour</button>
   <button id="setBtn" title="Settings: where your videos and exports go, tips" aria-label="Settings">⚙</button>
@@ -397,6 +407,7 @@
   </nav>
   <section id="left">
     <div id="stage">
+      <video id="bgVid" muted playsinline preload="auto" aria-hidden="true"></video>
       <video id="video" preload="auto" playsinline></video>
       <img id="sampleImg" alt="Style sample">
       <div id="safe"></div>
@@ -411,7 +422,7 @@
     </div>
     <div id="transport">
       <button id="toStart" class="icon" title="Back to the start (Home key)" aria-label="Back to the start of the video"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="5" y="5" width="2.6" height="14" rx="1"/><path d="M19 6.2v11.6a1 1 0 0 1-1.55.83L9.2 12.83a1 1 0 0 1 0-1.66l8.25-5.8A1 1 0 0 1 19 6.2z"/></svg></button>
-      <button id="play" class="primary playBtn">Play</button>
+      <button id="play" class="primary playBtn" title="Play or pause (Space)">Play</button>
       <span id="time">0:00.0 / 0:00.0</span>
       <span class="tgl"><label title="Show captions and titles over the live draft (a close preview; Render preview is exact)"><input type="checkbox" id="textOn"> Text</label><label id="safeLbl" title="Shade the parts of the screen that the Reels/TikTok app covers with buttons and text" style="margin-left:0"><input type="checkbox" id="safeOn"> Safe zones</label></span>
       <span class="seg" id="views">
@@ -420,7 +431,8 @@
         <button data-view="final" title="The full-quality export">Final</button>
       </span>
     </div>
-    <div class="sliderRow" id="shapeRow" title="The shape of the finished video. Switching keeps every cut, caption and title."><span>Shape</span><span class="shapePick"><button data-frame="9:16">▯ Vertical 9:16</button><button data-frame="16:9">▭ Wide 16:9</button></span></div>
+    <div class="sliderRow" id="shapeRow"><span>Shape</span><span class="shapePick"><button data-frame="9:16" title="Vertical 1080×1920, for Reels, TikTok and Shorts. Cuts, captions and titles are kept.">▯ Vertical 9:16</button><button data-frame="16:9" title="Wide 1920×1080, for YouTube, websites and slides. Cuts, captions and titles are kept and re-placed.">▭ Wide 16:9</button><button data-frame="1:1" title="Square 1080×1080, for feed posts. Cuts, captions and titles are kept and re-placed.">◻ Square 1:1</button></span></div>
+    <div class="sliderRow" id="fillRow"><span>Fill</span><span class="shapePick"><button data-fill="crop" title="Zoom the shot in until it fills the frame. Some of the picture is cut off; Framing picks which part.">✂ Crop to fit</button><button data-fill="blur" title="Show the whole shot, with a blurred copy of it filling the empty sides">◫ Blurred sides</button></span></div>
     <div class="sliderRow" id="cropRow" title="Slide to move the frame across your video"><span>Framing</span><input type="range" id="cropX" min="0" max="1" step="0.01"><span id="cropVal"></span></div>
     <div class="sliderRow" id="capRow" title="How far down the screen the captions sit"><span>Caption height</span><input type="range" id="capY" min="0.3" max="0.92" step="0.01"><span id="capVal"></span></div>
   </section>
@@ -477,7 +489,7 @@
           <div id="noteRow">
             <span class="hint">Pause where you want a change, add a <b>📸 Screenshot</b> if it helps, then write the note.</span>
             <button id="shotBtn" title="Attach a picture of the frame you're paused on, exactly as viewers would see it (with captions and graphics)">📸 Screenshot</button>
-            <button id="sendNote">Add note <kbd>Ctrl+Enter</kbd></button>
+            <button id="sendNote" title="Save this note on the video for later. Your AI assistant reads open notes the next time you ask it.">Add note <kbd>Ctrl+Enter</kbd></button>
             <button id="aiSend" class="primary" title="Send this to the AI assistant on your PC. You'll see every change before anything is applied.">✨ Ask AI <kbd>Ctrl+Enter</kbd></button>
           </div>
           <div id="aiStatus" aria-live="polite"></div>
@@ -516,10 +528,11 @@
     <label class="f" for="promptIn">Names or special words you say (optional, helps spelling)</label>
     <input type="text" id="promptIn" placeholder="e.g. Jordan, Blotato, Reels, ChatGPT">
     <label class="f" for="frameIn">Make a</label>
-    <select id="frameIn" title="The shape of the finished video. You can switch it later (Shape, under the video).">
+    <select id="frameIn" title="The shape of the finished video. You can switch it later (Shape, under the video), and export other shapes too.">
       <option value="auto">Match my video (tall clip: vertical short, sideways clip: wide video)</option>
       <option value="9:16">Vertical short 9:16 (Reels, TikTok, Shorts)</option>
       <option value="16:9">Wide video 16:9 (YouTube, websites, slides)</option>
+      <option value="1:1">Square video 1:1 (feed posts)</option>
     </select>
     <label class="f" style="display:flex;gap:8px;align-items:flex-start;color:var(--text);margin-top:12px"><input type="checkbox" id="keepTimingIn" style="margin-top:3px;width:16px;height:16px">
       <span>This video is already edited: <b>keep its timing</b><br><span style="color:var(--dim)">Leave it unticked for raw talking-head takes. Tick it if the video has its own transitions, pauses or music beats, so nothing is shortened. You can still cut words yourself.</span></span></label>
@@ -530,7 +543,7 @@
     </div>
     <div class="tips"><b>For the best result when filming</b>
       <ul>
-        <li><b>For a short, hold the phone upright</b> at eye level (for a wide video, hold it sideways), 1080p or 4K at 30 fps. Keep your head in the upper third of the frame.</li>
+        <li><b>For a short, hold the phone upright</b> at eye level (for a wide video, hold it sideways; for a square one, either works), 1080p or 4K at 30 fps. Keep your head in the upper third of the frame.</li>
         <li><b>Face a window</b> or a soft light. Avoid a bright window behind you.</li>
         <li><b>Use a clip-on mic</b> or stay within an arm's length of the phone in a quiet room. Clean audio means accurate captions.</li>
         <li><b>Flubbed a line?</b> Pause for a second and restart the whole sentence. The pause makes the bad take easy to cut.</li>
@@ -560,7 +573,7 @@
   <p class="hint" id="planHint" style="margin:0 0 10px">Paste the AI's reply below. The studio checks every change first; nothing is applied until you click Apply. You can undo it afterwards.</p>
   <textarea id="planIn" spellcheck="false" placeholder='{ "schema_version": "1.0", "base_version": …, "operations": [ … ] }'></textarea>
   <div id="planOut"></div>
-  <div class="actions" style="display:flex;gap:8px;justify-content:flex-end"><button id="planCancel">Cancel</button><button id="planCheck">Check plan</button><button id="planApply" class="primary" disabled>Apply changes</button></div>
+  <div class="actions" style="display:flex;gap:8px;justify-content:flex-end"><button id="planCancel">Cancel</button><button id="planCheck" title="See what the plan would change, without changing anything yet">Check plan</button><button id="planApply" class="primary" disabled title="Make these changes. Ctrl+Z or History takes them back.">Apply changes</button></div>
 </div></div>
 <div class="modal" id="setModal" role="dialog" aria-modal="true" aria-labelledby="setTitle"><div class="card" style="width:min(640px,94vw)">
   <h2 id="setTitle" style="margin:0 0 4px">Settings</h2>
@@ -568,14 +581,14 @@
   <div class="setRow">
     <div class="setHead">📁 Your projects</div>
     <div class="hint">Videos you import, their edits, previews and history. Video files are big: pick a drive with room.</div>
-    <div class="setPath"><input type="text" id="setData" spellcheck="false" aria-label="Projects folder"><button id="setDataPick">Change…</button></div>
+    <div class="setPath"><input type="text" id="setData" spellcheck="false" aria-label="Projects folder"><button id="setDataPick" title="Pick another folder for your projects">Change…</button></div>
     <div class="setWarn" id="setDataWarn"></div>
     <label class="setMove" id="setMoveRow"><input type="checkbox" id="setMove" checked> <span id="setMoveTxt"></span></label>
   </div>
   <div class="setRow">
     <div class="setHead">🎬 Finished videos</div>
     <div class="hint">Every export is also saved here, named after the video, ready to post.</div>
-    <div class="setPath"><input type="text" id="setExp" spellcheck="false" aria-label="Exports folder"><button id="setExpPick">Change…</button></div>
+    <div class="setPath"><input type="text" id="setExp" spellcheck="false" aria-label="Exports folder"><button id="setExpPick" title="Pick another folder for finished videos">Change…</button></div>
     <div class="setWarn" id="setExpWarn"></div>
   </div>
   <div class="setRow" id="setAiRow">
@@ -584,8 +597,18 @@
     <div class="aiPick" id="setAi"></div>
   </div>
   <label class="setRow" style="display:flex;gap:8px;align-items:center;cursor:pointer" id="setTipsRow"><input type="checkbox" id="setTips"> Pop up tips on each step (？ Tour always shows them)</label>
+  <div class="setRow" id="setUpdRow" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <label style="display:flex;gap:8px;align-items:center;cursor:pointer" title="Checks GitHub for a newer version when the studio opens. Nothing about you or your videos is sent."><input type="checkbox" id="setUpd"> Tell me when an update is out</label>
+    <button id="setUpdNow" title="Look for a newer version on GitHub now">Check for updates</button><span class="hint" id="setUpdMsg"></span>
+  </div>
   <div id="setErr" class="setErr"></div>
   <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px"><button id="setCancel">Cancel</button><button class="primary" id="setSave">Save</button></div>
+</div></div>
+<div class="modal" id="updModal" role="dialog" aria-modal="true" aria-labelledby="updTitle"><div class="card" style="width:min(560px,94vw)">
+  <h2 id="updTitle" style="margin:0 0 6px">A new version is ready</h2>
+  <div id="updBody"></div>
+  <p class="hint" style="margin:12px 0 0">Only the studio itself is updated. Your videos, projects, styles, exports and settings stay exactly as they are.</p>
+  <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px"><button id="updLater">Not now</button><button class="primary" id="updGo" title="Download the newest version from GitHub and restart the studio (a few seconds)">Update now</button></div>
 </div></div>
 <div class="modal" id="delModal" role="dialog" aria-modal="true"><div class="card"><div id="delBody"></div></div></div>
 <div id="tourRing"></div><div id="tourBubble" role="dialog" aria-live="polite"></div>
@@ -701,7 +724,7 @@ const GUIDE = {
       'Something off? Click any step at the top to go back. Your changes are saved as you go; render again to check.',
     ], next: 'Looks great: export →' },
   5: { title: 'Export', sub: 'Step 6 of 6: full quality',
-    do: 'Click <b>Export final</b> for the full-size version (1080×1920, or 1920×1080 for a wide video). It then gets <b>checked automatically</b> by re-transcribing it to make sure no word was clipped.',
+    do: 'Click <b>Export final</b> for the full-size version (1080×1920 vertical, 1920×1080 wide or 1080×1080 square). It then gets <b>checked automatically</b> by re-transcribing it to make sure no word was clipped. Tick <b>Also export</b> to get the same video in other shapes too.',
     tips: [
       'A <b>green check</b> means every approved word is in the export. If it\'s red, click a problem to jump to that phrase, then fix it (often by keeping a little more around a cut).',
       'Upload it yourself in the app. Automated posting has gotten accounts throttled.',
@@ -714,8 +737,8 @@ function renderGuide() {
   let extra = '';
   if (step === 1) extra = `<div class="row"><button class="primary" onclick="openImport()">＋ Import video</button></div>`;
   if (step === 2 && P) extra = cleanReviewHtml();
-  if (step === 4) extra = `<div class="row"><button class="primary" id="gRender">${previewStale && P && P.renders.preview ? '↻ Update preview (you made changes)' : 'Render preview'}</button>${P && P.renders.preview ? '<button onclick="setView(\'preview\', true, true)">Watch last preview</button>' : ''}</div>`;
-  if (step === 5) extra = `<div class="row"><button class="primary" id="gExport">Export final</button>${P && P.renders.final ? '<button onclick="setView(\'final\', true, true)">Watch final</button><button id="gReveal">Show in folder</button>' : ''}</div><div id="check"></div>`;
+  if (step === 4) extra = `<div class="row"><button class="primary" id="gRender" title="Make a low-res version with the real captions, titles, effects and sound (about a minute)">${previewStale && P && P.renders.preview ? '↻ Update preview (you made changes)' : 'Render preview'}</button>${P && P.renders.preview ? '<button onclick="setView(\'preview\', true, true)" title="Play the last preview you rendered">Watch last preview</button>' : ''}</div>`;
+  if (step === 5) extra = `<div class="row"><button class="primary" id="gExport" title="Full quality in this video's shape, plus any shapes ticked under Also export. Checked automatically.">Export final</button>${P && P.renders.final ? '<button onclick="setView(\'final\', true, true)" title="Watch the last full-quality export">Watch final</button><button id="gReveal" title="Open the folder with your exported video">Show in folder</button>' : ''}</div>${P ? alsoExportHtml() : ''}<div id="check"></div>`;
   $('#guide').innerHTML = `
     <h2>${g.title} <span class="sub">${g.sub}</span></h2>
     <p class="do">${g.do}</p>
@@ -730,6 +753,9 @@ function renderGuide() {
   $('#gRender') && ($('#gRender').onclick = () => startRender('preview'));
   $('#gExport') && ($('#gExport').onclick = exportFinal);
   $('#gReveal') && ($('#gReveal').onclick = () => api(`/api/reveal?${q()}`, { method: 'POST' }));
+  document.querySelectorAll('[data-also]').forEach(c => c.onchange = () => {
+    edit.alsoExport = [...document.querySelectorAll('[data-also]:checked')].map(x => x.dataset.also); changed();
+  });
   if (step === 5 && P) renderCheck();
   updateRenderButtons(lastJobState === 'running' || lastJobState === 'checking');
 }
@@ -836,11 +862,11 @@ function renderStylePanel() {
     <div class="row">
       <label style="color:var(--dim)">${P ? 'Style for this video' : 'Style'}</label>
       <select id="styleSel">${STY.styles.map(x => `<option value="${x.id}" ${x.id === sid ? 'selected' : ''}>${esc(x.name)} (${x.id})${x.id === STY.default ? ' · default' : ''}${x.status === 'waiting' ? ' · waiting for AI' : ''}</option>`).join('')}</select>
-      <button id="styleDefault" ${st.id === STY.default ? 'disabled' : ''}>${st.id === STY.default ? '✓ Default for new videos' : 'Make default for new videos'}</button>
+      <button id="styleDefault" title="New videos you import start with this style" ${st.id === STY.default ? 'disabled' : ''}>${st.id === STY.default ? '✓ Default for new videos' : 'Make default for new videos'}</button>
       <button id="styleDelete" title="Delete this style, its reference video and contact sheets">🗑 Delete style</button>
       <span class="spacer"></span>
       <button id="styleTheme" title="Start from one of 17 ready-made looks (ContentSkills themes by Blotato), then adjust colors and fonts below">🎨 New style from a theme</button>
-      <button class="primary" id="styleNew">＋ New style from a reference video</button>
+      <button class="primary" id="styleNew" title="Upload a video whose look you like. Your AI assistant studies it and builds a matching style.">＋ New style from a reference video</button>
     </div>
     ${busy ? '<div class="waiting">Uploading done. Making contact sheets of the reference…</div>' : ''}
     ${st.job && st.job.state === 'error' ? `<div class="waiting">Couldn't read that video: ${esc(st.job.message)}</div>` : ''}
@@ -848,8 +874,8 @@ function renderStylePanel() {
       Until then, this style is a copy of your default, so it's safe to use. This page updates by itself when it's done.</div>` : ''}
     ${st.notes ? `<p class="notes"><b>What this style copies:</b> ${esc(st.notes)}</p>` : ''}
     <h3>Sample</h3>
-    <div class="row"><span class="seg"><button data-kind="hook" class="${sampleKind === 'hook' ? 'on' : ''}">Hook + captions</button><button data-kind="list" class="${sampleKind === 'list' ? 'on' : ''}">List + captions</button></span>
-      <span style="color:var(--dim);font-size:12px">${P ? 'shown over a frame of this video' : 'import a video to see it over your own footage'}</span></div>
+    <div class="row"><span class="seg"><button data-kind="hook" title="Show the sample with a hook title" class="${sampleKind === 'hook' ? 'on' : ''}">Hook + captions</button><button data-kind="list" title="Show the sample with a list" class="${sampleKind === 'list' ? 'on' : ''}">List + captions</button></span>
+      <span style="color:var(--dim);font-size:12px">${P ? `shown over a frame of this video, in its shape (${FRAME_LABEL[frameName()].slice(2)})` : 'import a video to see it over your own footage'}</span></div>
     ${st.sheets.length ? `<h3>Reference (a frame every ½ second)</h3><div class="sheets">${st.sheets.map(f => `<a href="/media/file?path=${encodeURIComponent(f)}" target="_blank" title="Open full size"><img src="/media/file?path=${encodeURIComponent(f)}"></a>`).join('')}</div>` : ''}
     <h3>Quick tweaks <span style="text-transform:none;letter-spacing:0;font-weight:400">· change ${esc(st.name)} for every video that uses it</span></h3>
     <div class="knobs" id="knobs">${knobs}</div>`;
@@ -972,7 +998,7 @@ async function openHistory() {
   await flushSave();
   const { data } = await api(`/api/history?${q()}`);
   $('#histList').innerHTML = data.length ? data.map(h => `<div class="hist"><span class="when">${new Date(h.time * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>
-      <span class="what">${h.label ? `<span class="lab">${esc(h.label)}</span> · ` : ''}${esc(h.summary)}</span><button data-h="${h.id}">Restore</button></div>`).join('')
+      <span class="what">${h.label ? `<span class="lab">${esc(h.label)}</span> · ` : ''}${esc(h.summary)}</span><button data-h="${h.id}" title="Go back to this version. Your current edit is saved in History first, so you can come back.">Restore</button></div>`).join('')
     : '<p style="color:var(--dim)">No saved versions yet. They appear as you edit.</p>';
   $('#histModal').classList.add('show');
 }
@@ -1020,8 +1046,8 @@ function cleanReviewHtml() {
   const list = (edit && edit.autoCuts) || [];
   if (!list.length) return '';
   return `<div class="clean"><b>✨ Clean up made ${list.length} cut${list.length > 1 ? 's' : ''}</b> (orange in the script). Keep any you want back:
-    <ul>${list.map(a => `<li><span>${fmt(a.at)} · ${KIND[a.kind]}: ${esc(a.label)}</span><button data-play="${a.at}">▶</button><button data-keep="${esc(a.id)}">Keep</button></li>`).join('')}</ul>
-    <div class="row" style="margin-top:4px"><button id="cleanOk">Looks good</button><button id="cleanUndo">Put them all back</button></div></div>`;
+    <ul>${list.map(a => `<li><span>${fmt(a.at)} · ${KIND[a.kind]}: ${esc(a.label)}</span><button data-play="${a.at}" title="Play this spot">▶</button><button data-keep="${esc(a.id)}" title="Put this one back in the video">Keep</button></li>`).join('')}</ul>
+    <div class="row" style="margin-top:4px"><button id="cleanOk" title="Keep these cuts and hide this list">Looks good</button><button id="cleanUndo" title="Undo every cut Clean up made">Put them all back</button></div></div>`;
 }
 $('#guide').addEventListener('click', e => {
   if (!P) return;
@@ -1202,7 +1228,7 @@ const TOURS = {
     { el: '#fNext', t: 'Looks great?', x: 'Watch it with sound all the way through, then export.', go: 'Click <b>Looks great: export</b>' },
   ],
   5: [
-    { el: '#gExport', t: 'Export the final', x: 'Full quality: 1080×1920, or 1920×1080 for a wide video. It takes a few minutes.', go: 'Click <b>Export final</b>' },
+    { el: '#gExport', t: 'Export the final', x: 'Full quality in your video\'s shape (1080×1920, 1920×1080 or 1080×1080), plus any shapes ticked under Also export. It takes a few minutes per shape.', go: 'Click <b>Export final</b>' },
     { el: '#check', t: 'Checked for you', x: 'When it\'s done, every word is checked against your script. Then click <b>Show in folder</b> and upload it to your app. 🎉' },
   ],
 };
@@ -1365,6 +1391,8 @@ async function openSettings(first = false) {
   $('#setExp').value = SET.exportDir || SET.defaults.exportDir;
   $('#setMove').checked = true;
   $('#setTips').checked = localStorage.getItem('tourOff') !== '1';
+  $('#setUpd').checked = localStorage.getItem('updOff') !== '1'; $('#setUpdMsg').textContent = '';
+  $('#setUpdRow').style.display = first ? 'none' : '';
   $('#setTipsRow').style.display = first ? 'none' : '';
   $('#setCancel').style.display = first ? 'none' : '';
   $('#setSave').textContent = first ? 'Use these folders' : 'Save';
@@ -1392,6 +1420,7 @@ $('#setSave').onclick = async () => {
   const body = { dataDir: $('#setData').value.trim(), exportDir: $('#setExp').value.trim(), move: $('#setMoveRow').style.display !== 'none' && $('#setMove').checked,
                  aiAssistant: (document.querySelector('input[name=aiPick]:checked') || {}).value };
   if (!$('#setModal').dataset.first) { if ($('#setTips').checked) localStorage.removeItem('tourOff'); else localStorage.setItem('tourOff', '1'); }
+  if (!$('#setModal').dataset.first) { if ($('#setUpd').checked) localStorage.removeItem('updOff'); else localStorage.setItem('updOff', '1'); }
   const dataChanging = body.dataDir.toLowerCase() !== SET.dataDir.toLowerCase();
   if (dataChanging && SET.projects && !body.move && !confirm(`Your ${SET.projects} existing video${SET.projects > 1 ? 's stay' : ' stays'} in ${SET.dataDir} and won't show in the list. Continue?`)) return;
   $('#setSave').disabled = true; $('#setSave').textContent = body.move ? 'Moving your videos…' : 'Saving…';
@@ -1404,6 +1433,50 @@ $('#setSave').onclick = async () => {
   if (dataChanging) { closeProject(); await loadStyles(); await loadProjects(); }
 };
 $('#setBtn').onclick = () => openSettings(false);
+
+// ================= updates: a newer studio on GitHub (scripts/updater.py) =================
+let UPD = null;
+async function checkUpdate(force) {
+  const { ok, data } = await api(`/api/update${force ? '?force=1' : ''}`).catch(() => ({ ok: false, data: {} }));
+  UPD = ok ? data : { error: 'Couldn\'t check right now.' };
+  $('#updBtn').hidden = !UPD.available;
+  return UPD;
+}
+function openUpdate() {
+  if (!UPD || !UPD.available) return;
+  const news = (UPD.news || []).filter(Boolean);
+  $('#updBody').innerHTML = (news.length ? `<p style="margin:0 0 6px">What's new:</p><ul style="margin:0 0 0 18px;padding:0">${news.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '<p style="margin:0">Fixes and improvements.</p>')
+    + (UPD.canUpdate ? '' : `<p class="setErr" style="margin-top:12px">${esc(UPD.why)}</p>`);
+  $('#updGo').hidden = !UPD.canUpdate; $('#updGo').disabled = false; $('#updGo').textContent = 'Update now';
+  $('#updModal').classList.add('show');
+}
+$('#updBtn').onclick = openUpdate;
+$('#updLater').onclick = () => $('#updModal').classList.remove('show');
+$('#updGo').onclick = async () => {
+  if (dirty || saving) { clearTimeout(saveTimer); await save(); }
+  $('#updGo').disabled = true; $('#updGo').textContent = 'Updating…';
+  const { data } = await api('/api/update', { method: 'POST' }).catch(() => ({ data: { ok: false, message: 'The studio stopped answering.' } }));
+  if (!data.ok) { $('#updGo').disabled = false; $('#updGo').textContent = 'Try again'; return toast(data.message); }
+  if (!data.updated) { $('#updModal').classList.remove('show'); $('#updBtn').hidden = true; return toast(data.message); }
+  if (data.needsSetup) localStorage.setItem('updSetup', '1');
+  $('#updGo').textContent = 'Restarting…';
+  await api('/api/restart', { method: 'POST' }).catch(() => {});
+  for (let i = 0; i < 60; i++) {   // wait for the new studio, then reload the page with its new code
+    await new Promise(r => setTimeout(r, 1000));
+    if (i > 1 && await fetch('/api/projects').then(r => r.ok).catch(() => false)) { location.reload(); return; }
+  }
+  toast('The studio didn\'t come back. Open it again from your desktop shortcut.');
+};
+$('#setUpdNow').onclick = async () => {
+  $('#setUpdMsg').textContent = 'Checking…';
+  const u = await checkUpdate(true);
+  $('#setUpdMsg').textContent = u.error || (u.available ? 'A new version is out.' : 'You have the newest version.');
+  if (u.available) { closeSettings(false); openUpdate(); }
+};
+if (localStorage.getItem('updSetup') === '1') {
+  localStorage.removeItem('updSetup');
+  setTimeout(() => toast('Updated. This version needs new parts: open the studio folder in Claude or Codex and say "set up".', 12000), 1500);
+} else if (localStorage.getItem('updOff') !== '1') setTimeout(() => checkUpdate(false), 4000);
 
 // ================= AI assistant on this PC (⚙ Settings): Claude Code, Codex, or copy & paste =================
 let AI = null;
@@ -1452,7 +1525,7 @@ const AI_FULL = { claude: 'Claude Code', codex: 'Codex' };
 let signPoll = null;
 function signInRow(el, kind, msg) {
   el.innerHTML = `<div class="bad">${esc(msg)}</div><div class="row" style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">
-    <button class="primary sgIn">🔑 Sign in to ${AI_FULL[kind]}</button><button class="sgCheck">✓ Check again</button><span class="hint sgMsg"></span></div>`;
+    <button class="primary sgIn" title="Opens the sign-in page in your browser. The studio never sees your login.">🔑 Sign in to ${AI_FULL[kind]}</button><button class="sgCheck" title="Look again whether you're signed in">✓ Check again</button><span class="hint sgMsg"></span></div>`;
   const msgEl = el.querySelector('.sgMsg');
   const check = async quiet => {
     const { ok, data } = await api(`/api/ai-auth?kind=${kind}`);
@@ -1579,10 +1652,20 @@ async function loadProject(name, fresh) {
   renderGuide();
 }
 
-// ================= frame: 9:16 vertical or 16:9 wide (matches graphics.FRAMES) =================
-const FRAMES = { '9:16': [1080, 1920], '16:9': [1920, 1080] };
+// ================= frame: 9:16 vertical, 16:9 wide or 1:1 square (matches graphics.FRAMES) =================
+const FRAMES = { '9:16': [1080, 1920], '16:9': [1920, 1080], '1:1': [1080, 1080] };
+const FRAME_LABEL = { '9:16': '▯ Vertical 9:16', '16:9': '▭ Wide 16:9', '1:1': '◻ Square 1:1' };
 const frameName = () => (P && edit && FRAMES[edit.frame]) ? edit.frame : '9:16';
 const isWide = () => frameName() === '16:9';
+const frameRatio = (f = frameName()) => FRAMES[f][0] / FRAMES[f][1];
+// the take's shape differs from the frame's (then Fill matters): blurred sides only apply then
+const shapesDiffer = () => !!P && Math.abs(P.video.width / P.video.height / frameRatio() - 1) > 0.02;
+const blurFill = () => shapesDiffer() && edit.fill === 'blur';
+function alsoExportHtml() {
+  const others = Object.keys(FRAMES).filter(f => f !== frameName()), on = edit.alsoExport || [];
+  return `<div id="alsoRow" title="The final export also makes these shapes from the same edit, each its own file (named like “${esc(P.name)} (wide).mp4”)">Also export:
+    ${others.map(f => `<label><input type="checkbox" data-also="${f}" ${on.includes(f) ? 'checked' : ''}> ${FRAME_LABEL[f]}</label>`).join('')}</div>`;
+}
 // the pixel size the server's overlay and layouts are in (the style it sent), else the edit's frame
 const frameWH = () => (P && P.style && P.style.frameSize) || FRAMES[frameName()];
 // which way the Framing slider moves the frame: sideways when the take is wider than the frame, else up-down
@@ -1590,10 +1673,28 @@ const cropAxis = () => !P ? 'cropX' : (P.video.width / P.video.height >= FRAMES[
 function setFrame(f) {
   if (!P || !FRAMES[f] || f === frameName()) return;
   edit.frame = f;
+  edit.alsoExport = (edit.alsoExport || []).filter(x => x !== f);
+  // a tall take in a much wider frame would be cropped to a thin strip: show it whole on blurred sides instead
+  const tall = frameRatio(f) / (P.video.width / P.video.height) > 2;   // same rule as importer.py
+  if (tall && !edit.fill) edit.fill = 'blur';
   changed();
-  toast(f === '16:9' ? 'Wide 16:9: captions and titles are re-placed for a wide screen. Ctrl+Z undoes it.' : 'Vertical 9:16 again. Ctrl+Z undoes it.');
+  toast({ '16:9': 'Wide 16:9: captions and titles are re-placed for a wide screen.', '1:1': 'Square 1:1: captions and titles are re-placed for a square.', '9:16': 'Vertical 9:16.' }[f]
+    + (tall && edit.fill === 'blur' ? ' Your tall shot is shown whole, on blurred sides (Fill).' : '') + ' Ctrl+Z undoes it.');
 }
 document.querySelectorAll('[data-frame]').forEach(b => b.onclick = () => setFrame(b.dataset.frame));
+document.querySelectorAll('[data-fill]').forEach(b => b.onclick = () => {
+  if (!P || edit.fill === b.dataset.fill) return;
+  edit.fill = b.dataset.fill; changed();
+});
+// the blurred copy behind the shot follows the main video
+const bgVid = $('#bgVid');
+function syncBg(force) {
+  if (!blurFill() || view !== 'live') { if (!bgVid.paused) bgVid.pause(); return; }
+  if (!bgVid.src.endsWith(`/media/source?${q()}`)) bgVid.src = `/media/source?${q()}`;
+  if (force || Math.abs(bgVid.currentTime - video.currentTime) > 0.25) bgVid.currentTime = video.currentTime;
+  if (video.paused !== bgVid.paused) video.paused ? bgVid.pause() : bgVid.play().catch(() => {});
+}
+['play', 'pause', 'seeked', 'timeupdate'].forEach(e => video.addEventListener(e, () => syncBg(e === 'seeked')));
 
 // ================= geometry (matches cut.py crop_box) =================
 function cropBox(W, H, cx, cy, z, ratio = 9 / 16) {
@@ -1602,13 +1703,33 @@ function cropBox(W, H, cx, cy, z, ratio = 9 / 16) {
   cw /= z; ch /= z;
   return [(W - cw) * cx, (H - ch) * cy, cw, ch];
 }
+// wide and square players: as big as the space left under the header and above the rows below it allows
+function fitStage() {
+  if (frameName() === '9:16') { stage.style.width = stage.style.height = ''; return; }
+  const L = $('#left'), cs = getComputedStyle(L), gap = parseFloat(cs.rowGap) || 8;
+  const rows = [...L.children].filter(c => c !== stage && c.offsetParent !== null);
+  const used = rows.reduce((a, c) => a + c.offsetHeight + gap, 0) + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  const r = frameRatio(), h = Math.max(160, L.clientHeight - used);
+  const w = Math.min(L.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h * r);
+  stage.style.width = w + 'px'; stage.style.height = w / r + 'px';
+}
 function layoutVideo(zoom) {
+  fitStage();
   if (view !== 'live' || !P) return;
   const { width: W, height: H } = P.video;
-  const [fw, fh] = FRAMES[frameName()];
-  const [x, y, cw, ch] = cropBox(W, H, edit.cropX, edit.cropY, zoom, fw / fh);
+  stage.classList.toggle('blurFill', blurFill());
+  if (blurFill()) {   // the whole shot (or its zoomed part) fitted in the frame, centered; cut off outside that part
+    const [x, y, cw, ch] = cropBox(W, H, edit.cropX, edit.cropY, zoom, W / H);
+    const SW = stage.clientWidth, SH = stage.clientHeight, k = Math.min(SW / cw, SH / ch);
+    const ox = (SW - cw * k) / 2, oy = (SH - ch * k) / 2;
+    Object.assign(video.style, { width: W * k + 'px', height: H * k + 'px', left: ox - x * k + 'px', top: oy - y * k + 'px',
+      clipPath: `inset(${y * k}px ${(W - x - cw) * k}px ${(H - y - ch) * k}px ${x * k}px)` });
+    syncBg();
+    return;
+  }
+  const [x, y, cw, ch] = cropBox(W, H, edit.cropX, edit.cropY, zoom, frameRatio());
   const k = stage.clientHeight / ch;
-  Object.assign(video.style, { width: W * k + 'px', height: H * k + 'px', left: -x * k + 'px', top: -y * k + 'px' });
+  Object.assign(video.style, { width: W * k + 'px', height: H * k + 'px', left: -x * k + 'px', top: -y * k + 'px', clipPath: '' });
 }
 
 // ================= rendering the UI =================
@@ -1616,7 +1737,12 @@ function renderAll() {
   if (!P) return;
   renderPhrases(); renderTimeline(); renderNotes(); renderTarget();
   document.body.classList.toggle('wide', isWide());
+  document.body.classList.toggle('square', frameName() === '1:1');
   document.querySelectorAll('[data-frame]').forEach(b => b.classList.toggle('on', b.dataset.frame === frameName()));
+  $('#fillRow').style.display = shapesDiffer() ? '' : 'none';
+  document.querySelectorAll('[data-fill]').forEach(b => b.classList.toggle('on', b.dataset.fill === (edit.fill || 'crop')));
+  // Framing: nothing to slide when the whole shot shows (blurred sides) or the shapes match, unless zoomed in
+  $('#cropRow').style.display = blurFill() || (!shapesDiffer() && !Object.keys(edit.zoom || {}).length) ? 'none' : '';
   const ax = cropAxis();
   $('#cropX').value = edit[ax]; $('#cropVal').textContent = Math.round(edit[ax] * 100) + '%';
   $('#cropRow').title = ax === 'cropX' ? 'Slide to move the frame left or right on your video' : 'Slide to move the frame up or down on your video';
@@ -2650,7 +2776,8 @@ function updateRenderButtons(busy) {
   for (const m of ['preview', 'final']) {
     const b = document.querySelector(`[data-view="${m}"]`);
     b.style.opacity = P && P.renders[m] ? '' : '.45';
-    b.title = P && P.renders[m] ? '' : (m === 'final' ? 'Export in the Export step first' : 'Render a preview in the Preview step first');
+    b.dataset.tip = b.dataset.tip || b.title;
+    b.title = P && P.renders[m] ? b.dataset.tip : (m === 'final' ? 'Export in the Export step first' : 'Render a preview in the Preview step first');
   }
 }
 
@@ -2819,7 +2946,7 @@ setInterval(async () => {
   if (job && job.state === 'checking') {
     status('Checking the export, word by word…'); updateRenderButtons(true);
   } else if (job && job.state === 'running') {
-    status(`${job.mode === 'final' ? 'Exporting final' : 'Rendering preview'}… ${Math.round(job.progress * 100)}%`);
+    status(`${job.mode === 'final' ? (job.message || 'Exporting final') : 'Rendering preview'}… ${Math.round(job.progress * 100)}%`);
     updateRenderButtons(true);
   } else if (job && (lastJobState === 'running' || lastJobState === 'checking')) {
     lastJobState = job.state;
@@ -2828,7 +2955,7 @@ setInterval(async () => {
       const c = job.check;
       if (job.mode === 'preview') previewStale = false;
       status(job.mode === 'final' ? (c && c.passed ? 'Final exported · check passed' : 'Final exported · check needs a look') : 'Preview ready');
-      if (job.mode === 'final' && job.exported) setTimeout(() => toast(`Saved to ${job.exported}`), 3500);
+      if (job.mode === 'final' && job.exported) setTimeout(() => toast(`Saved to ${job.exported}` + (job.shapes && job.shapes.length ? `, plus ${job.shapes.length} more shape${job.shapes.length > 1 ? 's' : ''}` : '')), 3500);
       if (job.mode === 'final' && job.exportError) setTimeout(() => toast(job.exportError), 3500);
       toast(job.mode === 'final' ? (c && c.passed ? 'Exported, and every approved word checks out.' : 'Exported, but some words may be clipped. See the check in the Export step.') : 'Preview ready. Press Play.');
       setView(job.mode);

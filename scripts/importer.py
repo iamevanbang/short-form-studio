@@ -99,7 +99,8 @@ def suggest_frame(video):
 
 def import_video(src, name, prompt="", progress=None, frame="auto"):
     """progress(stage, fraction) with stage in: converting, transcribing.
-    frame: "9:16", "16:9", or "auto" (from the clip's shape)."""
+    frame: "9:16", "16:9", "1:1", or "auto" (from the clip's shape). A clip much taller than the frame
+    (a phone clip in a wide video) is shown whole on blurred sides instead of being cropped to a thin strip."""
     src = Path(src)
     ORIGINALS.mkdir(parents=True, exist_ok=True)
     original = ORIGINALS / f"{name}{src.suffix.lower()}"
@@ -111,6 +112,9 @@ def import_video(src, name, prompt="", progress=None, frame="auto"):
                           progress=lambda f: progress and progress("transcribing", f))
     _, edit = cut.load(name)  # creates the default edit file
     edit["frame"] = frame if frame in graphics.FRAMES else suggest_frame(dest)
+    v = cut.probe(dest)
+    if cut.ratio(edit) / (v["width"] / v["height"]) > 2:   # a tall clip in a much wider frame (phone clip, wide video)
+        edit["fill"] = "blur"
     cut.save_edit(name, edit)
     return {"name": name, "hdr": info["hdr"], "fps": info["fps"], "frame": edit["frame"]}
 
@@ -119,7 +123,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("video")
     ap.add_argument("--prompt", default="")
-    ap.add_argument("--frame", choices=("auto", "9:16", "16:9"), default="auto")
+    ap.add_argument("--frame", choices=("auto", *graphics.FRAMES), default="auto")
     args = ap.parse_args()
     name = safe_name(args.video)
     r = import_video(args.video, name, args.prompt,

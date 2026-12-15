@@ -1,12 +1,13 @@
-"""Turn a take + its edit file into a vertical (9:16) or wide (16:9) video.
+"""Turn a take + its edit file into a vertical (9:16), wide (16:9) or square (1:1) video.
 
 Usage:
   python scripts/cut.py "test footage" --mode preview   # 540x960 (wide: 960x540), fast
   python scripts/cut.py "test footage" --mode final     # 1080x1920 (wide: 1920x1080), source fps, high quality
+  python scripts/cut.py "test footage" --mode final --frame 16:9   # the same edit in another shape: final/<name>.wide.mp4
 
 Reads  edits/<name>.words.json  (from transcribe.py)
        edits/<name>.edit.json   (from the editor; created with defaults if missing)
-Writes review/<name>-preview.mp4  or  final/<name>.mp4
+Writes review/<name>-preview.mp4  or  final/<name>.mp4  (other shapes: final/<name>.wide.mp4, .square.mp4, .vertical.mp4)
 """
 import argparse
 import copy
@@ -30,7 +31,9 @@ def _repoint():
 
 DEFAULT_EDIT = {
     "version": 1,
-    "frame": "9:16",    # "9:16" vertical short or "16:9" wide video (graphics.FRAMES)
+    "frame": "9:16",    # "9:16" vertical short, "16:9" wide video or "1:1" square (graphics.FRAMES)
+    "fill": None,       # a take of another shape: "crop" (or None) fills the frame, "blur" shows the whole shot on a blurred copy
+    "alsoExport": [],   # other frames the final export also makes, e.g. ["16:9"] (final/<name>.wide.mp4)
     "cutPhrases": [],   # phrase ids removed entirely
     "cutWords": [],     # word indexes removed
     "zoom": {},         # {"<phrase id>": 1.15}  punch-in per phrase
@@ -72,6 +75,38 @@ def size(edit, mode):
 def ratio(edit):
     w, h = graphics.FRAMES[graphics.frame_of(edit)]
     return w / h
+
+
+def in_frame(edit, frame):
+    """The same edit in another shape (for "also export")."""
+    return {**edit, "frame": frame} if frame in graphics.FRAMES else edit
+
+
+def shape_path(name, frame):
+    """Where a final export in another shape goes: final/<name>.wide.mp4 (.square / .vertical)."""
+    return DATA / "final" / f"{name}.{graphics.FRAME_NAMES[frame]}.mp4"
+
+
+def blurred(edit, W, H):
+    """True when this take is shown whole on a blurred copy of itself (a take of another shape, fill "blur")."""
+    return edit.get("fill") == "blur" and abs((W / H) / ratio(edit) - 1) > 0.02
+
+
+def picture(edit, info, zoom, w, h, src, out):
+    """ffmpeg filters from a video stream (src: "[0:v]" plus any filters ending in ",") to a w x h picture [out]:
+    cropped to the frame, or (fill "blur") the whole shot fitted in, on a blurred, darkened copy that fills it."""
+    W, H = info["width"], info["height"]
+    if not blurred(edit, W, H):
+        x, y, cw, ch = crop_box(W, H, edit["cropX"], edit["cropY"], zoom, ratio(edit))
+        return f"{src}crop={cw}:{ch}:{x}:{y},scale={w}:{h}:flags=lanczos,setsar=1[{out}]"
+    x, y, cw, ch = crop_box(W, H, edit["cropX"], edit["cropY"], zoom, W / H)   # a zoom punches in on the shot itself
+    bw, bh = max(2, w // 8 * 2), max(2, h // 8 * 2)   # the blur works on a quarter-size copy: fast and soft
+    return (f"{src}split[{out}a][{out}b];"
+            f"[{out}a]scale={bw}:{bh}:force_original_aspect_ratio=increase,crop={bw}:{bh},boxblur=10:2,"
+            f"eq=brightness=-0.08,scale={w}:{h},setsar=1[{out}g];"
+            f"[{out}b]crop={cw}:{ch}:{x}:{y},scale={w}:{h}:force_original_aspect_ratio=decrease:force_divisible_by=2"
+            f":flags=lanczos,setsar=1[{out}p];"
+            f"[{out}g][{out}p]overlay=(W-w)/2:(H-h)/2[{out}]")
 FADE = 0.03
 settings.on_change(_repoint)
 
@@ -251,21 +286,25 @@ def frame_shot(name, view, t, out):
     style = graphics.style_for(edit)
     ass = out.with_suffix(".ass")
     ass.write_text(graphics.events_to_ass(graphics.build_events(words_data, edit, segs, style), style), encoding="utf-8")
-    x, y, cw, ch = crop_box(info["width"], info["height"], edit["cropX"], edit["cropY"], seg["zoom"], ratio(edit))
     esc = lambda p: p.resolve().as_posix().replace(":", "\\:")
     (fw, fh), (pw, ph) = size(edit, "final"), size(edit, "preview")
-    vf = (f"setpts=PTS-STARTPTS+{t_out:.3f}/TB,crop={cw}:{ch}:{x}:{y},scale={fw}:{fh}:flags=lanczos,setsar=1,"
-          f"ass=filename='{esc(ass)}':fontsdir='{esc(FONTS)}',scale={pw}:{ph}")
+    fc = (picture(edit, info, seg["zoom"], fw, fh, f"[0:v]setpts=PTS-STARTPTS+{t_out:.3f}/TB,", "pv")
+          + f";[pv]ass=filename='{esc(ass)}':fontsdir='{esc(FONTS)}',scale={pw}:{ph}[o]")
     try:
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{t:.3f}", "-i", str(src), "-frames:v", "1",
-                        "-vf", vf, "-q:v", "3", str(out)], check=True, capture_output=True)
+                        "-filter_complex", fc, "-map", "[o]", "-q:v", "3", str(out)], check=True, capture_output=True)
     finally:
         ass.unlink(missing_ok=True)
     return out
 
 
-def render(name, mode="preview", progress=None):
+def render(name, mode="preview", progress=None, frame=None):
+    """Render the preview or final. frame: the final in another shape (final/<name>.wide.mp4 and so on)."""
     words_data, edit = load(name)
+    if frame and frame != graphics.frame_of(edit):
+        edit = in_frame(edit, frame)
+    else:
+        frame = None
     src = words_data["video"]
     info = probe(src)
     audio = edit.get("audio") or {}
@@ -275,7 +314,7 @@ def render(name, mode="preview", progress=None):
     if not segs:
         raise ValueError("Nothing kept: every phrase is cut.")
     out_w, out_h = size(edit, mode)
-    final_out = paths(name)[mode]
+    final_out = shape_path(name, frame) if frame else paths(name)[mode]
     final_out.parent.mkdir(parents=True, exist_ok=True)
     out = final_out.with_name(final_out.stem + ".raw.mp4")
 
@@ -287,12 +326,8 @@ def render(name, mode="preview", progress=None):
     for sg in segs if voice != src else []:  # the levelled voice, cut at the same points
         cmd += ["-ss", f"{sg['start']:.3f}", "-to", f"{sg['end']:.3f}", "-i", voice]
     for n, sg in enumerate(segs):
-        x, y, cw, ch = crop_box(info["width"], info["height"], edit["cropX"], edit["cropY"], sg["zoom"], ratio(edit))
         d = sg["end"] - sg["start"]
-        chains.append(
-            f"[{n}:v]setpts=PTS-STARTPTS,fps={info['fps']},crop={cw}:{ch}:{x}:{y},"
-            f"scale={out_w}:{out_h}:flags=lanczos,setsar=1[v{n}]"
-        )
+        chains.append(picture(edit, info, sg["zoom"], out_w, out_h, f"[{n}:v]setpts=PTS-STARTPTS,fps={info['fps']},", f"v{n}"))
         chains.append(
             f"[{n + k if voice != src else n}:a]asetpts=PTS-STARTPTS,aformat=sample_rates=48000:channel_layouts=stereo,"
             f"afade=t=in:d={FADE},afade=t=out:st={max(0, d - FADE):.3f}:d={FADE}[a{n}]"
@@ -393,8 +428,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("name")
     ap.add_argument("--mode", choices=SIZES, default="preview")
+    ap.add_argument("--frame", choices=list(graphics.FRAMES), help="final export in another shape")
     args = ap.parse_args()
-    out = render(args.name, args.mode, lambda f: print(f"\r{f:5.0%}", end=""))
+    out = render(args.name, args.mode, lambda f: print(f"\r{f:5.0%}", end=""), args.frame)
     print(f"\n-> {out}")
 
 

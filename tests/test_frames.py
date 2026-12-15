@@ -1,4 +1,5 @@
-"""Wide (16:9) and vertical (9:16) frames: crop, style conversion, the set_frame operation and real renders."""
+"""Vertical (9:16), wide (16:9) and square (1:1) frames: crop, blurred sides, style conversion, the frame operations,
+real renders and exports in more than one shape."""
 import copy
 import json
 import subprocess
@@ -80,6 +81,25 @@ class Geometry(unittest.TestCase):
         self.assertEqual(graphics.for_frame(base, "9:16")["captions"]["size"], base["captions"]["size"])
 
 
+    def test_square_style_fits_the_frame(self):
+        base = copy.deepcopy(graphics.FALLBACK_STYLE)
+        base["square"] = {"captions": {"y": 0.75}}
+        s = graphics.for_frame(base, "1:1")
+        W, H = graphics.dims(s)
+        self.assertEqual((W, H), (1080, 1080))
+        self.assertEqual(s["captions"]["y"], 0.75)                       # its own block wins
+        self.assertEqual(s["captions"]["maxWords"], base["captions"]["maxWords"])   # same width as a phone
+        g = {"type": "list", "heading": "THREE THINGS", "word": 0,
+             "items": [{"text": f"Item number {i}", "word": i} for i in range(1, 6)]}
+        for el in graphics.layout(g, s):
+            self.assertLess(el["y"] + el["fs"] / 2, H)
+
+    def test_blur_only_when_shapes_differ(self):
+        self.assertFalse(cut.blurred({"frame": "16:9", "fill": "blur"}, 1920, 1080))
+        self.assertTrue(cut.blurred({"frame": "16:9", "fill": "blur"}, 1080, 1920))
+        self.assertFalse(cut.blurred({"frame": "16:9", "fill": "crop"}, 1080, 1920))
+
+
 class FrameOperation(unittest.TestCase):
     def test_set_frame(self):
         name = fixture.add_project("frame-op")
@@ -92,6 +112,18 @@ class FrameOperation(unittest.TestCase):
         plan["operations"] = [{"op": "set_frame", "frame": "4:3"}]
         _, _, errors = operations.run_plan(plan, words, edit, [], [], [])
         self.assertTrue(errors)
+
+    def test_fill_and_also_export(self):
+        name = fixture.add_project("fill-op")
+        words, edit = cut.load(name)
+        plan = {"schema_version": "1.0", "base_version": edit["version"], "description": "shapes",
+                "operations": [{"op": "set_frame", "frame": "1:1"}, {"op": "set_fill", "fill": "blur"},
+                               {"op": "set_also_export", "frames": ["16:9", "9:16"]}]}
+        new, summary, errors = operations.run_plan(plan, words, edit, [], [], [])
+        self.assertEqual(errors, [])
+        self.assertEqual((new["frame"], new["fill"], new["alsoExport"]), ("1:1", "blur", ["9:16", "16:9"]))
+        plan["operations"] = [{"op": "set_fill", "fill": "stretch"}]
+        self.assertTrue(operations.run_plan(plan, words, edit, [], [], [])[2])
 
 
 class Renders(unittest.TestCase):
@@ -129,6 +161,29 @@ class Renders(unittest.TestCase):
         w["video"] = str(DATA / "takes" / "wide.mp4")
         f.write_text(json.dumps(w), encoding="utf-8")
         self.assertEqual(self.size_of(self.render(name, "9:16")), (540, 960))
+
+    def test_square_frame(self):
+        name = fixture.add_project("square")
+        self.assertEqual(self.size_of(self.render(name, "1:1")), (540, 540))
+
+    def test_blurred_sides(self):
+        name = fixture.add_project("phone-blur")
+        words, edit = cut.load(name)
+        edit["fill"] = "blur"
+        cut.save_edit(name, edit)
+        out = self.render(name, "16:9")
+        self.assertEqual(self.size_of(out), (960, 540))
+        shot = cut.frame_shot(name, "live", 1.0, DATA / "review" / "notes" / "blur-shot.jpg")
+        self.assertEqual(self.size_of(shot), (960, 540))
+
+    def test_export_in_another_shape(self):
+        name = fixture.add_project("shapes")
+        self.render(name, "9:16")
+        out = cut.render(name, "final", None, "1:1")
+        self.assertEqual(out, cut.shape_path(name, "1:1"))
+        self.assertTrue(out.name.endswith(".square.mp4"))
+        self.assertEqual(self.size_of(out), (1080, 1080))
+        self.assertEqual(cut.load(name)[1]["frame"], "9:16")   # the project keeps its own shape
 
     def test_frame_shot_matches_frame(self):
         wide_take()

@@ -33,7 +33,8 @@ studio_settings.on_change(_repoint)
 FONTS = ROOT / "fonts"
 # The frame a project is drawn in. Styles are written for 9:16 (1080x1920 pixels); for a wide project
 # style_for() converts them (and a style's optional "wide": {...} block fine-tunes the result).
-FRAMES = {"9:16": (1080, 1920), "16:9": (1920, 1080)}
+FRAMES = {"9:16": (1080, 1920), "16:9": (1920, 1080), "1:1": (1080, 1080)}
+FRAME_NAMES = {"9:16": "vertical", "16:9": "wide", "1:1": "square"}   # also each frame's style block and file tag
 DEFAULT_FRAME = "9:16"
 GAP_BREAK = 0.25
 POP = r"\fscx40\fscy40\alpha&HFF&\t(0,120,\alpha&H00&\fscx110\fscy110)\t(120,220,\fscx100\fscy100)"
@@ -81,7 +82,7 @@ def load_style(style_id=None):
 
 
 def frame_of(edit):
-    """The project's frame: "9:16" (vertical short) or "16:9" (wide). Old projects have none: vertical."""
+    """The project's frame: "9:16" (vertical short), "16:9" (wide) or "1:1" (square). Old projects have none: vertical."""
     f = (edit or {}).get("frame")
     return f if f in FRAMES else DEFAULT_FRAME
 
@@ -102,9 +103,11 @@ def _merge(base, extra):
 
 
 def for_frame(style, frame):
-    """The style ready to draw in this frame. 9:16 = as written. 16:9: everything sized by the frame's height
-    (a title filling 17% of a phone screen's height fills 17% of a wide one's), captions get longer lines and
-    sit in the lower third, list items keep their share of the width. Then the style's "wide" block wins."""
+    """The style ready to draw in this frame. 9:16 = as written. Other frames are sized by the frame's height
+    (a title filling 17% of a phone screen's height fills 17% of a wide one's).
+    16:9: captions get longer lines and sit in the lower third, lists keep their share of the width.
+    1:1: the same width as a phone screen, so running text shrinks less and lines stay as long.
+    Then the style's block for that frame ("wide" or "square") wins."""
     s = copy.deepcopy(style)
     frame = frame if frame in FRAMES else DEFAULT_FRAME
     s["frame"], s["frameSize"] = frame, list(FRAMES[frame])
@@ -114,20 +117,26 @@ def for_frame(style, frame):
     k, kx = H / 1920, W / 1080
     r = lambda v, f=k: round(v * f, 1)
     c, hk, st, ls = s["captions"], s["hook"], s["stat"], s["list"]
-    t = k * 1.3  # running text (captions, lists) a touch bigger than a straight scale: wide screens are watched further away
-    c.update(size=round(c["size"] * t), outline=r(c["outline"]), shadow=r(c["shadow"]), y=0.84,
-             maxWords=max(int(c["maxWords"]) * 2, 5), maxChars=max(int(c["maxChars"]) * 2, 28))
-    hk.update(sizes={n: round(v * k) for n, v in hk["sizes"].items()}, outline=r(hk["outline"]),
+    if frame == "16:9":
+        t, kh = k * 1.3, k  # running text a touch bigger than a straight scale: wide screens are watched further away
+        c.update(y=0.84, maxWords=max(int(c["maxWords"]) * 2, 5), maxChars=max(int(c["maxChars"]) * 2, 28))
+        ls["headingAlign"] = "left"
+    else:  # 1:1
+        t, kh = 0.8, 0.8
+        c.update(y=0.8)
+    c.update(size=round(c["size"] * t), outline=r(c["outline"]), shadow=r(c["shadow"]))
+    hk.update(sizes={n: round(v * kh) for n, v in hk["sizes"].items()}, outline=r(hk["outline"]),
               shadow=r(hk["shadow"]), y=round(hk["y"] * k))
     st.update(size=round(st["size"] * k), y=round(st["y"] * k))
     ls.update(headingSize=round(ls["headingSize"] * t), itemSize=round(ls["itemSize"] * t),
               outline=r(ls["outline"]), shadow=r(ls["shadow"]), headingY=round(ls["headingY"] * k),
               itemY=round(ls["headingY"] * k + (ls["itemY"] - ls["headingY"]) * t),
-              itemGap=round(ls["itemGap"] * t), itemX=round(ls["itemX"] * kx), headingAlign="left")
-    wide = style.get("wide") if isinstance(style.get("wide"), dict) else {}
+              itemGap=round(ls["itemGap"] * t), itemX=round(ls["itemX"] * kx))
+    own = style.get(FRAME_NAMES[frame])
+    own = own if isinstance(own, dict) else {}
     for part in ("captions", "hook", "stat", "list"):
-        if isinstance(wide.get(part), dict):
-            _merge(s[part], wide[part])
+        if isinstance(own.get(part), dict):
+            _merge(s[part], own[part])
     return s
 
 
