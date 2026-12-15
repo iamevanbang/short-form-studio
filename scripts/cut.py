@@ -1,8 +1,8 @@
-"""Turn a take + its edit file into a vertical video.
+"""Turn a take + its edit file into a vertical (9:16) or wide (16:9) video.
 
 Usage:
-  python scripts/cut.py "test footage" --mode preview   # 540x960, fast
-  python scripts/cut.py "test footage" --mode final     # 1080x1920, source fps, high quality
+  python scripts/cut.py "test footage" --mode preview   # 540x960 (wide: 960x540), fast
+  python scripts/cut.py "test footage" --mode final     # 1080x1920 (wide: 1920x1080), source fps, high quality
 
 Reads  edits/<name>.words.json  (from transcribe.py)
        edits/<name>.edit.json   (from the editor; created with defaults if missing)
@@ -30,6 +30,7 @@ def _repoint():
 
 DEFAULT_EDIT = {
     "version": 1,
+    "frame": "9:16",    # "9:16" vertical short or "16:9" wide video (graphics.FRAMES)
     "cutPhrases": [],   # phrase ids removed entirely
     "cutWords": [],     # word indexes removed
     "zoom": {},         # {"<phrase id>": 1.15}  punch-in per phrase
@@ -59,7 +60,18 @@ DEFAULT_EDIT = {
 }
 FONTS = ROOT / "fonts"
 
-SIZES = {"preview": (540, 960), "final": (1080, 1920)}
+SIZES = {"preview": (540, 960), "final": (1080, 1920)}  # vertical; size() gives any frame's
+
+
+def size(edit, mode):
+    """Output width and height for this project's frame: final = full size, preview = half."""
+    w, h = graphics.FRAMES[graphics.frame_of(edit)]
+    return (w, h) if mode == "final" else (w // 2, h // 2)
+
+
+def ratio(edit):
+    w, h = graphics.FRAMES[graphics.frame_of(edit)]
+    return w / h
 FADE = 0.03
 settings.on_change(_repoint)
 
@@ -121,12 +133,13 @@ def probe(video):
     return {"width": s["width"], "height": s["height"], "fps": round(int(num) / int(den), 3)}
 
 
-def crop_box(W, H, cropX, cropY, zoom):
-    """9:16 crop of the source, shrunk by zoom. Returns x, y, w, h in source pixels."""
-    if W / H > 9 / 16:
-        cw, ch = H * 9 / 16, H
+def crop_box(W, H, cropX, cropY, zoom, ratio=9 / 16):
+    """The biggest crop of the source in the frame's shape (width / height = ratio; 9:16 unless given),
+    shrunk by zoom. Returns x, y, w, h in source pixels."""
+    if W / H > ratio:
+        cw, ch = H * ratio, H
     else:
-        cw, ch = W, W * 16 / 9
+        cw, ch = W, W / ratio
     cw, ch = cw / zoom, ch / zoom
     x, y = (W - cw) * cropX, (H - ch) * cropY
     even = lambda v: int(v) // 2 * 2
@@ -235,13 +248,14 @@ def frame_shot(name, view, t, out):
         segs, key=lambda s: min(abs(t - s["start"]), abs(t - s["end"])))
     t = min(max(t, seg["start"]), seg["end"] - 0.01)
     t_out = graphics.Timeline(segs).out(t)
-    style = graphics.load_style(edit.get("style"))
+    style = graphics.style_for(edit)
     ass = out.with_suffix(".ass")
     ass.write_text(graphics.events_to_ass(graphics.build_events(words_data, edit, segs, style), style), encoding="utf-8")
-    x, y, cw, ch = crop_box(info["width"], info["height"], edit["cropX"], edit["cropY"], seg["zoom"])
+    x, y, cw, ch = crop_box(info["width"], info["height"], edit["cropX"], edit["cropY"], seg["zoom"], ratio(edit))
     esc = lambda p: p.resolve().as_posix().replace(":", "\\:")
-    vf = (f"setpts=PTS-STARTPTS+{t_out:.3f}/TB,crop={cw}:{ch}:{x}:{y},scale=1080:1920:flags=lanczos,setsar=1,"
-          f"ass=filename='{esc(ass)}':fontsdir='{esc(FONTS)}',scale=540:960")
+    (fw, fh), (pw, ph) = size(edit, "final"), size(edit, "preview")
+    vf = (f"setpts=PTS-STARTPTS+{t_out:.3f}/TB,crop={cw}:{ch}:{x}:{y},scale={fw}:{fh}:flags=lanczos,setsar=1,"
+          f"ass=filename='{esc(ass)}':fontsdir='{esc(FONTS)}',scale={pw}:{ph}")
     try:
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{t:.3f}", "-i", str(src), "-frames:v", "1",
                         "-vf", vf, "-q:v", "3", str(out)], check=True, capture_output=True)
@@ -260,7 +274,7 @@ def render(name, mode="preview", progress=None):
     voice = str(contentskills.levelled_audio(name, words_data)) if audio.get("level", True) else src
     if not segs:
         raise ValueError("Nothing kept: every phrase is cut.")
-    out_w, out_h = SIZES[mode]
+    out_w, out_h = size(edit, mode)
     final_out = paths(name)[mode]
     final_out.parent.mkdir(parents=True, exist_ok=True)
     out = final_out.with_name(final_out.stem + ".raw.mp4")
@@ -273,7 +287,7 @@ def render(name, mode="preview", progress=None):
     for sg in segs if voice != src else []:  # the levelled voice, cut at the same points
         cmd += ["-ss", f"{sg['start']:.3f}", "-to", f"{sg['end']:.3f}", "-i", voice]
     for n, sg in enumerate(segs):
-        x, y, cw, ch = crop_box(info["width"], info["height"], edit["cropX"], edit["cropY"], sg["zoom"])
+        x, y, cw, ch = crop_box(info["width"], info["height"], edit["cropX"], edit["cropY"], sg["zoom"], ratio(edit))
         d = sg["end"] - sg["start"]
         chains.append(
             f"[{n}:v]setpts=PTS-STARTPTS,fps={info['fps']},crop={cw}:{ch}:{x}:{y},"
@@ -287,7 +301,7 @@ def render(name, mode="preview", progress=None):
     hold = 0.0 if edit.get("keepTiming") else edit["holdSec"]  # an already-edited video has its own ending
     chains.append(f"{joined}concat=n={len(segs)}:v=1:a=1[vc][ac]")
     ass = final_out.with_suffix(".ass")
-    style = graphics.load_style(edit.get("style"))
+    style = graphics.style_for(edit)
     events = graphics.build_events(words_data, edit, segs, style)
     ass.write_text(graphics.events_to_ass(events, style), encoding="utf-8")
     esc = lambda p: p.resolve().as_posix().replace(":", "\\:")

@@ -16,6 +16,7 @@ import subprocess
 from pathlib import Path
 
 import cut
+import graphics
 import transcribe
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -90,8 +91,15 @@ def normalize(src, dest, progress=None):
     return info
 
 
-def import_video(src, name, prompt="", progress=None):
-    """progress(stage, fraction) with stage in: converting, transcribing."""
+def suggest_frame(video):
+    """Wide (16:9) for a landscape clip, vertical (9:16) for anything else."""
+    info = cut.probe(video)
+    return "16:9" if info["width"] / max(1, info["height"]) >= 1.2 else "9:16"
+
+
+def import_video(src, name, prompt="", progress=None, frame="auto"):
+    """progress(stage, fraction) with stage in: converting, transcribing.
+    frame: "9:16", "16:9", or "auto" (from the clip's shape)."""
     src = Path(src)
     ORIGINALS.mkdir(parents=True, exist_ok=True)
     original = ORIGINALS / f"{name}{src.suffix.lower()}"
@@ -101,18 +109,21 @@ def import_video(src, name, prompt="", progress=None):
     info = normalize(original, dest, lambda f: progress and progress("converting", f))
     transcribe.transcribe(dest, cut.EDITS / f"{name}.words.json", prompt,
                           progress=lambda f: progress and progress("transcribing", f))
-    cut.load(name)  # creates the default edit file
-    return {"name": name, "hdr": info["hdr"], "fps": info["fps"]}
+    _, edit = cut.load(name)  # creates the default edit file
+    edit["frame"] = frame if frame in graphics.FRAMES else suggest_frame(dest)
+    cut.save_edit(name, edit)
+    return {"name": name, "hdr": info["hdr"], "fps": info["fps"], "frame": edit["frame"]}
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("video")
     ap.add_argument("--prompt", default="")
+    ap.add_argument("--frame", choices=("auto", "9:16", "16:9"), default="auto")
     args = ap.parse_args()
     name = safe_name(args.video)
     r = import_video(args.video, name, args.prompt,
-                     lambda stage, f: print(f"\r{stage} {f:5.0%}   ", end=""))
+                     lambda stage, f: print(f"\r{stage} {f:5.0%}   ", end=""), args.frame)
     print(f"\nImported as '{r['name']}'" + (" (HDR converted to SDR)" if r["hdr"] else ""))
 
 

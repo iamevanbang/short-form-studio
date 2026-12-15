@@ -153,7 +153,7 @@ def _still(video, t, crop_x, w, h):
     import numpy as np
     import cut
     info = cut.probe(video)
-    x, y, cw, ch = cut.crop_box(info["width"], info["height"], crop_x, 0.4, 1.0)
+    x, y, cw, ch = cut.crop_box(info["width"], info["height"], crop_x, 0.4, 1.0, w / h)
     png = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{max(0.0, t):.3f}", "-i", str(video), "-frames:v", "1",
                           "-vf", f"crop={cw}:{ch}:{x}:{y},scale={w}:{h},setsar=1", "-f", "image2pipe",
                           "-vcodec", "png", "-"], capture_output=True, check=True).stdout
@@ -161,7 +161,8 @@ def _still(video, t, crop_x, w, h):
 
 
 def preview_jpeg(video, t, crop_x, fx, amount=1.0, w=216, h=384):
-    """A small still of this effect at its peak, on a frame of your own video (JPEG bytes)."""
+    """A small still of this effect at its peak, on a frame of your own video (JPEG bytes).
+    w, h: the still's size, in the project's shape (216x384 vertical, 384x216 wide)."""
     import cv2
     img = _still(str(video), round(t, 1), round(crop_x, 3), w, h)
     p = 0.5 if KIND.get(fx) == "pulse" else 0.6

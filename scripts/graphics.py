@@ -31,7 +31,10 @@ def _repoint():
 
 studio_settings.on_change(_repoint)
 FONTS = ROOT / "fonts"
-W, H = 1080, 1920
+# The frame a project is drawn in. Styles are written for 9:16 (1080x1920 pixels); for a wide project
+# style_for() converts them (and a style's optional "wide": {...} block fine-tunes the result).
+FRAMES = {"9:16": (1080, 1920), "16:9": (1920, 1080)}
+DEFAULT_FRAME = "9:16"
 GAP_BREAK = 0.25
 POP = r"\fscx40\fscy40\alpha&HFF&\t(0,120,\alpha&H00&\fscx110\fscy110)\t(120,220,\fscx100\fscy100)"
 
@@ -75,6 +78,60 @@ def load_style(style_id=None):
         else:
             style[k] = v
     return style
+
+
+def frame_of(edit):
+    """The project's frame: "9:16" (vertical short) or "16:9" (wide). Old projects have none: vertical."""
+    f = (edit or {}).get("frame")
+    return f if f in FRAMES else DEFAULT_FRAME
+
+
+def dims(style):
+    """Frame width and height in pixels that this (converted) style draws in."""
+    w, h = style.get("frameSize") or FRAMES[DEFAULT_FRAME]
+    return int(w), int(h)
+
+
+def _merge(base, extra):
+    for k, v in (extra or {}).items():
+        if isinstance(v, dict) and isinstance(base.get(k), dict):
+            base[k].update(v)
+        elif k in base:
+            base[k] = v
+    return base
+
+
+def for_frame(style, frame):
+    """The style ready to draw in this frame. 9:16 = as written. 16:9: everything sized by the frame's height
+    (a title filling 17% of a phone screen's height fills 17% of a wide one's), captions get longer lines and
+    sit in the lower third, list items keep their share of the width. Then the style's "wide" block wins."""
+    s = copy.deepcopy(style)
+    frame = frame if frame in FRAMES else DEFAULT_FRAME
+    s["frame"], s["frameSize"] = frame, list(FRAMES[frame])
+    if frame == "9:16":
+        return s
+    W, H = FRAMES[frame]
+    k, kx = H / 1920, W / 1080
+    r = lambda v, f=k: round(v * f, 1)
+    c, hk, st, ls = s["captions"], s["hook"], s["stat"], s["list"]
+    c.update(size=round(c["size"] * k * 1.2), outline=r(c["outline"]), shadow=r(c["shadow"]), y=0.84,
+             maxWords=max(int(c["maxWords"]) * 2, 5), maxChars=max(int(c["maxChars"]) * 2, 28))
+    hk.update(sizes={n: round(v * k) for n, v in hk["sizes"].items()}, outline=r(hk["outline"]),
+              shadow=r(hk["shadow"]), y=round(hk["y"] * k))
+    st.update(size=round(st["size"] * k), y=round(st["y"] * k))
+    ls.update(headingSize=round(ls["headingSize"] * k), itemSize=round(ls["itemSize"] * k),
+              outline=r(ls["outline"]), shadow=r(ls["shadow"]), headingY=round(ls["headingY"] * k),
+              itemY=round(ls["itemY"] * k), itemGap=round(ls["itemGap"] * k), itemX=round(ls["itemX"] * kx))
+    wide = style.get("wide") if isinstance(style.get("wide"), dict) else {}
+    for part in ("captions", "hook", "stat", "list"):
+        if isinstance(wide.get(part), dict):
+            _merge(s[part], wide[part])
+    return s
+
+
+def style_for(edit):
+    """The project's style, converted for the project's frame. Use this for anything drawn on a video."""
+    return for_frame(load_style((edit or {}).get("style")), frame_of(edit))
 
 
 def save_style(style):
@@ -141,6 +198,7 @@ def ass_color(hex_color, alpha=0):
 
 
 def header(style):
+    W, H = dims(style)
     c, h, l = style["captions"], style["hook"], style["list"]
     fc, fh, fl = (font_info(x["font"])["name"] for x in (c, h, l))
     fmt = ("Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, "
@@ -196,22 +254,24 @@ def gfx_first_word(g):
 
 
 def layout(g, style=None):
-    """Where each piece of a graphic sits, in 1080x1920 frame pixels, before the
+    """Where each piece of a graphic sits, in frame pixels (1080x1920 for a vertical project), before the
     user's drag offset (dx, dy). Shared by the renderer and the editor's drag boxes."""
     style = style or load_style()
+    W, H = dims(style)
+    mw = W - 80
     hk, st, ls = style["hook"], style["stat"], style["list"]
     kind, out = g.get("type"), []
     if kind == "hook":
         y, prev = hk["y"], None
         for line in g["lines"]:
-            fs = fit(line["text"], hk["sizes"].get(line.get("size", "xl"), hk["sizes"]["xl"]), font=hk["font"])
+            fs = fit(line["text"], hk["sizes"].get(line.get("size", "xl"), hk["sizes"]["xl"]), max_w=mw, font=hk["font"])
             if prev is not None:
-                y += int(prev * 0.42 + fs * 0.42 + 24)
+                y += int(prev * 0.42 + fs * 0.42 + 24 * H / 1920)
             out.append({"text": line["text"], "x": W // 2, "y": y, "fs": fs, "align": "center",
                         "style": "hook", "word": line["word"]})
             prev = fs
     elif kind == "stat":
-        out.append({"text": g["text"], "x": W // 2, "y": st["y"], "fs": fit(g["text"], st["size"], font=hk["font"]),
+        out.append({"text": g["text"], "x": W // 2, "y": st["y"], "fs": fit(g["text"], st["size"], max_w=mw, font=hk["font"]),
                     "align": "center", "style": "hook", "word": g["word"]})
     elif kind == "list":
         if g.get("heading"):
@@ -226,6 +286,7 @@ def layout(g, style=None):
 def gfx_events(g, style, t_start, t_end, t_word):
     """ASS events for one graphic. t_word(word index) -> seconds in the output."""
     kind = g.get("type")
+    W, H = dims(style)
     ox, oy = int(W * g.get("dx", 0)), int(H * g.get("dy", 0))
     events = []
     for el in layout(g, style):
@@ -325,6 +386,7 @@ def build_events(words_data, edit, segs, style=None):
     file (render) and for the live draft's text overlay in the editor."""
     style = style or load_style(edit.get("style"))
     cs = style["captions"]
+    W, H = dims(style)
     words, phrases = words_data["words"], words_data["phrases"]
     tl = Timeline(segs)
     phrase_end, phrase_of = {}, {}
@@ -459,6 +521,7 @@ def sample_ass(style, kind="hook"):
         events.append((layer, 0, 5, name, re.sub(r"\\fscx40.*?\\t\(120,220,\\fscx100\\fscy100\)", "", text)
                        .replace(r"\fad(120,0)", "").replace(r"\move(", r"\pos(").replace(",0,160)", ")")))
     cs = style["captions"]
+    W, H = dims(style)
     # \move(x0,y,x1,y) -> \pos(x0,y,x1,y) is invalid; rebuild list items cleanly
     events = [(l, a, b, n, re.sub(r"\\pos\((-?\d+),(-?\d+),(-?\d+),(-?\d+)\)", r"\\pos(\3,\4)", t))
               for l, a, b, n, t in events]

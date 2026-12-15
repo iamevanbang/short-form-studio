@@ -48,7 +48,7 @@ ROOT = HERE.parent
 
 def project_payload(name):
     words, edit = cut.load(name)
-    style = graphics.load_style(edit.get("style"))
+    style = graphics.style_for(edit)
     segs = cut.build_segments(words, edit)
     overlay = graphics.build_events(words, edit, segs, style)
     info = cut.probe(words["video"])
@@ -123,13 +123,15 @@ def run_style_import(sid, src):
 
 
 def render_sample(sid, kind, project=None):
-    """One 1080x1920 still in this style, over a frame of your latest video (or the reference)."""
-    style = graphics.load_style(sid)
-    src = None
+    """One full-size still in this style (in the project's frame), over a frame of your latest video
+    (or the reference)."""
+    src, edit = None, {}
     if project and project in cut.list_projects():
         words, edit = cut.load(project)
         src, dur = words["video"], words["duration"]
         crop_x = edit.get("cropX", 0.5)
+    style = graphics.for_frame(graphics.load_style(sid), graphics.frame_of(edit))
+    fw, fh = graphics.dims(style)
     out = DATA / "styles" / f"{sid}-sample.jpg"
     ass = DATA / "styles" / f"{sid}-sample.ass"
     ass.write_text(graphics.sample_ass(style, kind), encoding="utf-8")
@@ -137,13 +139,13 @@ def render_sample(sid, kind, project=None):
     burn = f"ass=filename='{esc(ass)}':fontsdir='{esc(graphics.FONTS)}'"
     if src:
         info = cut.probe(src)
-        x, y, w, h = cut.crop_box(info["width"], info["height"], crop_x, 0.4, 1.0)
+        x, y, w, h = cut.crop_box(info["width"], info["height"], crop_x, 0.4, 1.0, fw / fh)
         dur = dur or float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of",
                                            "csv=p=0", src], capture_output=True, text=True).stdout or 2)
         cmd = ["ffmpeg", "-y", "-v", "error", "-ss", f"{dur * 0.4:.2f}", "-i", src,
-               "-vf", f"crop={w}:{h}:{x}:{y},scale=1080:1920,{burn}", "-frames:v", "1", "-q:v", "3", str(out)]
+               "-vf", f"crop={w}:{h}:{x}:{y},scale={fw}:{fh},{burn}", "-frames:v", "1", "-q:v", "3", str(out)]
     else:
-        cmd = ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=0x4a4f57:s=1080x1920",
+        cmd = ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", f"color=c=0x4a4f57:s={fw}x{fh}",
                "-vf", burn, "-frames:v", "1", "-q:v", "3", str(out)]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:
@@ -480,13 +482,13 @@ def read_check(name):
     return json.loads(f.read_text(encoding="utf-8"))
 
 
-def run_import(name, src, prompt, keep_timing=False):
+def run_import(name, src, prompt, keep_timing=False, frame="auto"):
     job = IMPORTS[name] = {"name": name, "stage": "converting", "progress": 0.0, "state": "running", "message": ""}
 
     def prog(stage, f):
         job.update(stage=stage, progress=f)
     try:
-        r = importer.import_video(src, name, prompt, prog)
+        r = importer.import_video(src, name, prompt, prog, frame)
         if keep_timing:  # an already-edited video: keep its pacing and transitions
             _, edit = cut.load(name)
             edit["keepTiming"] = True
@@ -633,8 +635,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "not found"}, 404)
             try:
                 words, edit = cut.load(name)
+                wide = graphics.frame_of(edit) == "16:9"
                 jpg = effects.preview_jpeg(words["video"], float(q.get("t", ["0"])[0]), edit.get("cropX", 0.5), fx,
-                                           float(q.get("amount", ["1"])[0]))
+                                           float(q.get("amount", ["1"])[0]), *((384, 216) if wide else (216, 384)))
             except Exception as e:
                 return self.send_json({"error": str(e)[-400:]}, 500)
             self.send_response(200)
@@ -788,7 +791,8 @@ class Handler(BaseHTTPRequestHandler):
             prompt = q.get("prompt", [""])[0]
             IMPORTS[name] = {"name": name, "stage": "converting", "progress": 0.0, "state": "running"}
             keep = q.get("keepTiming", ["0"])[0] == "1"
-            threading.Thread(target=run_import, args=(name, dest, prompt, keep), daemon=True).start()
+            frame = q.get("frame", ["auto"])[0]
+            threading.Thread(target=run_import, args=(name, dest, prompt, keep, frame), daemon=True).start()
             return self.send_json({"name": name})
         if u.path == "/api/style-new":
             filename = unquote(q.get("filename", ["reference.mp4"])[0])
@@ -889,7 +893,7 @@ class Handler(BaseHTTPRequestHandler):
                 edit = {**cut.DEFAULT_EDIT, **body}
                 cut.save_edit(name, edit)
                 snapshot(name, current)
-                style = graphics.load_style(edit.get("style"))
+                style = graphics.style_for(edit)
                 segs = cut.build_segments(words, edit)
                 return self.send_json({"edit": edit, "segments": segs,
                                       "overlay": (ov := graphics.build_events(words, edit, segs, style)),
