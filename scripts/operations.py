@@ -193,6 +193,14 @@ def op_set_crop_position(ctx, op):
     return f"Frame the shot at x {ctx.edit['cropX']:.2f}, y {ctx.edit['cropY']:.2f}"
 
 
+def op_set_frame(ctx, op):
+    f = op.get("frame")
+    if f not in ("9:16", "16:9"):
+        raise PlanError("frame must be '9:16' (vertical short) or '16:9' (wide video)")
+    ctx.edit["frame"] = f
+    return "Make it a wide 16:9 video" if f == "16:9" else "Make it a vertical 9:16 short"
+
+
 def op_set_captions(ctx, op):
     on = op.get("on")
     if not isinstance(on, bool):
@@ -422,7 +430,8 @@ OPS = {
     "remove_filler_words": (op_remove_filler_words, "Cut filler sounds (um, uh, you know,) and stutters, like ✨ Clean up.", {}, [], False),
     "remove_repeated_phrases": (op_remove_repeated_phrases, "Cut restarted lines, keeping the later take.", {}, [], False),
     "set_zoom": (op_set_zoom, "Punch in on a phrase (1 = no zoom, up to 2).", _fields(phrase="phrase id", zoom="1.0 to 2.0"), ["phrase", "zoom"], False),
-    "set_crop_position": (op_set_crop_position, "Where the vertical frame sits in the shot.", _fields(x="0 (left) to 1 (right)", y="0 (top) to 1 (bottom), matters when zoomed"), [], False),
+    "set_frame": (op_set_frame, "The video's shape: '9:16' vertical short or '16:9' wide video. Cuts, captions and titles are kept and re-placed.", _fields(frame="'9:16' or '16:9'"), ["frame"], False),
+    "set_crop_position": (op_set_crop_position, "Where the frame sits in the shot.", _fields(x="0 (left) to 1 (right)", y="0 (top) to 1 (bottom), matters when zoomed"), [], False),
     "set_captions": (op_set_captions, "Turn the running word-by-word captions on or off.", _fields(on="true or false"), ["on"], False),
     "fix_caption_word": (op_fix_caption_word, "Change how one word is spelled in the captions (not what was said).", _fields(word="word index", text="the spelling"), ["word", "text"], False),
     "emphasize_word": (op_emphasize_word, "Show a word bigger, in the emphasis color, in the captions.", _fields(word="word index", on="true (default) or false"), ["word"], False),

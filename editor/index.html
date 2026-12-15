@@ -95,6 +95,15 @@
   #left { padding: 14px 20px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: #0d0e10; min-width: 0; min-height: 0; overflow: hidden; }
   #left > div:not(#stage) { max-width: 520px; }
   #stage { position: relative; height: calc(100vh - 52px - var(--dock) - 112px); min-height: 260px; aspect-ratio: 9 / 16; background: #000; overflow: hidden; border-radius: 8px; }
+  /* wide (16:9) projects: a slimmer side panel so the player gets more room; the stage is limited by its width */
+  body.wide main { grid-template-columns: 76px minmax(340px, 30vw) 1fr; }
+  body.wide #stage { aspect-ratio: 16 / 9; height: auto; min-height: 0; width: min(100%, calc((100vh - 52px - var(--dock) - 140px) * 16 / 9)); }
+  body.wide #left > div:not(#stage) { max-width: none; }
+  body.wide #safe, body.wide #safeLbl { display: none !important; }
+  body.wide .fxc img { aspect-ratio: 16 / 9; }
+  .shapePick { display: inline-flex; gap: 4px; }
+  .shapePick button { padding: 3px 10px; font-size: 12px; }
+  .shapePick button.on { background: var(--accent, #7c3aed); color: #fff; border-color: transparent; }
   #stage video { position: absolute; }
   #stage.rendered video { left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; }
   #stage .badge { position: absolute; top: 8px; left: 8px; background: #000a; padding: 2px 8px; border-radius: 10px; font-size: 12px; color: var(--dim); z-index: 3; }
@@ -404,15 +413,16 @@
       <button id="toStart" class="icon" title="Back to the start (Home key)" aria-label="Back to the start of the video"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="5" y="5" width="2.6" height="14" rx="1"/><path d="M19 6.2v11.6a1 1 0 0 1-1.55.83L9.2 12.83a1 1 0 0 1 0-1.66l8.25-5.8A1 1 0 0 1 19 6.2z"/></svg></button>
       <button id="play" class="primary playBtn">Play</button>
       <span id="time">0:00.0 / 0:00.0</span>
-      <span class="tgl"><label title="Show captions and titles over the live draft (a close preview; Render preview is exact)"><input type="checkbox" id="textOn"> Text</label><label title="Shade the parts of the screen that the Reels/TikTok app covers with buttons and text" style="margin-left:0"><input type="checkbox" id="safeOn"> Safe zones</label></span>
+      <span class="tgl"><label title="Show captions and titles over the live draft (a close preview; Render preview is exact)"><input type="checkbox" id="textOn"> Text</label><label id="safeLbl" title="Shade the parts of the screen that the Reels/TikTok app covers with buttons and text" style="margin-left:0"><input type="checkbox" id="safeOn"> Safe zones</label></span>
       <span class="seg" id="views">
         <button data-view="live" class="on" title="Plays your take, skipping cuts instantly">Live draft</button>
         <button data-view="preview" title="The low-res render with real captions, graphics and sound">Preview</button>
         <button data-view="final" title="The full-quality export">Final</button>
       </span>
     </div>
-    <div class="sliderRow" title="Slide to move the vertical frame left or right on your video"><span>Framing</span><input type="range" id="cropX" min="0" max="1" step="0.01"><span id="cropVal"></span></div>
-    <div class="sliderRow" id="capRow" title="How far down the screen the captions sit"><span>Caption height</span><input type="range" id="capY" min="0.3" max="0.8" step="0.01"><span id="capVal"></span></div>
+    <div class="sliderRow" id="shapeRow" title="The shape of the finished video. Switching keeps every cut, caption and title."><span>Shape</span><span class="shapePick"><button data-frame="9:16">▯ Vertical 9:16</button><button data-frame="16:9">▭ Wide 16:9</button></span></div>
+    <div class="sliderRow" id="cropRow" title="Slide to move the frame across your video"><span>Framing</span><input type="range" id="cropX" min="0" max="1" step="0.01"><span id="cropVal"></span></div>
+    <div class="sliderRow" id="capRow" title="How far down the screen the captions sit"><span>Caption height</span><input type="range" id="capY" min="0.3" max="0.92" step="0.01"><span id="capVal"></span></div>
   </section>
   <section id="dock">
     <div id="tlBar"><span id="tlTime"></span><span class="spacer"></span><span class="hint">Drag the playhead (or anywhere on the ruler) to scrub · drag a block's handles to make it shorter or longer · drag a graphic, effect or sound to move it</span><button class="icon" id="tlOut" aria-label="Zoom out" title="Zoom out">−</button><input type="range" id="tlZoom" min="1" max="6" step="0.25" value="1" style="width:110px" title="Zoom the timeline"><button class="icon" id="tlIn" aria-label="Zoom in" title="Zoom in">＋</button></div>
@@ -505,6 +515,12 @@
       <input type="file" id="fileIn" accept="video/*,.mov,.mp4,.m4v" hidden></div>
     <label class="f" for="promptIn">Names or special words you say (optional, helps spelling)</label>
     <input type="text" id="promptIn" placeholder="e.g. Jordan, Blotato, Reels, ChatGPT">
+    <label class="f" for="frameIn">Make a</label>
+    <select id="frameIn" title="The shape of the finished video. You can switch it later (Shape, under the video).">
+      <option value="auto">Match my video (tall clip: vertical short, sideways clip: wide video)</option>
+      <option value="9:16">Vertical short 9:16 (Reels, TikTok, Shorts)</option>
+      <option value="16:9">Wide video 16:9 (YouTube, websites, slides)</option>
+    </select>
     <label class="f" style="display:flex;gap:8px;align-items:flex-start;color:var(--text);margin-top:12px"><input type="checkbox" id="keepTimingIn" style="margin-top:3px;width:16px;height:16px">
       <span>This video is already edited: <b>keep its timing</b><br><span style="color:var(--dim)">Leave it unticked for raw talking-head takes. Tick it if the video has its own transitions, pauses or music beats, so nothing is shortened. You can still cut words yourself.</span></span></label>
     <div id="importProgress">
@@ -514,7 +530,7 @@
     </div>
     <div class="tips"><b>For the best result when filming</b>
       <ul>
-        <li><b>Hold the phone upright</b> at eye level, 1080p or 4K at 30 fps. Keep your head in the upper third of the frame.</li>
+        <li><b>For a short, hold the phone upright</b> at eye level (for a wide video, hold it sideways), 1080p or 4K at 30 fps. Keep your head in the upper third of the frame.</li>
         <li><b>Face a window</b> or a soft light. Avoid a bright window behind you.</li>
         <li><b>Use a clip-on mic</b> or stay within an arm's length of the phone in a quiet room. Clean audio means accurate captions.</li>
         <li><b>Flubbed a line?</b> Pause for a second and restart the whole sentence. The pause makes the bad take easy to cut.</li>
@@ -685,7 +701,7 @@ const GUIDE = {
       'Something off? Click any step at the top to go back. Your changes are saved as you go; render again to check.',
     ], next: 'Looks great: export →' },
   5: { title: 'Export', sub: 'Step 6 of 6: full quality',
-    do: 'Click <b>Export final</b> for the full 1080×1920 version. It then gets <b>checked automatically</b> by re-transcribing it to make sure no word was clipped.',
+    do: 'Click <b>Export final</b> for the full-size version (1080×1920, or 1920×1080 for a wide video). It then gets <b>checked automatically</b> by re-transcribing it to make sure no word was clipped.',
     tips: [
       'A <b>green check</b> means every approved word is in the export. If it\'s red, click a problem to jump to that phrase, then fix it (often by keeping a little more around a cut).',
       'Upload it yourself in the app. Automated posting has gotten accounts throttled.',
@@ -1083,10 +1099,10 @@ function drawLive(tOut) {
   if (key === liveKey) return;
   const prev = new Set(liveKey.split('|')[0].split(',').filter(Boolean).map(Number));
   liveKey = key;
-  const k = stage.clientHeight / 1920, c = S.captions;
+  const [FW, FH] = frameWH(), k = stage.clientHeight / FH, c = S.captions;
   layer.innerHTML = act.map(n => {
     const it = P.overlay[n];
-    const pos = `left:${it.x / 1080 * 100}%;top:${it.y / 1920 * 100}%;`;
+    const pos = `left:${it.x / FW * 100}%;top:${it.y / FH * 100}%;`;
     if (it.kind === 'cap') {
       const em = S.fontInfo.captions.em, fs = c.size * k * em;
       const box = c.lineBox ? `background:${hexA(c.lineBoxColor, c.lineBoxOpacity)};padding:${fs * .22}px ${fs * .3}px;border-radius:${fs * .3}px;` : '';
@@ -1186,7 +1202,7 @@ const TOURS = {
     { el: '#fNext', t: 'Looks great?', x: 'Watch it with sound all the way through, then export.', go: 'Click <b>Looks great: export</b>' },
   ],
   5: [
-    { el: '#gExport', t: 'Export the final', x: 'Full quality, 1080×1920. It takes a few minutes.', go: 'Click <b>Export final</b>' },
+    { el: '#gExport', t: 'Export the final', x: 'Full quality: 1080×1920, or 1920×1080 for a wide video. It takes a few minutes.', go: 'Click <b>Export final</b>' },
     { el: '#check', t: 'Checked for you', x: 'When it\'s done, every word is checked against your script. Then click <b>Show in folder</b> and upload it to your app. 🎉' },
   ],
 };
@@ -1563,17 +1579,34 @@ async function loadProject(name, fresh) {
   renderGuide();
 }
 
+// ================= frame: 9:16 vertical or 16:9 wide (matches graphics.FRAMES) =================
+const FRAMES = { '9:16': [1080, 1920], '16:9': [1920, 1080] };
+const frameName = () => (P && edit && FRAMES[edit.frame]) ? edit.frame : '9:16';
+const isWide = () => frameName() === '16:9';
+// the pixel size the server's overlay and layouts are in (the style it sent), else the edit's frame
+const frameWH = () => (P && P.style && P.style.frameSize) || FRAMES[frameName()];
+// which way the Framing slider moves the frame: sideways when the take is wider than the frame, else up-down
+const cropAxis = () => !P ? 'cropX' : (P.video.width / P.video.height >= FRAMES[frameName()][0] / FRAMES[frameName()][1] ? 'cropX' : 'cropY');
+function setFrame(f) {
+  if (!P || !FRAMES[f] || f === frameName()) return;
+  edit.frame = f;
+  changed();
+  toast(f === '16:9' ? 'Wide 16:9: captions and titles are re-placed for a wide screen. Ctrl+Z undoes it.' : 'Vertical 9:16 again. Ctrl+Z undoes it.');
+}
+document.querySelectorAll('[data-frame]').forEach(b => b.onclick = () => setFrame(b.dataset.frame));
+
 // ================= geometry (matches cut.py crop_box) =================
-function cropBox(W, H, cx, cy, z) {
+function cropBox(W, H, cx, cy, z, ratio = 9 / 16) {
   let cw, ch;
-  if (W / H > 9 / 16) { cw = H * 9 / 16; ch = H; } else { cw = W; ch = W * 16 / 9; }
+  if (W / H > ratio) { cw = H * ratio; ch = H; } else { cw = W; ch = W / ratio; }
   cw /= z; ch /= z;
   return [(W - cw) * cx, (H - ch) * cy, cw, ch];
 }
 function layoutVideo(zoom) {
   if (view !== 'live' || !P) return;
   const { width: W, height: H } = P.video;
-  const [x, y, cw, ch] = cropBox(W, H, edit.cropX, edit.cropY, zoom);
+  const [fw, fh] = FRAMES[frameName()];
+  const [x, y, cw, ch] = cropBox(W, H, edit.cropX, edit.cropY, zoom, fw / fh);
   const k = stage.clientHeight / ch;
   Object.assign(video.style, { width: W * k + 'px', height: H * k + 'px', left: -x * k + 'px', top: -y * k + 'px' });
 }
@@ -1582,8 +1615,12 @@ function layoutVideo(zoom) {
 function renderAll() {
   if (!P) return;
   renderPhrases(); renderTimeline(); renderNotes(); renderTarget();
-  $('#cropX').value = edit.cropX; $('#cropVal').textContent = Math.round(edit.cropX * 100) + '%';
-  const cy = edit.captionY ?? 0.52;
+  document.body.classList.toggle('wide', isWide());
+  document.querySelectorAll('[data-frame]').forEach(b => b.classList.toggle('on', b.dataset.frame === frameName()));
+  const ax = cropAxis();
+  $('#cropX').value = edit[ax]; $('#cropVal').textContent = Math.round(edit[ax] * 100) + '%';
+  $('#cropRow').title = ax === 'cropX' ? 'Slide to move the frame left or right on your video' : 'Slide to move the frame up or down on your video';
+  const cy = edit.captionY ?? defaultCapY();
   $('#capY').value = cy; $('#capVal').textContent = Math.round(cy * 100) + '%';
   $('#capLine').style.top = (cy * 100) + '%';
   $('#capOn').checked = edit.captions !== false;
@@ -1928,9 +1965,10 @@ function fontFam(file) {
 }
 const stl = () => (P && P.style) || null;
 function selKept() { const cutP = new Set(edit.cutPhrases); return [...selected].sort((a, b) => a - b).filter(id => !cutP.has(id)); }
+const defaultCapY = () => (P && P.style && P.style.captions && P.style.captions.y) ?? 0.52;
 function capPosOf(id) {
   const p = (edit.capPos || {})[id];
-  return p ? { ...p } : { x: edit.captionX ?? 0.5, y: edit.captionY ?? 0.52 };
+  return p ? { ...p } : { x: edit.captionX ?? 0.5, y: edit.captionY ?? defaultCapY() };
 }
 
 // ---- center guides: show and snap while dragging text on the video ----
@@ -1959,7 +1997,7 @@ function placeCapDrag(pos) {
   el.style.top = (pos.y * 100) + '%';
   const S = stl();
   if (S) {
-    el.style.fontSize = (stage.clientHeight * S.captions.size / 1920 * S.fontInfo.captions.em) + 'px';
+    el.style.fontSize = (stage.clientHeight * S.captions.size / frameWH()[1] * S.fontInfo.captions.em) + 'px';
     el.style.fontFamily = fontFam(S.captions.font); el.style.fontWeight = 'normal';
     el.style.color = S.captions.color;
     el.querySelectorAll('.y').forEach(y => y.style.color = S.captions.highlight);
@@ -1977,7 +2015,7 @@ function placeCapDrag(pos) {
     if (!drag) return;
     const r = stage.getBoundingClientRect();
     let x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-    const sx = SNAP_PX / r.width, sy = SNAP_PX / r.height, def = edit.captionY ?? 0.52;
+    const sx = SNAP_PX / r.width, sy = SNAP_PX / r.height, def = edit.captionY ?? defaultCapY();
     const onV = Math.abs(x - 0.5) < sx; if (onV) x = 0.5;  // snap to the middle, left-right
     let onH = false, capL = false;
     if (Math.abs(y - 0.5) < sy) { y = 0.5; onH = true; }  // middle, top-bottom
@@ -1998,7 +2036,7 @@ function placeCapDrag(pos) {
   });
   $('#capAll').onclick = e => {
     e.stopPropagation();
-    const id = selKept()[0], pos = capPosOf(id), old = { x: edit.captionX ?? 0.5, y: edit.captionY ?? 0.52 };
+    const id = selKept()[0], pos = capPosOf(id), old = { x: edit.captionX ?? 0.5, y: edit.captionY ?? defaultCapY() };
     edit.capPos = edit.capPos || {};
     // earlier captions stay exactly where they are now
     P.phrases.filter(p => p.id < id && !edit.capPos[p.id] && (old.x !== pos.x || old.y !== pos.y)).forEach(p => edit.capPos[p.id] = { ...old });
@@ -2023,7 +2061,7 @@ function placeGfxDrag() {
   layer.innerHTML = '';
   if (!P || ![3, 4, 5].includes(step) || !selected.size || !P.layouts) return;
   const selWordsSet = new Set([...selected].flatMap(id => phrase(id).words));
-  const h = stage.clientHeight;
+  const h = stage.clientHeight, [FW, FH] = frameWH();
   (edit.graphics || []).forEach((g, gi) => {
     const lay = P.layouts[gi];
     if (!lay || !lay.length || !selWordsSet.has(gWord(g))) return;
@@ -2033,14 +2071,14 @@ function placeGfxDrag() {
     grp.innerHTML = lay.map(el => {
       const S = stl(), part = el.style === 'hook' ? 'hook' : 'list';
       const em = S ? S.fontInfo[part].em : ASS_EM;
-      const stroke = (S ? S[part].outline * 2 : (el.style === 'hook' ? 22 : 12)) * h / 1920 * 0.8;
+      const stroke = (S ? S[part].outline * 2 : (el.style === 'hook' ? 22 : 12)) * h / FH * 0.8;
       const fam = S ? `font-family:${fontFam(S[part].font).replace(/'/g, '&quot;')};font-weight:normal;color:${S[part].color};` : '';
       return `<div class="gEl ${el.style} ${el.align === 'left' ? 'l' : 'c'}" title="Drag to move this ${g.type}"
-        style="${fam}left:${el.x / 1080 * 100}%;top:${el.y / 1920 * 100}%;font-size:${el.fs * h / 1920 * em}px;-webkit-text-stroke-width:${stroke}px">${esc(el.text)}</div>`;
+        style="${fam}left:${el.x / FW * 100}%;top:${el.y / FH * 100}%;font-size:${el.fs * h / FH * em}px;-webkit-text-stroke-width:${stroke}px">${esc(el.text)}</div>`;
     }).join('');
     const top = lay[0];
     const hintY = Math.max(...lay.map(el => el.y + el.fs * (stl() ? stl().fontInfo.hook.em : ASS_EM) * 0.6));
-    grp.insertAdjacentHTML('beforeend', `<div class="gHint" style="left:${(top.align === 'left' ? 30 : top.x / 1080 * 100)}%;top:${Math.min(96, hintY / 1920 * 100)}%">drag ${g.type}${g.dx || g.dy ? ' <button data-reset="1">reset</button>' : ''}</div>`);
+    grp.insertAdjacentHTML('beforeend', `<div class="gHint" style="left:${(top.align === 'left' ? 30 : top.x / FW * 100)}%;top:${Math.min(96, hintY / FH * 100)}%">drag ${g.type}${g.dx || g.dy ? ' <button data-reset="1">reset</button>' : ''}</div>`);
     layer.appendChild(grp);
     let drag = null;
     grp.addEventListener('pointerdown', e => {
@@ -2211,7 +2249,11 @@ $('#keepTimingOn').onchange = e => { edit.keepTiming = e.target.checked; changed
 const slide = (el, key, after) => el.oninput = e => {
   edit[key] = +e.target.value; after(); clearTimeout(saveTimer); dirty = true; saveTimer = setTimeout(save, 400);
 };
-slide($('#cropX'), 'cropX', () => { $('#cropVal').textContent = Math.round(edit.cropX * 100) + '%'; layoutVideo(currentZoom()); });
+$('#cropX').oninput = e => {
+  const ax = cropAxis();
+  edit[ax] = +e.target.value; $('#cropVal').textContent = Math.round(edit[ax] * 100) + '%'; layoutVideo(currentZoom());
+  clearTimeout(saveTimer); dirty = true; saveTimer = setTimeout(save, 400);
+};
 slide($('#capY'), 'captionY', () => { $('#capVal').textContent = Math.round(edit.captionY * 100) + '%'; $('#capLine').style.top = (edit.captionY * 100) + '%'; });
 $('#safeOn').onchange = e => $('#safe').classList.toggle('on', e.target.checked);
 ['#cropX', '#capY'].forEach(s => $(s).addEventListener('change', () => recordUndo()));
@@ -2581,7 +2623,8 @@ function setView(v, picked = false, play = false) {
   view = v;
   document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
   stage.classList.toggle('rendered', v !== 'live');
-  $('#badge').textContent = { live: 'Live draft', preview: 'Rendered preview · 540×960', final: 'Final · 1080×1920' }[v];
+  const [bw, bh] = FRAMES[frameName()];
+  $('#badge').textContent = { live: 'Live draft', preview: `Rendered preview · ${bw / 2}×${bh / 2}`, final: `Final · ${bw}×${bh}` }[v];
   $('#capLine').style.display = step === 3 && v === 'live' ? 'block' : 'none';
   video.pause();
   video.removeAttribute('style');
@@ -2614,6 +2657,7 @@ function updateRenderButtons(busy) {
 // ================= import =================
 function openImport() {
   $('#importModal').classList.add('show');
+  $('#frameIn').value = localStorage.getItem('frameIn') || 'auto';
   $('#importProgress').style.display = 'none';
   $('#drop').style.display = '';
   setTimeout(() => startTour('import'), 250);
@@ -2637,7 +2681,8 @@ function upload(file) {
   const xhr = new XMLHttpRequest();
   const prompt = $('#promptIn').value.trim();
   localStorage.setItem('prompt', prompt);
-  xhr.open('POST', `/api/import?filename=${encodeURIComponent(file.name)}&prompt=${encodeURIComponent(prompt)}&keepTiming=${$('#keepTimingIn').checked ? 1 : 0}`);
+  localStorage.setItem('frameIn', $('#frameIn').value);
+  xhr.open('POST', `/api/import?filename=${encodeURIComponent(file.name)}&prompt=${encodeURIComponent(prompt)}&keepTiming=${$('#keepTimingIn').checked ? 1 : 0}&frame=${encodeURIComponent($('#frameIn').value)}`);
   xhr.upload.onprogress = e => e.lengthComputable && ipShow(`Uploading ${file.name}…`, e.loaded / e.total);
   xhr.onload = () => {
     const r = JSON.parse(xhr.responseText || '{}');

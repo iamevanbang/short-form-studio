@@ -114,14 +114,16 @@ def for_frame(style, frame):
     k, kx = H / 1920, W / 1080
     r = lambda v, f=k: round(v * f, 1)
     c, hk, st, ls = s["captions"], s["hook"], s["stat"], s["list"]
-    c.update(size=round(c["size"] * k * 1.2), outline=r(c["outline"]), shadow=r(c["shadow"]), y=0.84,
+    t = k * 1.3  # running text (captions, lists) a touch bigger than a straight scale: wide screens are watched further away
+    c.update(size=round(c["size"] * t), outline=r(c["outline"]), shadow=r(c["shadow"]), y=0.84,
              maxWords=max(int(c["maxWords"]) * 2, 5), maxChars=max(int(c["maxChars"]) * 2, 28))
     hk.update(sizes={n: round(v * k) for n, v in hk["sizes"].items()}, outline=r(hk["outline"]),
               shadow=r(hk["shadow"]), y=round(hk["y"] * k))
     st.update(size=round(st["size"] * k), y=round(st["y"] * k))
-    ls.update(headingSize=round(ls["headingSize"] * k), itemSize=round(ls["itemSize"] * k),
+    ls.update(headingSize=round(ls["headingSize"] * t), itemSize=round(ls["itemSize"] * t),
               outline=r(ls["outline"]), shadow=r(ls["shadow"]), headingY=round(ls["headingY"] * k),
-              itemY=round(ls["itemY"] * k), itemGap=round(ls["itemGap"] * k), itemX=round(ls["itemX"] * kx))
+              itemY=round(ls["headingY"] * k + (ls["itemY"] - ls["headingY"]) * t),
+              itemGap=round(ls["itemGap"] * t), itemX=round(ls["itemX"] * kx), headingAlign="left")
     wide = style.get("wide") if isinstance(style.get("wide"), dict) else {}
     for part in ("captions", "hook", "stat", "list"):
         if isinstance(wide.get(part), dict):
@@ -274,9 +276,11 @@ def layout(g, style=None):
         out.append({"text": g["text"], "x": W // 2, "y": st["y"], "fs": fit(g["text"], st["size"], max_w=mw, font=hk["font"]),
                     "align": "center", "style": "hook", "word": g["word"]})
     elif kind == "list":
-        if g.get("heading"):
-            out.append({"text": g["heading"], "x": W // 2, "y": ls["headingY"], "fs": ls["headingSize"],
-                        "align": "center", "style": "list", "word": g["word"]})
+        if g.get("heading"):  # centered, or (wide frames) lined up with the items
+            left = ls.get("headingAlign") == "left"
+            out.append({"text": g["heading"], "x": ls["itemX"] if left else W // 2, "y": ls["headingY"],
+                        "fs": ls["headingSize"], "align": "left" if left else "center", "style": "list",
+                        "word": g["word"]})
         for n, item in enumerate(g.get("items", [])):
             out.append({"text": item["text"], "x": ls["itemX"], "y": ls["itemY"] + n * ls["itemGap"],
                         "fs": ls["itemSize"], "align": "left", "style": "list", "word": item["word"]})

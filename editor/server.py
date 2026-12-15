@@ -295,6 +295,8 @@ def ai_request(name, instructions=""):
     out.append("Overlays (by index): " + ("; ".join(f"{k}: {json.dumps(g, ensure_ascii=False)}"
                                                    for k, g in enumerate(edit["graphics"])) or "none"))
     out.append("Effects (by index): " + ("; ".join(f"{k}: {json.dumps(e)}" for k, e in enumerate(edit["effects"])) or "none"))
+    fw, fh = graphics.FRAMES[graphics.frame_of(edit)]
+    out.append(f"Frame: {graphics.frame_of(edit)} ({'wide video' if fw > fh else 'vertical short'}, {fw}x{fh} pixels).")
     out.append(f"Captions: {'on' if edit.get('captions', True) else 'off'}. Style: {edit.get('style') or 'default'}.")
     open_notes = [n for n in edit.get("notes", []) if n.get("status") == "open"]
     if open_notes:

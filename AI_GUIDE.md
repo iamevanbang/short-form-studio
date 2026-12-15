@@ -6,7 +6,7 @@ here.
 
 ## What the studio is
 
-A local video editor for talking-head shorts. A Python server (`editor/server.py`, http://127.0.0.1:8765) serves a
+A local video editor for talking-head shorts (vertical 9:16) and wide videos (16:9). A Python server (`editor/server.py`, http://127.0.0.1:8765) serves a
 single-page UI (`editor/index.html`) and a JSON API. Video work uses FFmpeg (with libass), transcription uses
 faster-whisper, effects use OpenCV through Blotato ContentSkills (`third_party/`, never edited). Everything runs on
 the person's computer. No AI assistant is needed for normal editing.
@@ -18,7 +18,9 @@ the person's computer. No AI assistant is needed for normal editing.
 - `edits/<name>.words.json`: the transcript. `words[i] = {w, start, end}` (seconds in the original take),
   `phrases[] = {id, text, start, end, words: [indexes]}`. **Words are addressed by index, phrases by id.**
 - `edits/<name>.edit.json`: every editing decision, with a `version` that goes up on each save. Graphics, effects
-  and captions are anchored to word indexes, so they follow the cuts.
+  and captions are anchored to word indexes, so they follow the cuts. `frame` is `"9:16"` (vertical, 1080x1920, the
+  default) or `"16:9"` (wide, 1920x1080); change it with the `set_frame` operation. Positions in the edit are
+  fractions of the frame, so they carry over.
 - `takes/` (the imported video, never modified), `review/` (previews), `final/` (exports), `edits/history/<name>/`
   (snapshots for History and undo).
 
@@ -109,7 +111,8 @@ studio picks changes up by itself.
 
 ## Styles
 
-"Build my style from ref-NN": follow `styles/README.md`.
+"Build my style from ref-NN": follow `styles/README.md`. Styles are written for 9:16; wide projects convert them
+automatically, and a style's optional `"wide"` block fine-tunes that (see `styles/README.md`).
 
 ## Security and privacy
 

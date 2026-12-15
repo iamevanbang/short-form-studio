@@ -19,5 +19,11 @@ otherwise `settings.json` -> `defaultStyle`.
    The open studio picks the change up by itself within a few seconds.
 3. The user fine-tunes with **Quick tweaks** (saved straight into the style).
 
+**Wide (16:9) projects.** A style is written for the vertical 1080x1920 frame. For a wide 1920x1080 project the
+studio converts it (`graphics.for_frame`): sizes, outlines and heights scale with the frame height (×0.5625),
+captions get longer lines and sit in the lower third (`y` 0.84), and list items keep their share of the width.
+To fine-tune, add a `"wide"` block with the values to use instead, in 1920x1080 pixels, for example
+`"wide": {"captions": {"size": 64, "y": 0.86}, "hook": {"y": 260}}`. Only the fields given are replaced.
+
 Sizes are libass font sizes: on screen a font draws at about `size * em` pixels tall, where
 `em = unitsPerEm / (winAscent + winDescent)` from the font file (0.5675 for Poppins).
