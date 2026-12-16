@@ -102,6 +102,11 @@ class UpdateFlow(unittest.TestCase):
         cls.hub.shutdown()
         cls.hub.server_close()
         for _ in range(10):
+            for f in cls.root.rglob("*"):   # git makes its files read-only, which stops Windows from deleting them
+                try:
+                    f.chmod(0o700)
+                except OSError:
+                    pass
             shutil.rmtree(cls.root, ignore_errors=True)
             if not cls.root.exists():
                 break
