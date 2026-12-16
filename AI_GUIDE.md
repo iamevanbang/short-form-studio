@@ -137,6 +137,11 @@ convert them automatically, and a style's optional `"wide"` or `"square"` block 
   `editor\server.py` process, then run `editor\launch.ps1`.
 - The server only takes requests addressed to 127.0.0.1/localhost, and refuses ones a web page elsewhere sends
   (an `Origin` other than the studio's). curl and Python send none, so the plan API works from a terminal.
-- Updating the studio: the ⬆ Update button (`scripts/updater.py`) checks the GitHub repository's `main` branch.
-  In a git clone it runs `git pull --ff-only` only on `main` with no changed tracked files; asked to update a copy
-  that has local changes, keep them (stash or merge) and never touch the data folders.
+- Updating the studio: ⬆ Update (`scripts/updater.py`, its docstring has the steps) offers published GitHub releases
+  only, so pushing to `main` reaches nobody's studio until a release is made. A git clone is fast-forwarded on `main`
+  with no changed tracked files; asked to update a copy with local changes, keep them (stash or merge) and never touch
+  the data folders. `.sfs-backup/` holds the version before the last update: don't edit or delete it.
+- Keep `/api/health` (its `version`) and `/api/projects` (a list) answering without any project open: the installed
+  updater, which is the *previous* version's, uses them to decide whether a new version works.
+- Making a release, only when the maintainer asks: bump `VERSION`, run the tests, push `main`, then publish a GitHub
+  release tagged `v<VERSION>` on that commit. Its notes, one plain line per change, are what people see in the studio.

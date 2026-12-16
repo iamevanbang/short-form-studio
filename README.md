@@ -77,7 +77,7 @@ stays on your computer.
 
 Paste the message from [Install it with Claude](#install-it-with-claude) into Claude Code. Or step by step:
 
-1. Download this repository: green **Code** button → **Download ZIP**, then unzip it somewhere outside OneDrive
+1. Download the [latest release](https://github.com/iamevanbang/short-form-studio/releases/latest): **Source code (zip)**, then unzip it somewhere outside OneDrive
    (for example a `short-form-studio` folder in your user folder). Or `git clone` it.
 2. Open that folder in Claude Code (the Claude desktop app's **Code** tab, or `claude` in a terminal there).
 3. Say **"set up Short Form Studio"**, or type `/setup`.
@@ -153,13 +153,18 @@ keep them inside the app folder, are in `.gitignore`, so your own videos never e
 
 ## Updates
 
-When a newer version is on GitHub, an **⬆ Update** button appears at the top of the studio. Click it to see
-what's new and update in one click; the studio restarts itself. Only the app's own files change: your videos,
-projects, styles, exports and settings are kept. To check by hand, or to turn the reminder off, open **⚙ Settings**.
-The check asks GitHub for the newest version and sends nothing about you or your videos.
+When a new release is on GitHub, an **⬆ Update** button appears at the top of the studio. Click it to see what's new
+and update. Only the app's own files change: your videos, projects, styles, exports and settings are kept. To check by
+hand, or to turn the reminder off, open **⚙ Settings**. The check sends nothing about you or your videos.
 
-If you installed with `git clone`, updating runs `git pull`. If you changed the studio's own files, it won't
-overwrite them: ask your AI assistant to update instead.
+- **It's tried out first.** The new version is started once in a temporary folder. If it doesn't run on your PC,
+  nothing is changed.
+- **You can go back.** The version you had is backed up. If the new one doesn't start, it's put back by itself;
+  to go back by choice, use **⚙ Settings → Go back**. If the studio won't open at all, run
+  `python scripts/updater.py --rollback` in its folder.
+- **Your own changes to app files.** With a downloaded ZIP, your edited copies are kept in
+  `.sfs-backup/your-changes`. With `git clone`, the update waits until you've committed or undone them: ask your AI
+  assistant to update instead.
 
 ---
 

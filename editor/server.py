@@ -40,6 +40,7 @@ import settings  # noqa: E402
 from urllib.parse import unquote  # noqa: E402
 
 PORT = int(os.environ.get("SFS_PORT", 8765))  # SFS_PORT: only for testing a second copy
+RUNNING = updater.version()   # read once: the file may change under a running server
 LOCK = threading.Lock()
 JOBS = {}  # name -> {mode, progress, state: running|done|error, message, finished}
 IMPORTS = {}  # name -> {stage, progress, state, message}
@@ -574,14 +575,8 @@ def run_job(name, mode):
 
 
 def restart_soon():
-    """A new server starts once this one has let go of the port; this one quits half a second after answering."""
-    code = ("import subprocess, sys, time; time.sleep(2); "
-            "subprocess.Popen([sys.argv[1], sys.argv[2]], cwd=sys.argv[3])")
-    flags = (0x00000008 | 0x00000200) if os.name == "nt" else 0   # detached, own process group
-    pyw = Path(sys.executable).with_name("pythonw.exe")   # no console window for the new server
-    exe = str(pyw) if pyw.exists() else sys.executable
-    subprocess.Popen([exe, "-c", code, exe, str(Path(__file__).resolve()), str(HERE.parent)],
-                     creationflags=flags, close_fds=True)
+    """Hand over to a helper that starts the studio again (and undoes an update that won't start), then quit."""
+    updater.restart(PORT)
     threading.Timer(0.5, lambda: os._exit(0)).start()
 
 
@@ -669,6 +664,8 @@ class Handler(BaseHTTPRequestHandler):
             if f.suffix == ".ttf" and f.exists():
                 return self.send_file(f)
             return self.send_json({"error": "not found"}, 404)
+        if u.path == "/api/health":   # which version is running (the updater and the page wait for this)
+            return self.send_json({"version": RUNNING, "pid": os.getpid()})
         if u.path == "/api/update":
             return self.send_json(updater.check(force=q.get("force", ["0"])[0] == "1"))
         if u.path == "/api/sounds":
@@ -804,17 +801,24 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"error": "forbidden"}, 403)
         u = urlparse(self.path)
         q = parse_qs(u.query)
-        if u.path == "/api/update":   # get the newest version from GitHub (only the app's files change)
+        if u.path in ("/api/update", "/api/rollback"):   # the newest release, or back to the version before it
             busy = [n for n, j in {**JOBS, **IMPORTS}.items() if (j or {}).get("state") in ("running", "checking")]
             if busy:
-                return self.send_json({"ok": False, "message": "Wait until the render or import finishes, then update."}, 409)
+                return self.send_json({"ok": False, "message": "Wait until the render or import finishes, then try again."}, 409)
             try:
-                return self.send_json(updater.apply())
+                if u.path == "/api/update":
+                    r = updater.apply()
+                else:
+                    updater.rollback(reason="you went back")
+                    r = {"ok": True, "updated": True, "version": updater.version()}
+            except updater.UpdateError as e:
+                r = {"ok": False, "message": str(e)}
             except Exception as e:
-                return self.send_json({"ok": False, "message": f"The update didn't go through: {str(e)[-300:]}"}, 500)
-        if u.path == "/api/restart":   # start a fresh copy of this server (new code), then quit
-            restart_soon()
-            return self.send_json({"ok": True})
+                return self.send_json({"ok": False, "message": f"That didn't go through: {str(e)[-300:]}"}, 500)
+            self.send_json(r)
+            if r.get("updated"):
+                restart_soon()
+            return
         if u.path == "/api/pick-folder":
             return self.send_json({"path": pick_folder(q.get("initial", [""])[0], q.get("title", ["Choose a folder"])[0])})
         if u.path == "/api/settings":

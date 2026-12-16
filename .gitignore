@@ -29,5 +29,6 @@ tools/welcome/
 # your folder choices (per computer)
 studio-settings.json
 
-# which GitHub version a downloaded (zip) copy was last updated to
+# the version before the last update, to go back to
+.sfs-backup/
 .sfs-version

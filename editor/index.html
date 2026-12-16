@@ -604,7 +604,9 @@
   <label class="setRow" style="display:flex;gap:8px;align-items:center;cursor:pointer" id="setTipsRow"><input type="checkbox" id="setTips"> Pop up tips on each step (？ Tour always shows them)</label>
   <div class="setRow" id="setUpdRow" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
     <label style="display:flex;gap:8px;align-items:center;cursor:pointer" title="Checks GitHub for a newer version when the studio opens. Nothing about you or your videos is sent."><input type="checkbox" id="setUpd"> Tell me when an update is out</label>
-    <button id="setUpdNow" title="Look for a newer version on GitHub now">Check for updates</button><span class="hint" id="setUpdMsg"></span>
+    <button id="setUpdNow" title="Look for a newer version on GitHub now">Check for updates</button>
+    <button id="setUpdBack" hidden title="Put back the version you had before the last update. Your videos and projects stay as they are.">Go back</button>
+    <span class="hint" id="setUpdVer"></span><span class="hint" id="setUpdMsg"></span>
   </div>
   <div id="setErr" class="setErr"></div>
   <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px"><button id="setCancel">Cancel</button><button class="primary" id="setSave">Save</button></div>
@@ -612,8 +614,8 @@
 <div class="modal" id="updModal" role="dialog" aria-modal="true" aria-labelledby="updTitle"><div class="card" style="width:min(560px,94vw)">
   <h2 id="updTitle" style="margin:0 0 6px">A new version is ready</h2>
   <div id="updBody"></div>
-  <p class="hint" style="margin:12px 0 0">Only the studio itself is updated. Your videos, projects, styles, exports and settings stay exactly as they are.</p>
-  <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px"><button id="updLater">Not now</button><button class="primary" id="updGo" title="Download the newest version from GitHub and restart the studio (a few seconds)">Update now</button></div>
+  <p class="hint" style="margin:12px 0 0">The new version is tried out first, and if it doesn't start, the one you have is put back. Your videos, projects, styles, exports and settings stay exactly as they are.</p>
+  <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px"><button id="updLater">Not now</button><button class="primary" id="updGo" title="Download the newest version from GitHub and restart the studio (about a minute)">Update now</button></div>
 </div></div>
 <div class="modal" id="delModal" role="dialog" aria-modal="true"><div class="card"><div id="delBody"></div></div></div>
 <div id="tourRing"></div><div id="tourBubble" role="dialog" aria-live="polite"></div>
@@ -1396,7 +1398,7 @@ async function openSettings(first = false) {
   $('#setExp').value = SET.exportDir || SET.defaults.exportDir;
   $('#setMove').checked = true;
   $('#setTips').checked = localStorage.getItem('tourOff') !== '1';
-  $('#setUpd').checked = localStorage.getItem('updOff') !== '1'; $('#setUpdMsg').textContent = '';
+  $('#setUpd').checked = localStorage.getItem('updOff') !== '1'; $('#setUpdMsg').textContent = ''; showVersion();
   $('#setUpdRow').style.display = first ? 'none' : '';
   $('#setTipsRow').style.display = first ? 'none' : '';
   $('#setCancel').style.display = first ? 'none' : '';
@@ -1439,49 +1441,75 @@ $('#setSave').onclick = async () => {
 };
 $('#setBtn').onclick = () => openSettings(false);
 
-// ================= updates: a newer studio on GitHub (scripts/updater.py) =================
+// ================= updates: a newer release on GitHub, or back to the version before (scripts/updater.py) =================
 let UPD = null;
 async function checkUpdate(force) {
   const { ok, data } = await api(`/api/update${force ? '?force=1' : ''}`).catch(() => ({ ok: false, data: {} }));
   UPD = ok ? data : { error: 'Couldn\'t check right now.' };
-  $('#updBtn').hidden = !UPD.available;
+  // a version that didn't work here (or that you left) isn't offered by itself; Check for updates still shows it
+  $('#updBtn').hidden = !UPD.available || UPD.skip === UPD.latest.version;
   return UPD;
 }
+const showVersion = () => {
+  $('#setUpdVer').textContent = UPD && UPD.current ? `Version ${UPD.current}` : '';
+  $('#setUpdBack').hidden = !(UPD && UPD.back);
+  if (UPD && UPD.back) $('#setUpdBack').textContent = `Go back to ${UPD.back === '0.0.0' ? 'the earlier version' : UPD.back}`;
+};
 function openUpdate() {
   if (!UPD || !UPD.available) return;
-  const news = (UPD.news || []).filter(Boolean);
-  $('#updBody').innerHTML = (news.length ? `<p style="margin:0 0 6px">What's new:</p><ul style="margin:0 0 0 18px;padding:0">${news.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '<p style="margin:0">Fixes and improvements.</p>')
+  const news = UPD.news || [], ed = UPD.edited || [];
+  $('#updTitle').textContent = `Version ${UPD.latest.version} is ready`;
+  $('#updBody').innerHTML = (news.length ? `<p style="margin:0 0 6px">What's new:</p><ul style="margin:0 0 0 18px;padding:0;max-height:40vh;overflow:auto">${news.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '<p style="margin:0">Fixes and improvements.</p>')
+    + (UPD.skip === UPD.latest.version ? `<p class="hint" style="margin:12px 0 0">This version was installed here before, then the studio went back to ${esc(UPD.current)}.</p>` : '')
+    + (ed.length ? `<p class="hint" style="margin:12px 0 0">You changed ${ed.length === 1 ? 'an app file' : ed.length + ' app files'} yourself (${esc(ed.slice(0, 4).join(', '))}${ed.length > 4 ? '…' : ''}). The update replaces ${ed.length === 1 ? 'it' : 'them'}; your copies are kept in .sfs-backup\\your-changes.</p>` : '')
     + (UPD.canUpdate ? '' : `<p class="setErr" style="margin-top:12px">${esc(UPD.why)}</p>`);
-  $('#updGo').hidden = !UPD.canUpdate; $('#updGo').disabled = false; $('#updGo').textContent = 'Update now';
+  $('#updGo').hidden = !UPD.canUpdate; $('#updGo').disabled = $('#updLater').disabled = false; $('#updGo').textContent = 'Update now';
   $('#updModal').classList.add('show');
 }
 $('#updBtn').onclick = openUpdate;
 $('#updLater').onclick = () => $('#updModal').classList.remove('show');
-$('#updGo').onclick = async () => {
+// update or go back: the studio answers, quits, and a helper starts it again; then reload the page with its code
+async function changeVersion(path, btn, busyText) {
   if (dirty || saving) { clearTimeout(saveTimer); await save(); }
-  $('#updGo').disabled = true; $('#updGo').textContent = 'Updating…';
-  const { data } = await api('/api/update', { method: 'POST' }).catch(() => ({ data: { ok: false, message: 'The studio stopped answering.' } }));
-  if (!data.ok) { $('#updGo').disabled = false; $('#updGo').textContent = 'Try again'; return toast(data.message); }
-  if (!data.updated) { $('#updModal').classList.remove('show'); $('#updBtn').hidden = true; return toast(data.message); }
-  if (data.needsSetup) localStorage.setItem('updSetup', '1');
-  $('#updGo').textContent = 'Restarting…';
-  await api('/api/restart', { method: 'POST' }).catch(() => {});
-  for (let i = 0; i < 60; i++) {   // wait for the new studio, then reload the page with its new code
-    await new Promise(r => setTimeout(r, 1000));
-    if (i > 1 && await fetch('/api/projects').then(r => r.ok).catch(() => false)) { location.reload(); return; }
+  const label = btn.textContent, before = (await api('/api/health').catch(() => ({ data: {} }))).data.pid;
+  btn.disabled = $('#updLater').disabled = true; btn.textContent = busyText;
+  const { data } = await api(path, { method: 'POST' }).catch(() => ({ data: { ok: false, message: 'The studio stopped answering.' } }));
+  if (!data.ok || !data.updated) {
+    btn.disabled = $('#updLater').disabled = false; btn.textContent = label;
+    if (data.ok) { $('#updModal').classList.remove('show'); $('#updBtn').hidden = true; }
+    return toast(data.message, 10000);
   }
-  toast('The studio didn\'t come back. Open it again from your desktop shortcut.');
+  localStorage.setItem('updWanted', data.version);
+  btn.textContent = 'Restarting…';
+  for (let i = 0; i < 150; i++) {   // up to 2½ minutes: a version that won't start is undone first
+    await new Promise(r => setTimeout(r, 1000));
+    const h = await api('/api/health').catch(() => null);
+    // an answer from another process: the new version, or the old one after it was put back (it may not know /api/health)
+    if (h && h.data.pid !== before) { location.reload(); return; }
+  }
+  toast('The studio didn\'t come back. Open it again from your desktop shortcut.', 15000);
+}
+$('#updGo').onclick = () => changeVersion('/api/update', $('#updGo'), 'Updating…');
+$('#setUpdBack').onclick = () => {
+  if (confirm(`Go back to the version before the last update? Your videos, projects, styles and settings stay as they are.`)) changeVersion('/api/rollback', $('#setUpdBack'), 'Going back…');
 };
 $('#setUpdNow').onclick = async () => {
   $('#setUpdMsg').textContent = 'Checking…';
   const u = await checkUpdate(true);
+  showVersion();
   $('#setUpdMsg').textContent = u.error || (u.available ? 'A new version is out.' : 'You have the newest version.');
   if (u.available) { closeSettings(false); openUpdate(); }
 };
-if (localStorage.getItem('updSetup') === '1') {
-  localStorage.removeItem('updSetup');
-  setTimeout(() => toast('Updated. This version needs new parts: open the studio folder in Claude or Codex and say "set up".', 12000), 1500);
-} else if (localStorage.getItem('updOff') !== '1') setTimeout(() => checkUpdate(false), 4000);
+(async () => {   // just updated: did it work?
+  const want = localStorage.getItem('updWanted');
+  if (!want) return;
+  localStorage.removeItem('updWanted');
+  const now = (await api('/api/health').catch(() => ({ data: {} }))).data.version;
+  const u = await checkUpdate(false);
+  if (now === want) toast(`You're on version ${want} now.`, 6000);
+  else toast(`Version ${want} didn't start on this PC, so the studio went back to the one you had. Nothing was lost.${u.last && u.last.reason ? ' (' + u.last.reason + ')' : ''}`, 15000);
+})();
+if (localStorage.getItem('updOff') !== '1') setTimeout(() => checkUpdate(false), 4000);
 
 // ================= AI assistant on this PC (⚙ Settings): Claude Code, Codex, or copy & paste =================
 let AI = null;
