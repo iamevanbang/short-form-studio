@@ -1,0 +1,59 @@
+{
+ "id": "ref-06",
+ "name": "Futuristic theme",
+ "theme": "futuristic",
+ "status": "ready",
+ "reference": "",
+ "sheets": [],
+ "notes": "Started from the ContentSkills 'futuristic' theme (Blotato): its colors and fonts. Adjust with Quick tweaks.",
+ "captions": {
+  "font": "Rajdhani-Bold.ttf",
+  "size": 67,
+  "color": "#e9fcff",
+  "highlight": "#3ef0ff",
+  "outline": 6,
+  "shadow": 3,
+  "y": 0.52,
+  "uppercase": true,
+  "maxWords": 3,
+  "maxChars": 16,
+  "wordBox": false,
+  "wordBoxColor": "#7C3AED",
+  "lineBox": false,
+  "lineBoxColor": "#000000",
+  "lineBoxOpacity": 55,
+  "emphasis": "#ff3fa4",
+  "emphasisScale": 1.25,
+  "edge": "#04070c"
+ },
+ "hook": {
+  "font": "Audiowide-Regular.ttf",
+  "sizes": {
+   "xl": 242,
+   "lg": 169,
+   "md": 110
+  },
+  "color": "#e9fcff",
+  "outline": 11,
+  "shadow": 6,
+  "y": 410,
+  "edge": "#04070c"
+ },
+ "stat": {
+  "size": 352,
+  "y": 1220
+ },
+ "list": {
+  "font": "Rajdhani-Bold.ttf",
+  "headingSize": 92,
+  "itemSize": 76,
+  "color": "#e9fcff",
+  "outline": 6,
+  "shadow": 4,
+  "headingY": 250,
+  "itemX": 120,
+  "itemY": 375,
+  "itemGap": 100,
+  "edge": "#04070c"
+ }
+}

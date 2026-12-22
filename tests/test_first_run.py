@@ -9,6 +9,7 @@ import fixture
 ENV = fixture.env()
 import sys  # noqa: E402
 sys.path.insert(0, str(fixture.APP / "scripts"))
+import cut  # noqa: E402
 import graphics  # noqa: E402
 import importer  # noqa: E402
 import themes  # noqa: E402
@@ -27,18 +28,29 @@ class StarterStyles(unittest.TestCase):
         for p, b in self.old.items():
             p.write_bytes(b)
 
-    def test_new_install_gets_styles(self):
+    def test_new_install_gets_the_shipped_styles(self):
+        _, edit = cut.load("fixture")
+        edit["style"] = None
+        cut.save_edit("fixture", edit)
         self.assertTrue(themes.add_starters())
-        ids = {s["id"] for s in graphics.list_styles()}
-        self.assertEqual(ids, {"basic", *themes.STARTERS})
-        self.assertEqual(graphics.settings()["defaultStyle"], "basic")
-        for sid in ids:
-            s = graphics.load_style(sid)
-            self.assertEqual(s["status"], "ready")
+        shipped = {f.name: json.loads(f.read_text(encoding="utf-8")) for f in themes.STARTERS.glob("*.json")}
+        got = {f.name: json.loads(f.read_text(encoding="utf-8")) for f in graphics.STYLES.glob("*.json")}
+        self.assertEqual(got, shipped)                                   # the same styles and the same default
+        self.assertEqual([s["name"] for s in graphics.list_styles()],
+                         ["Bold Poppins, yellow word", "Glass theme", "Historical theme", "Tech theme",
+                          "Psychedelic theme", "Futuristic theme"])
+        self.assertEqual(graphics.load_style()["id"], "ref-06")          # what a new video starts with
+        for f, raw in shipped.items():
+            if f == "settings.json":
+                continue
+            s = graphics.load_style(raw["id"])
+            self.assertEqual((s["status"], s["reference"], s["sheets"]), ("ready", "", []))
             for part in ("captions", "hook", "list"):
-                self.assertTrue((graphics.FONTS / s[part]["font"]).exists(), (sid, part))
+                self.assertTrue((graphics.FONTS / s[part]["font"]).exists(), (f, part))
         # a video made before there were styles looks the same as it did
-        self.assertEqual(graphics.load_style("basic")["captions"], graphics.FALLBACK_STYLE["captions"])
+        old = graphics.load_style(cut.load("fixture")[1]["style"])
+        for part in ("captions", "hook", "stat", "list"):
+            self.assertEqual(old[part], graphics.FALLBACK_STYLE[part])
 
     def test_your_styles_are_left_alone(self):
         graphics.save_style({**themes.style_from("comic"), "id": "ref-01"})

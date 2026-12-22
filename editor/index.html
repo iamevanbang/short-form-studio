@@ -699,13 +699,13 @@ const norm = s => String(s).toLowerCase().replace(/[^a-z0-9']/g, '');
 
 // ================= guide content =================
 const GUIDE = {
-  0: { title: 'Your style', sub: 'Step 1 of 6: set once from a reference video, reuse for every video',
-    do: 'Pick the style for this video, or click <b>＋ New style from a reference video</b> to copy the look of a video you love. The picture on the left is a sample of your captions and titles in this style.',
+  0: { title: 'Your style', sub: 'Step 1 of 6: set once, reuse for every video',
+    do: 'Pick one of the styles in the list, make one with <b>🎨 New style from a theme</b>, or click <b>＋ New style from a reference video</b> to copy the look of a video you love. The picture on the left is a sample of your captions and titles in this style.',
     tips: [
       '<b>Choosing a reference:</b> pick a talking-head short in your niche whose look you\'d love to have, with its captions and titles burned into the video. 30–60 seconds is plenty. It should show a hook title and captions, and a list if you use those.',
-      '<b>No reference handy?</b> Click <b>🎨 New style from a theme</b> to start from one of 17 ready-made looks, then adjust colors and fonts under <b>Quick tweaks</b>.',
+      '<b>No reference handy?</b> Use one of the six styles that come with the studio, or click <b>🎨 New style from a theme</b> for 17 looks from Blotato\'s ContentSkills. Adjust colors and fonts under <b>Quick tweaks</b>.',
       '<b>Getting the file:</b> use the saved MP4 from your own drafts, or a screen recording of the video playing. It\'s only studied here to copy the look. Never post someone else\'s video.',
-      'After uploading, the studio makes <b>contact sheets</b> (a frame every half second). Then tell your AI assistant <b>"build my style from ref-02"</b> (use the style\'s code). It studies the fonts, colors, sizes, positions and pacing and fills in the style.',
+      'After uploading, the studio makes <b>contact sheets</b> (a frame every half second). Then tell your AI assistant <b>"build my style from ref-07"</b> (use the style\'s code). It studies the fonts, colors, sizes, positions and pacing and fills in the style.',
       'Use <b>Quick tweaks</b> to fine-tune any time: font, size, colors, words per caption. The sample updates automatically.',
       'A style is reused for every video. Click <b>Make default for new videos</b> so imports start with it.',
     ], next: 'Style looks good: import a video →' },
@@ -876,7 +876,10 @@ const getK = (o, k) => k.split('.').reduce((a, b) => a && a[b], o);
 const setK = (o, k, v) => { const ks = k.split('.'); const last = ks.pop(); ks.reduce((a, b) => a[b], o)[last] = v; };
 function renderStylePanel() {
   const sid = curStyleId(), st = STY.styles.find(x => x.id === sid) || STY.styles[0];
-  if (!st) { $('#stylePanel').innerHTML = '<p>No styles found. Check in ⚙ Settings that your projects folder is there and can be written to, then reload this page.</p>'; return; }
+  if (!st) {
+    $('#stylePanel').innerHTML = '<p>No styles found. Make one from a theme, or check in ⚙ Settings that your projects folder is there and can be written to, then reload this page.</p><button class="primary" id="styleTheme">🎨 New style from a theme</button>';
+    $('#styleTheme').onclick = openThemes; return;
+  }
   const busy = st.job && st.job.state === 'running';
   const knobs = KNOBS.map(([k, label, type, min, max, stepv]) => {
     if (!label) return `<div class="grp">${k}</div>`;
@@ -1231,8 +1234,8 @@ const TOURS = {
     { el: '#drop', t: 'That\'s it', x: 'After you add the file it\'s copied and every word is transcribed. A short clip takes a minute or two; long 4K clips take longer.', go: 'Drop or choose your video' },
   ],
   0: [
-    { el: '#stylePanel .row', t: 'Pick your look', x: 'Your style is how captions and titles look. It\'s saved and reused for every video.' },
-    { el: '#styleTheme', t: 'Quickest: a theme', x: 'Start from one of 17 ready-made looks.' },
+    { el: '#stylePanel .row', t: 'Pick your look', x: 'Your style is how captions and titles look. Six come with the studio: choose one from the list and the sample shows it. It\'s reused for every video.' },
+    { el: '#styleTheme', t: 'Or start from a theme', x: 'Make a new style from one of 17 ContentSkills looks, then adjust it.' },
     { el: '#styleNew', t: 'Or copy a video you love', x: 'Upload a reference video and ask your AI assistant to match its look.' },
     { el: '#knobs', t: 'Fine-tune', x: 'Change fonts, colors and sizes here. The sample picture updates as you go.' },
     { el: '#fNext', t: 'Happy with it?', x: 'Move on when the sample looks right.', go: 'Click the orange button' },

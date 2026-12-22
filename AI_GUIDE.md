@@ -114,6 +114,11 @@ studio picks changes up by itself.
 
 ## Styles
 
+Every new studio starts with the six styles in `presets/styles` (`ref-01` Bold Poppins, `ref-02` Glass, `ref-03`
+Historical, `ref-04` Tech, `ref-05` Psychedelic, `ref-06` Futuristic, the default). `ref-02` to `ref-06` are made from
+Blotato ContentSkills themes. The studio copies them into the person's `styles/` folder only when it has no styles
+(`themes.add_starters`). Change someone's look in their own `styles/` folder or in the Style step, never in `presets/`.
+
 "Build my style from ref-NN": follow `styles/README.md`. Styles are written for 9:16; wide and square projects
 convert them automatically, and a style's optional `"wide"` or `"square"` block fine-tunes that (see `styles/README.md`).
 
@@ -130,6 +135,9 @@ convert them automatically, and a style's optional `"wide"` or `"square"` block 
 
 - Never edit `third_party/`. Update `CREDITS.md` whenever anything is copied or adapted. Fonts only with open
   licenses, license files beside them.
+- `presets/styles` is what new users get. Change it only when the maintainer asks: copy their style files there with
+  `reference` and `sheets` emptied, and never add a reference video or pictures from it. Update the table in
+  `README.md` to match. `tests/test_first_run.py` checks that a new studio gets exactly these.
 - Never commit anyone's videos, edits or exports (`.gitignore` covers the data folders).
 - Tests: `python -m unittest discover -s tests -v` from the app folder. They build a throwaway studio and never touch
   real data.

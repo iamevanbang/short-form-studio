@@ -40,6 +40,8 @@ Created by **Sabrina Ramonov**, founder of Blotato, who introduces it in her tut
     We take each theme's palette and fonts and put them on our captions, hook titles, stats and lists. Her themes
     also have animated pieces, caption animations and transitions that run on her own renderer. We don't use those,
     only the look. Which of the theme's fonts plays which part is our choice (`scripts/themes.py`).
+    Five of the six styles a new studio starts with (`presets/styles`: Glass, Historical, Tech, Psychedelic and
+    Futuristic) are made this way; Glass and Tech were then adjusted. The sixth, Bold Poppins, is ours.
   - `library/_shared/effects_engine.py` with `lighting.py`, `overlay_fx.py`, `signature.py`, `signature_kit.py` and
     `element_fx.py` (which the engine loads): **✨ Effects**, about 60 frame effects (flash, glitch, whip, VHS, grain,
     light leaks, film burn, lighting setups, handheld camera…) that you place on words. We leave out her element

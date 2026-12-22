@@ -1,0 +1,59 @@
+{
+ "id": "ref-03",
+ "name": "Historical theme",
+ "theme": "historical",
+ "status": "ready",
+ "reference": "",
+ "sheets": [],
+ "notes": "Started from the ContentSkills 'historical' theme (Blotato): its colors and fonts. Adjust with Quick tweaks.",
+ "captions": {
+  "font": "BarlowCondensed-SemiBold.ttf",
+  "size": 65,
+  "color": "#0b1017",
+  "highlight": "#a81e2d",
+  "outline": 0,
+  "shadow": 0,
+  "y": 0.52,
+  "uppercase": true,
+  "maxWords": 3,
+  "maxChars": 16,
+  "wordBox": false,
+  "wordBoxColor": "#7C3AED",
+  "lineBox": true,
+  "lineBoxColor": "#efe9dc",
+  "lineBoxOpacity": 92,
+  "emphasis": "#6f8fb3",
+  "emphasisScale": 1.25,
+  "edge": "#000000"
+ },
+ "hook": {
+  "font": "OldStandardTT-Bold.ttf",
+  "sizes": {
+   "xl": 229,
+   "lg": 160,
+   "md": 104
+  },
+  "color": "#efe9dc",
+  "outline": 11,
+  "shadow": 6,
+  "y": 410,
+  "edge": "#0b1017"
+ },
+ "stat": {
+  "size": 334,
+  "y": 1220
+ },
+ "list": {
+  "font": "OldStandardTT-Bold.ttf",
+  "headingSize": 80,
+  "itemSize": 66,
+  "color": "#efe9dc",
+  "outline": 6,
+  "shadow": 4,
+  "headingY": 250,
+  "itemX": 120,
+  "itemY": 375,
+  "itemGap": 100,
+  "edge": "#0b1017"
+ }
+}

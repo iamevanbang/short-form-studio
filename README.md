@@ -29,7 +29,7 @@ Claude downloads the studio, checks your computer, tells you what's missing and 
 
 | Step | What you do |
 |---|---|
-| **1 · Style** | Pick the look of your captions and titles. Start from one of 17 ready-made themes, or build a style from a video you like. Set it once and reuse it for every video. |
+| **1 · Style** | Pick the look of your captions and titles. Six styles are ready to use. Make more from 17 [ContentSkills](https://github.com/blotato/contentskills) themes, or build one from a video you like. Set it once and reuse it for every video. |
 | **2 · Import** | Bring in your take (.MOV, .MP4, HDR or not). Every word is transcribed automatically, on your computer. Choose a vertical short, a wide or a square video (it matches your clip unless you pick), and switch any time with **Shape** under the video. A tall phone clip in a wide video can show whole, on **blurred sides**. |
 | **3 · Words** | Your video becomes text. Untick a phrase or click a word to cut it. **✨ Clean up** removes ums, stutters and restarted lines in one click. |
 | **4 · Text** | Add hook titles, big stats and lists right as you say them. Captions are added for you. Add effects like glitch, VHS or a flash (60 to choose from). |
@@ -98,6 +98,48 @@ What it may install (all free):
 [Blotato ContentSkills](https://github.com/blotato/contentskills) (themes, effects and sounds) comes with the studio, so
 there's nothing extra to install for it.
 
+### What you start with
+
+Every new install starts with the same setup:
+
+- **Six ready-made styles**, with **Futuristic** as the default for new videos. Switch any time in the **Style** step.
+
+  | Style | Look | From |
+  |---|---|---|
+  | Bold Poppins, yellow word | big white titles, the spoken word in yellow | made for this studio |
+  | Glass | dark text on a white box, blue highlight | ContentSkills theme, adjusted |
+  | Historical | book lettering on a paper-colored box, red highlight | ContentSkills theme |
+  | Tech | heavy white captions, light blue highlight | ContentSkills theme, adjusted |
+  | Psychedelic | white and neon yellow on deep blue | ContentSkills theme |
+  | Futuristic (default) | sci-fi lettering, cyan highlight | ContentSkills theme |
+
+- **All 17 ContentSkills themes** under **🎨 New style from a theme**, about 60 effects and 29 sound effects.
+- **Every font** the styles use. Nothing to install in Windows.
+- **A welcome video and tips** on each step.
+
+If you already have styles of your own, updates never change or add to them.
+
+### Your first video
+
+1. Open the studio and pick a look in **Style** (or keep Futuristic).
+2. Click **＋ Import** and choose a clip: .MOV or .MP4, HDR or not. A short clip takes a minute or two. A long 4K phone
+   clip can take longer than the clip itself, mostly to convert it. The window shows roughly how long is left.
+3. In **Words**, untick what you don't want, or click **✨ Clean up**.
+4. In **Text**, add a hook title to your first sentence. Captions are already on.
+5. **Preview**, then **Export**. Finished videos are saved in `Videos\Short Form Studio`.
+
+### If something isn't right
+
+| What you see | What to do |
+|---|---|
+| The browser says it can't reach the page | Run `setup\check.ps1` and install whatever it marks `[NEED]`, then start the studio again. |
+| The first import says "Downloading the speech model" | That's about 470 MB and happens once. Keep the PC online until it's done. |
+| An import takes very long | Look at which step it's on. Making the editable copy is slow for long 4K or HDR clips; filming in 1080p is much faster. |
+| The Style step is empty, or has no **🎨 New style from a theme** button | That was a fault in version 1.0.0. Click **⬆ Update**, then reload the page. |
+| Captions are missing from the exported video | FFmpeg is a build without libass. Install the full build (`setup\install.ps1 -FFmpeg`). |
+
+Still stuck? Open the studio's folder in Claude Code and describe the problem.
+
 ### Doing it yourself
 
 The same two scripts work without Claude:
@@ -148,7 +190,7 @@ Inside your projects folder:
 | `edits/` | Transcripts, your edits and their history |
 | `review/` | Preview renders |
 | `final/` | Exported videos |
-| `styles/` | Your styles |
+| `styles/` | Your styles (a new install starts with six) |
 | `archive/` | Videos you removed from the list (🗑 → *Remove from list*) |
 
 Your folder choices are saved in `studio-settings.json` next to the app. That file, and the folders above if you

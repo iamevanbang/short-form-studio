@@ -1,0 +1,48 @@
+{
+ "id": "ref-01",
+ "name": "Bold Poppins, yellow word",
+ "reference": "",
+ "sheets": [],
+ "status": "ready",
+ "notes": "Hook: huge white ALL-CAPS ExtraBold with thick black outline at the top, building word by word, plus a giant stat mid-frame. Captions: small ALL-CAPS bold at chest height, 2-3 words, spoken word in yellow. Lists: top block, heading + numbered items appearing as said. Cutting: tight jump cuts alternating wide and ~1.15x punch-ins.",
+ "captions": {
+  "font": "Poppins-Bold.ttf",
+  "size": 84,
+  "color": "#FFFFFF",
+  "highlight": "#FFE14D",
+  "outline": 6,
+  "shadow": 3,
+  "y": 0.52,
+  "uppercase": true,
+  "maxWords": 3,
+  "maxChars": 16
+ },
+ "hook": {
+  "font": "Poppins-ExtraBold.ttf",
+  "sizes": {
+   "xl": 330,
+   "lg": 230,
+   "md": 150
+  },
+  "color": "#FFFFFF",
+  "outline": 11,
+  "shadow": 6,
+  "y": 410
+ },
+ "stat": {
+  "size": 480,
+  "y": 1220
+ },
+ "list": {
+  "font": "Poppins-Bold.ttf",
+  "headingSize": 116,
+  "itemSize": 96,
+  "color": "#FFFFFF",
+  "outline": 6,
+  "shadow": 4,
+  "headingY": 250,
+  "itemX": 120,
+  "itemY": 375,
+  "itemGap": 100
+ }
+}

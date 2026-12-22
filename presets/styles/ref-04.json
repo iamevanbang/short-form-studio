@@ -1,0 +1,59 @@
+{
+ "id": "ref-04",
+ "name": "Tech theme",
+ "status": "ready",
+ "notes": "Started from the ContentSkills 'tech' theme (Blotato): its colors and fonts. Adjust with Quick tweaks.",
+ "sheets": [],
+ "reference": "",
+ "captions": {
+  "font": "BowlbyOne-Regular.ttf",
+  "size": 86,
+  "color": "#f5f6fa",
+  "highlight": "#6aa5ff",
+  "outline": 6,
+  "shadow": 3,
+  "y": 0.52,
+  "uppercase": true,
+  "maxWords": 3,
+  "maxChars": 16,
+  "wordBox": false,
+  "wordBoxColor": "#7C3AED",
+  "lineBox": false,
+  "lineBoxColor": "#000000",
+  "lineBoxOpacity": 55,
+  "emphasis": "#9cc3ff",
+  "emphasisScale": 1.25,
+  "edge": "#23242b"
+ },
+ "hook": {
+  "font": "ArchivoBlack-Regular.ttf",
+  "sizes": {
+   "xl": 260,
+   "lg": 181,
+   "md": 118
+  },
+  "color": "#f5f6fa",
+  "outline": 11,
+  "shadow": 6,
+  "y": 410,
+  "edge": "#23242b"
+ },
+ "stat": {
+  "size": 378,
+  "y": 1220
+ },
+ "list": {
+  "font": "Poppins-Bold.ttf",
+  "headingSize": 116,
+  "itemSize": 96,
+  "color": "#f5f6fa",
+  "outline": 6,
+  "shadow": 4,
+  "headingY": 250,
+  "itemX": 120,
+  "itemY": 375,
+  "itemGap": 100,
+  "edge": "#23242b"
+ },
+ "theme": "tech"
+}

@@ -4,6 +4,10 @@ Each `<id>.json` here is one look (fonts, colors, sizes, positions) used to draw
 hook titles, stats and lists. A video uses the style named in its edit file (`"style"`),
 otherwise `settings.json` -> `defaultStyle`.
 
+A studio with no styles yet starts with copies of the six in the app's `presets/styles` (`ref-01` to `ref-06`, default
+`ref-06`), five of them made from Blotato ContentSkills themes. From then on they're the person's own: updates never
+change them. A new style gets the next free number, `ref-07` and up.
+
 ## The reference-video step (pipeline step 1)
 1. In the studio, **Style -> ＋ New style from a reference video**. The video is saved to
    `reference/<id>.<ext>`, contact sheets go to `reference/<id>-sheet-N.jpg` (a frame every

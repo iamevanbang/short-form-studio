@@ -1,0 +1,59 @@
+{
+ "id": "ref-02",
+ "name": "Glass theme",
+ "status": "ready",
+ "notes": "Started from the ContentSkills 'glass' theme (Blotato): its colors and fonts. Adjust with Quick tweaks.",
+ "sheets": [],
+ "reference": "",
+ "captions": {
+  "font": "Poppins-Bold.ttf",
+  "size": 84,
+  "color": "#0A0F1C",
+  "highlight": "#3D7BFF",
+  "outline": 0,
+  "shadow": 0,
+  "y": 0.52,
+  "uppercase": false,
+  "maxWords": 3,
+  "maxChars": 16,
+  "wordBox": false,
+  "wordBoxColor": "#7C3AED",
+  "lineBox": true,
+  "lineBoxColor": "#FFFFFF",
+  "lineBoxOpacity": 92,
+  "emphasis": "#8B7BFF",
+  "emphasisScale": 1.25,
+  "edge": "#000000"
+ },
+ "hook": {
+  "font": "Poppins-Bold.ttf",
+  "sizes": {
+   "xl": 230,
+   "lg": 231,
+   "md": 235
+  },
+  "color": "#FFFFFF",
+  "outline": 11,
+  "shadow": 6,
+  "y": 410,
+  "edge": "#0A0F1C"
+ },
+ "stat": {
+  "size": 483,
+  "y": 1220
+ },
+ "list": {
+  "font": "Poppins-SemiBold.ttf",
+  "headingSize": 117,
+  "itemSize": 97,
+  "color": "#FFFFFF",
+  "outline": 6,
+  "shadow": 4,
+  "headingY": 250,
+  "itemX": 120,
+  "itemY": 375,
+  "itemGap": 100,
+  "edge": "#0A0F1C"
+ },
+ "theme": "glass"
+}

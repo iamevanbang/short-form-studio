@@ -20,13 +20,14 @@ their OK.
 1. **Check.** Run (it changes nothing):
    `powershell -NoProfile -ExecutionPolicy Bypass -File setup\check.ps1`
    Read the readable report and the `SFS_CHECK_JSON` line. Required: windows, python, packages, ffmpeg, contentskills,
-   disk. Recommended: model (without it, the first import downloads it and looks stuck). Optional: shortcut. `winget`
+   styles, disk. Recommended: model (without it, the first import downloads it and looks stuck). Optional: shortcut. `winget`
    is needed only to install Python or FFmpeg.
    Always run this check before starting the studio on a computer for the first time, even if they only asked to
    download or open it.
 2. **Tell them what you found**, as a short list: what's already there and what's missing. Always name these three,
    because the studio can't work without them: **FFmpeg** (cuts video, draws captions), **faster-whisper** (turns
-   speech into text, in `packages`) and **Blotato ContentSkills** (themes, effects and sounds). ContentSkills comes
+   speech into text, in `packages`) and **Blotato ContentSkills** (themes, effects and sounds; most of the ready-made
+   styles are made from it). ContentSkills comes
    with the studio in `third_party/contentskills`, so there's nothing to install: say it's included. If the check says
    its files are missing, download the studio again; don't fetch ContentSkills separately. If everything required and
    the speech model are there, skip to step 5.
@@ -52,10 +53,19 @@ their OK.
 5. **Confirm and launch.** Run `setup\check.ps1` again and show that it says Ready. Then start the studio with
    `powershell -NoProfile -ExecutionPolicy Bypass -File editor\launch.ps1` (it opens the browser). The welcome
    video plays the first time; ▶ Intro in the header replays it.
-6. Tell them: videos and projects go to `Short Form Studio` in their user folder, finished exports to
+   Then make sure they have what every new user starts with: `Invoke-RestMethod http://127.0.0.1:8765/api/styles`
+   should list six styles (Bold Poppins, Glass, Historical, Tech, Psychedelic, Futuristic) with `default` = `ref-06`
+   (Futuristic). The studio copies them from `presets/styles` by itself when there are no styles yet. If they already
+   had styles of their own, leave those alone; that's not a problem to fix.
+6. Tell them what they start with: six ready-made styles (Futuristic is the default), 17 ContentSkills themes to make
+   more from, effects, sounds and all the fonts. Give them the first steps: pick a style, **＋ Import** a clip (.MOV or
+   .MP4; a long 4K phone clip can take longer than the clip itself to import), cut words, add a hook title, preview,
+   export. Also: videos and projects go to `Short Form Studio` in their user folder, finished exports to
    `Videos\Short Form Studio`, and they can change both in ⚙ Settings once they're comfortable. If `check.ps1`
    found Claude Code or Codex, tell them ✨ Ask in the studio uses it with their own account (⚙ Settings → AI
    assistant); otherwise copy & paste to any AI chat works. Never install either one for them unasked.
+
+If something goes wrong later, start with `setup\check.ps1` and the "If something isn't right" table in `README.md`.
 
 Windows 10/11 only for now. On macOS or Linux, say it's untested there; they need Python 3.10+, FFmpeg with libass
 and `python -m pip install -r requirements.txt`, then `python editor/server.py`.

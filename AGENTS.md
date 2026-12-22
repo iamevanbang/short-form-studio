@@ -17,6 +17,9 @@ operations, editing rules, security). This file only adds agent-specific setup.
 4. Install only what they approve:
    `powershell -NoProfile -ExecutionPolicy Bypass -File setup\install.ps1 -Python -FFmpeg -Packages -Model -Shortcut`
 5. Check again, then start it: `powershell -NoProfile -ExecutionPolicy Bypass -File editor\launch.ps1`.
+6. Confirm the starting setup: `GET http://127.0.0.1:8765/api/styles` lists six styles, default `ref-06` (Futuristic).
+   The studio copies them from `presets/styles` when there are none; never replace styles the person already has.
+7. Tell the person what they start with and the first steps: "What you start with" and "Your first video" in `README.md`.
 
 ## Commands
 

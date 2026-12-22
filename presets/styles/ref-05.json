@@ -1,0 +1,59 @@
+{
+ "id": "ref-05",
+ "name": "Psychedelic theme",
+ "theme": "psychedelic",
+ "status": "ready",
+ "reference": "",
+ "sheets": [],
+ "notes": "Started from the ContentSkills 'psychedelic' theme (Blotato): its colors and fonts. Adjust with Quick tweaks.",
+ "captions": {
+  "font": "Poppins-Bold.ttf",
+  "size": 84,
+  "color": "#FFFFFF",
+  "highlight": "#E6FF3D",
+  "outline": 6,
+  "shadow": 3,
+  "y": 0.52,
+  "uppercase": true,
+  "maxWords": 3,
+  "maxChars": 16,
+  "wordBox": false,
+  "wordBoxColor": "#7C3AED",
+  "lineBox": false,
+  "lineBoxColor": "#000000",
+  "lineBoxOpacity": 55,
+  "emphasis": "#E6FF3D",
+  "emphasisScale": 1.25,
+  "edge": "#0B1452"
+ },
+ "hook": {
+  "font": "Poppins-Bold.ttf",
+  "sizes": {
+   "xl": 332,
+   "lg": 231,
+   "md": 151
+  },
+  "color": "#E6FF3D",
+  "outline": 11,
+  "shadow": 6,
+  "y": 410,
+  "edge": "#0B1452"
+ },
+ "stat": {
+  "size": 483,
+  "y": 1220
+ },
+ "list": {
+  "font": "Poppins-Bold.ttf",
+  "headingSize": 116,
+  "itemSize": 96,
+  "color": "#FFFFFF",
+  "outline": 6,
+  "shadow": 4,
+  "headingY": 250,
+  "itemX": 120,
+  "itemY": 375,
+  "itemGap": 100,
+  "edge": "#0B1452"
+ }
+}

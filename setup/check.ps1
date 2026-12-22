@@ -64,6 +64,10 @@ $cs = Join-Path $app 'third_party\contentskills\library'
 $csMissing = @('themes\index.json', '_shared\effects_engine.py', '_shared\sfx\catalog.json', '_shared\safe-zone.json' | Where-Object { -not (Test-Path (Join-Path $cs $_)) })
 Add-Item 'contentskills' ($csMissing.Count -eq 0) $(if ($csMissing.Count) { "files missing: $($csMissing -join ', ') (download the studio again)" } else { 'included with the studio' }) 'Blotato ContentSkills: themes, effects and sounds (part of the download)'
 
+# The styles every new studio starts with
+$styleCount = @(Get-ChildItem (Join-Path $app 'presets\styles') -Filter 'ref-*.json').Count
+Add-Item 'styles' ($styleCount -gt 0) $(if ($styleCount) { "$styleCount ready-made styles included" } else { 'presets\styles is missing (download the studio again)' }) 'the ready-made caption and title styles (part of the download)'
+
 # Speech model (downloaded once, about 470 MB)
 $hub = if ($env:HF_HOME) { Join-Path $env:HF_HOME 'hub' } elseif ($env:HUGGINGFACE_HUB_CACHE) { $env:HUGGINGFACE_HUB_CACHE } else { Join-Path $HOME '.cache\huggingface\hub' }
 $model = Join-Path $hub 'models--Systran--faster-whisper-small.en'
@@ -86,7 +90,7 @@ Add-Item 'running' $running $(if ($running) { 'yes, at http://127.0.0.1:8765' } 
 $aiFound = @(foreach ($t in 'claude', 'codex') { if (Get-Command $t -ErrorAction SilentlyContinue) { $t } elseif (($t -eq 'claude') -and ((Test-Path "$HOME\.local\bin\claude.exe") -or (Get-ChildItem "$env:LOCALAPPDATA\Claude-Data\claude_*\claude-code\*\*\claude.exe" -ErrorAction SilentlyContinue))) { $t } })
 Add-Item 'ai' ($aiFound.Count -gt 0) $(if ($aiFound) { "found: $($aiFound -join ', ')" } else { 'none (copy & paste to any AI chat works without one)' }) 'Claude Code or Codex for asking from inside the studio (optional, never installed by setup)'
 
-$required = 'windows', 'python', 'packages', 'ffmpeg', 'contentskills', 'disk'
+$required = 'windows', 'python', 'packages', 'ffmpeg', 'contentskills', 'styles', 'disk'
 $ready = -not ($required | Where-Object { -not $r[$_].ok })
 Write-Output ''
 Write-Output 'Short Form Studio: system check'

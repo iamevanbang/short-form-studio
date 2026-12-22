@@ -97,20 +97,30 @@ def style_from(tid):
             "captions": c, "hook": h, "stat": st, "list": ls}
 
 
-STARTERS = ("glass", "historical", "tech", "psychedelic", "futuristic")   # the rest are in "New style from a theme"
+STARTERS = Path(__file__).resolve().parent.parent / "presets" / "styles"   # the maintainer's own styles and default
 
 
 def add_starters():
-    """Give a studio without any style some to pick from (a new install has none). Never touches existing styles."""
+    """Give a studio without any style (a new install) the ones in presets/styles, with the same default.
+    Never touches existing styles. Videos made before there was any style keep the look they had (ref-01's)."""
     if graphics.list_styles():
         return False
-    graphics.save_style({**json.loads(json.dumps(graphics.FALLBACK_STYLE)), "id": "basic", "name": "Bold Poppins, yellow word",
-                         "notes": "The studio's own look: bold white captions, the spoken word in yellow. Adjust with Quick tweaks."})
-    for tid in STARTERS:
-        graphics.save_style({**style_from(tid), "id": tid})
+    files = [f for f in sorted(STARTERS.glob("*.json")) if f.name != "settings.json"]
+    if not files:
+        return False
+    import cut
+    for name in cut.list_projects():
+        _, edit = cut.load(name)
+        if not edit.get("style"):
+            edit["style"] = "ref-01"
+            cut.save_edit(name, edit)
     s = graphics.settings()
-    if not (graphics.STYLES / f"{s.get('defaultStyle')}.json").exists():   # "basic" is how videos looked without any style
-        (graphics.STYLES / "settings.json").write_text(json.dumps({**s, "defaultStyle": "basic"}, indent=1), encoding="utf-8")
+    if not (STARTERS / f"{s.get('defaultStyle')}.json").exists():
+        s["defaultStyle"] = json.loads((STARTERS / "settings.json").read_text(encoding="utf-8"))["defaultStyle"]
+    graphics.STYLES.mkdir(parents=True, exist_ok=True)
+    (graphics.STYLES / "settings.json").write_text(json.dumps(s, indent=1), encoding="utf-8")
+    for f in files:
+        (graphics.STYLES / f.name).write_bytes(f.read_bytes())
     return True
 
 
