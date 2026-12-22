@@ -98,15 +98,15 @@ We checked the studio against these guides and changed it where it fell short. E
 | [CTranslate2](https://github.com/OpenNMT/CTranslate2) | Runs the Whisper model | MIT | No, installed with pip |
 | Whisper `small.en` model (OpenAI; converted by SYSTRAN) | Speech recognition | MIT | No, downloaded on first run |
 | [FFmpeg](https://ffmpeg.org) | Cutting, rendering, burning in captions (libass) | LGPL/GPL, depending on the build | No, installed separately |
-| [fontTools](https://github.com/fonttools/fonttools) | Measuring text so caption boxes fit words | MIT | No, installed with pip |
+| [fontTools](https://github.com/fonttools/fonttools) | Measuring text so caption boxes fit words, letter shapes in the 🎞 Visuals | MIT | No, installed with pip |
 | [NumPy](https://numpy.org) | Audio for transcription, effects | BSD-3-Clause | No, installed with pip |
-| [OpenCV](https://opencv.org) (`opencv-python`) | Runs the ContentSkills effects engine | Apache 2.0 | No, installed with pip |
+| [OpenCV](https://opencv.org) (`opencv-python`) | Runs the ContentSkills effects engine, draws the 🎞 Visuals | Apache 2.0 | No, installed with pip |
 | [Poppins](https://github.com/itfoundry/Poppins), Copyright 2020 The Poppins Project Authors (Indian Type Foundry) | Caption and title font | SIL Open Font License 1.1 | Yes: `fonts/`, with `fonts/OFL.txt` |
 
 ## What's ours
 
 The glue scripts in `scripts/` and the studio in `editor/` (the guided steps, word menu, Clean up, undo and history,
-drag-to-place text, the timeline, style-from-a-reference-video, final transcript check, and the glue that puts
+drag-to-place text, the timeline, the 🎞 Visuals and their drawing engine (`scripts/visuals.py`), style-from-a-reference-video, final transcript check, and the glue that puts
 ContentSkills' themes and effects into it) were written for this project with Claude.
 
 The welcome video (`editor/welcome.mp4`) was made the same way: real screenshots of the studio, animated with

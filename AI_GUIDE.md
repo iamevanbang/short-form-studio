@@ -87,7 +87,7 @@ in an empty temporary folder, with one prompt on stdin (`server.ai_request`: the
 transcript and the plan format). The reply must be the JSON plan only. The studio checks it with a dry run, shows the
 changes, and applies it with `source=claude` or `source=codex` when the person clicks Apply. If you are run this
 way: don't try to use tools; answer with the plan, or a plan with no operations and your question in `description`.
-Do the same when the request needs something no operation does (b-roll, images, animations, music, transitions): say so in
+Do the same when the request needs something no operation does (filmed or photo footage, realistic people, images, music, transitions): say so in
 `description`, with the closest thing the studio can do. The studio shows it as your reply, not as an error.
 
 ### Any AI chat (no setup)
@@ -106,6 +106,15 @@ chat: reply with the JSON plan only.
 - Respect the person's caption style and saved styles. No background music unless they ask.
 - If an instruction is unclear or could remove something important, ask first.
 - Preview significant changes before a final export; exports run the studio's own transcript check.
+
+## Visuals (motion graphics)
+
+`add_visual` covers the picture from one word to another with an animated scene; the voice and captions carry on.
+`update_visual` sends a complete new scene, `remove_visual` takes it off. A scene is a description (background and
+layers: phone, feed, chat, notifications, hand, text, counter, bars, ring, icons, lines, shapes), never code. The
+format, with an example, is `scene_format` in the operations list that comes with the AI request, and `GUIDE` in
+`scripts/visuals.py`. When someone asks for b-roll of a person doing something, offer a drawn version of it. Design it
+for how long those words last, keep something moving, and leave the caption area clear.
 
 ## Notes from the person
 

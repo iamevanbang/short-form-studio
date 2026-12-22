@@ -43,7 +43,7 @@
   .step.done .num::after { content: "✓"; font-size: 10px; }
   .step.active { color: var(--accent); background: #2a2516; }
   .step.active .num { background: var(--accent); color: #1a1408; }
-  main { flex: 1; display: grid; min-height: 0; --dock: 216px;   /* the timeline: its bar, ruler, five tracks and a scrollbar */
+  main { flex: 1; display: grid; min-height: 0; --dock: 245px;   /* the timeline: its bar, ruler, six tracks and a scrollbar */
     grid-template-columns: 76px minmax(380px, 36vw) 1fr; grid-template-rows: minmax(0, 1fr) var(--dock);
     grid-template-areas: "rail panel player" "dock dock dock"; }
   #right { grid-area: panel; border-right: 1px solid var(--line); }
@@ -104,6 +104,15 @@
   #tlPick button, #gapsBtn { padding: 0 9px; font-size: 12px; line-height: 18px; min-height: 0; }
   #footEnd { display: flex; gap: 8px; white-space: nowrap; margin-left: auto; } @media (max-width: 1250px) { #sliceBtn span { display: none; } }
   body.noVideo .areaH { display: none; }
+  .clip.t.b { background: #6b4b1f; color: #ffe9c2; }
+  #visVid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; pointer-events: none; }
+  #visWait { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: #111318; color: var(--dim); font-size: 13px; pointer-events: none; text-align: center; }
+  #stage.rendered #visVid, #stage.rendered #visWait, #stage.styleMode #visVid, #stage.styleMode #visWait { display: none !important; }
+  .visPrev { position: relative; height: min(46vh, 380px); aspect-ratio: 9/16; background: #0b0c0e; border-radius: 10px; overflow: hidden; flex: none; } body.wide .visPrev { aspect-ratio: 16/9; height: auto; width: min(380px, 40vw); } body.square .visPrev { aspect-ratio: 1; height: min(40vh, 320px); }
+  .visPrev video { width: 100%; height: 100%; object-fit: cover; display: block; } .visBusy { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--dim); font-size: 13px; padding: 12px; text-align: center; }
+  .planVis .visPrev { height: min(34vh, 300px); } body.wide .planVis .visPrev { height: auto; } .planVis { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  #visBody { display: flex; gap: 18px; margin-top: 10px; } #visSide { flex: 1; min-width: 0; max-height: min(46vh, 380px); overflow: auto; } #visSide h4 { margin: 0 0 6px; font-size: 13px; } #visSide > div { margin-bottom: 14px; }
+  #visTpls { display: flex; flex-wrap: wrap; gap: 6px; } #visTpls .on { border-color: var(--accent); color: var(--accent); } #visWords { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } #visWords input { min-width: 0; width: 100%; box-sizing: border-box; } #visAsk { width: 100%; box-sizing: border-box; min-height: 54px; }
   #gapVeil { position: absolute; inset: 0; background: #000; display: none; pointer-events: none; } #stage.inGap:not(.rendered) #gapVeil { display: block; }
   #tlZoomBox { display: flex; gap: 6px; align-items: center; justify-content: flex-end; padding: 2px 12px 6px; }
   #tlZoomBox input { width: 120px; }
@@ -412,7 +421,7 @@
     .step { padding: 5px 2px 4px; gap: 1px; } .step svg { width: 19px; height: 19px; }
   }
   @media (max-height: 680px) {
-    main { --dock: 182px; }
+    main { --dock: 205px; }
     .track { height: 20px; margin-bottom: 3px; } #tlNames > div { height: 20px; margin-bottom: 3px; }
     #tlNames .rh, #ruler { height: 18px; } .clip { top: 1px; bottom: 1px; line-height: 17px; } .cue { top: 4px; }
     #left { padding: 8px 16px; gap: 5px; }
@@ -453,6 +462,7 @@
       <video id="bgVid" muted playsinline preload="auto" aria-hidden="true"></video>
       <video id="video" preload="auto" playsinline></video>
       <div id="gapVeil"></div>
+      <video id="visVid" muted playsinline preload="auto" aria-hidden="true"></video><div id="visWait"></div>
       <img id="sampleImg" alt="Style sample">
       <div id="safe"></div>
       <div id="capLine"><span>captions</span></div>
@@ -482,9 +492,9 @@
   </section>
   <section id="dock">
     <div id="tlBar"><span id="tlTime"></span><span id="tlPick"></span><button id="gapsBtn" style="display:none" title="Close every gap: all the clips, text, effects, captions and sounds move left to line up"></button><span class="spacer"></span><span class="hint">Drag the playhead or the ruler to scrub · drag a box around blocks to select them, Delete removes them · drag the red [ ] beside the playhead to select an area to remove · drag a block's handles to trim it</span><button class="icon" id="tlOut" aria-label="Zoom out" title="Zoom out">−</button><input type="range" id="tlZoom" min="1" max="6" step="0.25" value="1" style="width:110px" title="Zoom the timeline"><button class="icon" id="tlIn" aria-label="Zoom in" title="Zoom in">＋</button></div>
-    <div id="tlNames"><div class="rh"></div><div>🎬 Video</div><div>T Text</div><div>✨ Effects</div><div>💬 Captions</div><div>🔊 Sounds</div></div>
+    <div id="tlNames"><div class="rh"></div><div>🎬 Video</div><div>🎞 Visuals</div><div>T Text</div><div>✨ Effects</div><div>💬 Captions</div><div>🔊 Sounds</div></div>
     <div id="tlScroll"><div id="tlInner"><div id="ruler"></div>
-      <div class="track" id="trV"></div><div class="track" id="trT"></div><div class="track" id="trF"></div><div class="track" id="trC"></div><div class="track" id="trS"></div>
+      <div class="track" id="trV"></div><div class="track" id="trB"></div><div class="track" id="trT"></div><div class="track" id="trF"></div><div class="track" id="trC"></div><div class="track" id="trS"></div>
       <div id="tlArea"></div><div id="tlMarq"></div><div id="tlHead"></div>
       <div class="areaH" id="areaL" title="Drag left to select an area to remove">[</div><div class="areaH" id="areaR" title="Drag right to select an area to remove">]</div></div></div>
     
@@ -508,6 +518,7 @@
         <button class="gfx" data-add="hook" title="Big title at the top. Best on your first sentence.">＋ Hook title</button>
         <button class="gfx" data-add="stat" title="One giant word or number mid-screen">＋ Big stat</button>
         <button class="gfx" data-add="list" title="Heading + numbered items that build as you say them">＋ List</button>
+        <button class="gfx" id="addVis" title="Cover the picture with a motion graphic while you keep talking: a phone, messages, a chart… or describe one to the AI">🎞 Visual</button>
         <button class="gfx" id="addFx" title="Glitch, flash, VHS, light leaks, lighting looks… (ContentSkills effects by Blotato)">✨ Effect</button>
         <label title="Word-by-word captions with the spoken word in yellow"><input type="checkbox" id="capOn"> Captions</label>
         <label title="A pop, whoosh or hit when each title, stat and list item appears (change it per graphic in its dialog)"><input type="checkbox" id="sfxOn"> 🔊 Sound effects</label>
@@ -670,6 +681,16 @@
   </div>
   <div class="gfxPreview" id="fxDesc"></div>
   <div class="actions"><button id="fxDel" style="margin-right:auto">🗑 Remove effect</button><button id="fxCancel">Cancel</button><button class="primary" id="fxSave">Add to video</button></div>
+</div></div>
+<div class="modal" id="visModal"><div class="card" style="width:min(820px,96vw)">
+  <h2 id="visTitle">Add a visual</h2>
+  <p class="lead" id="visLead" style="color:var(--dim);margin:0"></p>
+  <div id="visBody"><div class="visPrev" id="visPrev"></div><div id="visSide">
+    <div id="visTplRow"><h4>Ready-made</h4><div id="visTpls"></div></div>
+    <div id="visAskRow"><h4 id="visAskLbl"></h4><textarea id="visAsk"></textarea><button id="visAskBtn" style="margin-top:6px" title="You see the design before anything changes"></button></div>
+    <div><h4 id="visWordsLbl">Words and numbers in it</h4><div id="visWords"></div></div>
+  </div></div>
+  <div class="actions"><button id="visDel" style="margin-right:auto">🗑 Remove visual</button><button id="visCancel">Cancel</button><button class="primary" id="visSave">Add to video</button></div>
 </div></div>
 <div class="modal" id="themeModal"><div class="card" style="width:min(980px,96vw)">
   <h2>Start a style from a theme</h2>
@@ -1699,11 +1720,11 @@ function openWelcome(first) {
   m.onclick = e => { if (e.target === m) done(); };
 }
 function closeProject() {
-  P = null; segs = []; picked.clear(); area = null; setGap(false); showPicked(); selected.clear(); anchor = null; liveKey = ''; $('#projDel').disabled = true;
+  P = null; segs = []; picked.clear(); area = null; setGap(false); showVisual(-1); showPicked(); selected.clear(); anchor = null; liveKey = ''; $('#projDel').disabled = true;
   video.pause(); video.removeAttribute('src'); video.removeAttribute('style'); video.load();
   stage.classList.remove('rendered', 'blurFill'); bgVid.pause();
   document.body.classList.add('noVideo'); document.body.classList.remove('wide', 'square'); nextShape(); fitStage();
-  ['#liveLayer', '#gfxLayer', '#trV', '#trT', '#trF', '#trC', '#trS', '#ruler', '#notes'].forEach(s => $(s) && ($(s).innerHTML = ''));
+  ['#liveLayer', '#gfxLayer', '#trV', '#trB', '#trT', '#trF', '#trC', '#trS', '#ruler', '#notes'].forEach(s => $(s) && ($(s).innerHTML = ''));
   $('#capDrag').style.display = 'none'; $('#fxBadge').style.display = 'none';
   $('#time').textContent = '0:00.0 / 0:00.0'; $('#tlTime').textContent = '';
   const n = $('#project').options.length - 1;
@@ -1721,6 +1742,7 @@ async function loadProject(name, fresh) {
   P = data; edit = data.edit; segs = data.segments; liveKey = ''; picked.clear(); area = null;
   $('#stageEmpty').classList.remove('on'); $('#projDel').disabled = false;
   if (fresh) resetUndo(); else lastSnap = snapOf();
+  warmVisuals();
   loadAiActivity();
   if (fresh) {
     localStorage.setItem('project', name);
@@ -1907,6 +1929,8 @@ function renderTimeline() {
   const groups = (kind, key) => { const m = new Map(); (P.overlay || []).filter(i => i.kind === kind).forEach(i => { const k = i[key]; const g = m.get(k) || { a: i.a, b: i.b, it: i }; g.a = Math.min(g.a, i.a); g.b = Math.max(g.b, i.b); m.set(k, g); }); return [...m.entries()]; };
   $('#trT').innerHTML = groups('gfx', 'g').map(([gi, g]) => { const gr = edit.graphics[gi]; const lab = gr ? `${gr.type}: ${gLabel(gr)}` : g.it.type;
     return `<div class="clip t" data-edit="${gi}" style="left:${pct(g.a)};width:calc(${pct(g.b - g.a)} - 2px)" title="Click to edit · drag to move · drag a handle to start earlier/later or stay longer · ${esc(lab)}">${HDL}${esc(lab)}</div>`; }).join('');
+  $('#trB').innerHTML = (edit.visuals || []).map((v, n) => { const sp = visSpan(v); if (!sp) return '';
+    return `<div class="clip t b" data-vis="${n}" style="left:${pct(sp[0])};width:calc(${pct(sp[1] - sp[0])} - 2px)" title="Click to edit · drag to move · drag a handle to start earlier/later or last longer">${HDL}🎞 ${esc(v.title || 'Visual')}</div>`; }).join('');
   $('#trF').innerHTML = (edit.effects || []).map((e, n) => { const sp = fxSpan(e); if (!sp) return '';
     return `<div class="clip t f" data-fx="${n}" style="left:${pct(sp[0])};width:calc(${pct(sp[1] - sp[0])} - 2px)" title="Click to edit · drag to move · drag a handle to start earlier/later or last longer">${HDL}✨ ${esc(fxLabel(e.fx))}</div>`; }).join('');
   $('#trC').innerHTML = edit.captions === false ? '' : groups('cap', 'phrase').map(([ph, g]) =>
@@ -1944,6 +1968,7 @@ $('#tlInner').addEventListener('click', e => {
   const cl = e.target.closest('.clip');
   if (cl && (e.ctrlKey || e.metaKey || e.shiftKey)) { const k = clipKey(cl); picked.has(k) ? picked.delete(k) : picked.add(k); area = null; return showPicked(); }
   if (!e.target.closest('#ruler')) { picked = new Set(cl ? [clipKey(cl)] : []); area = null; showPicked(); }
+  const vc = e.target.closest('[data-vis]'); if (vc) return openVisual(+vc.dataset.vis);
   const fc = e.target.closest('[data-fx]'); if (fc) return openEffect(+fc.dataset.fx);
   const sc = e.target.closest('[data-snd]'); if (sc) return openGraphic(null, +sc.dataset.snd);
   const g = e.target.closest('[data-edit]'); if (g) return openGraphic(null, +g.dataset.edit);
@@ -2011,7 +2036,7 @@ function planDrag(dr, d) {
     return { label: `🔊 Plays at ${fmt(at)}${Math.abs(sh) >= 0.01 ? ` · ${Math.abs(sh).toFixed(2)}s ${sh > 0 ? 'after' : 'before'} the graphic appears` : ' · right as the graphic appears'}`, any: Math.abs(d) >= 0.01,
              apply: () => { if (Math.abs(sh) < 0.01) delete g.soundShift; else g.soundShift = sh; } };
   }
-  const g = dr.fx ? (edit.effects || [])[dr.g] : edit.graphics[dr.g]; if (!g) return null;
+  const g = dr.vis ? (edit.visuals || [])[dr.g] : dr.fx ? (edit.effects || [])[dr.g] : edit.graphics[dr.g]; if (!g) return null;
   const first = gFirst(g);
   if (dr.mode === 'start') {  // front handle: change where it starts, keep where it ends
     const endW = g.until != null ? g.until : Math.max(first, nearestKept(dr.endT - 0.01, true));
@@ -2024,6 +2049,10 @@ function planDrag(dr, d) {
   if (dr.mode === 'move') {
     const k = nearestKept(outTime(W[first].start) + d); const delta = k - first;
     const sh = i => Math.max(0, Math.min(n - 1, i + delta));
+    if (dr.vis) {  // an animation keeps its length, not its number of words
+      const end = Math.max(k, nearestKept(outTime(W[k].start) + dr.endT - dr.startT, true));
+      return { label: `Starts on “${esc(W[k].w)}” at ${fmt(outTime(W[k].start))}`, any: delta !== 0, apply: () => { g.word = k; g.until = end; } };
+    }
     return { label: `Starts on “${esc(W[k].w)}” at ${fmt(outTime(W[k].start))}${g.type === 'list' ? ' · each item moves with it' : ''}`, any: delta !== 0,
              apply: () => { if (g.lines) g.lines.forEach(l => l.word = sh(l.word)); if (g.word != null) g.word = sh(g.word);
                             if (g.items) g.items.forEach(it => it.word = sh(it.word)); if (g.until != null) g.until = sh(g.until); } };
@@ -2078,7 +2107,7 @@ $('#tlInner').addEventListener('pointerdown', e => {
     return;
   }
   const tot = tlTotal(), wpx = $('#tlInner').offsetWidth;
-  tlDrag = { mode, c, h, x0: e.clientX, left0: c.offsetLeft, w0: c.offsetWidth, seg: +c.dataset.seg, g: +(c.dataset.edit ?? c.dataset.fx ?? c.dataset.snd), fx: c.dataset.fx != null, ph: +c.dataset.ph,
+  tlDrag = { mode, c, h, x0: e.clientX, left0: c.offsetLeft, w0: c.offsetWidth, seg: +c.dataset.seg, g: +(c.dataset.edit ?? c.dataset.fx ?? c.dataset.vis ?? c.dataset.snd), vis: c.dataset.vis != null, fx: c.dataset.fx != null, ph: +c.dataset.ph,
              startT: c.offsetLeft / wpx * tot, endT: (c.offsetLeft + c.offsetWidth) / wpx * tot, spp: tot / wpx, plan: null, moved: false };
   if (h) h.classList.add('on');
   c.setPointerCapture(e.pointerId); e.preventDefault();
@@ -2115,7 +2144,7 @@ function endTlDrag(apply) {
   dr.c.classList.remove('dragging'); if (dr.h) dr.h.classList.remove('on');
   if (!dr.moved) return;
   tlDragged = true; setTimeout(() => tlDragged = false, 0);
-  if (apply && dr.plan && dr.plan.any) { dr.plan.apply(); changed(); toast(dr.mode.startsWith('trim') ? 'Trimmed. Ctrl+Z undoes it.' : dr.mode.startsWith('cap') ? 'Captions changed. Ctrl+Z undoes it.' : dr.mode === 'sound' ? 'Sound moved. Ctrl+Z undoes it.' : `${dr.fx ? 'Effect' : 'Graphic'} retimed. Ctrl+Z undoes it.`); }
+  if (apply && dr.plan && dr.plan.any) { dr.plan.apply(); changed(); toast(dr.mode.startsWith('trim') ? 'Trimmed. Ctrl+Z undoes it.' : dr.mode.startsWith('cap') ? 'Captions changed. Ctrl+Z undoes it.' : dr.mode === 'sound' ? 'Sound moved. Ctrl+Z undoes it.' : `${dr.vis ? 'Visual' : dr.fx ? 'Effect' : 'Graphic'} retimed. Ctrl+Z undoes it.`); }
   else renderTimeline();
 }
 $('#tlInner').addEventListener('pointerup', () => { endPicking(); endScrub(); endTlDrag(true); });
@@ -2186,7 +2215,7 @@ function applyTimeline(list) {  // same as apply() in scripts/timeline.py
 
 // ---- what's picked: blocks (box select, Ctrl+click) or an area (the [ ] handles on the playhead); never both ----
 let picked = new Set(), area = null, headT = 0, marq = null, areaDrag = null;
-const clipKey = c => c.classList.contains('v') ? 'v' + c.dataset.seg : c.dataset.edit != null ? 't' + c.dataset.edit : c.dataset.fx != null ? 'f' + c.dataset.fx : c.dataset.snd != null ? 's' + c.dataset.snd : 'c' + c.dataset.ph;
+const clipKey = c => c.classList.contains('v') ? 'v' + c.dataset.seg : c.dataset.vis != null ? 'b' + c.dataset.vis : c.dataset.edit != null ? 't' + c.dataset.edit : c.dataset.fx != null ? 'f' + c.dataset.fx : c.dataset.snd != null ? 's' + c.dataset.snd : 'c' + c.dataset.ph;
 function showPicked() {
   document.querySelectorAll('#tlInner .clip').forEach(c => c.classList.toggle('picked', picked.has(clipKey(c))));
   $('#tlInner').classList.toggle('picking', !!picked.size);
@@ -2219,7 +2248,7 @@ function wholeClipRange(a, b) {  // at a clip's own edge, take a little of the a
 function deletePicked() {
   if (!P || !picked.size) return;
   const of = k => [...picked].filter(x => x[0] === k).map(x => +x.slice(1)), n = picked.size;
-  const clips = of('v').map(j => segs[j]).filter(s => s && !s.gap), texts = new Set(of('t')), fx = new Set(of('f'));
+  const clips = of('v').map(j => segs[j]).filter(s => s && !s.gap), texts = new Set(of('t')), fx = new Set(of('f')), vis = new Set(of('b'));
   const gone = new Set(clips.flatMap(s => s.words));
   if (clips.length) {
     edit.cutRanges = mergeR([...(edit.cutRanges || []), ...clips.map(s => wholeClipRange(s.start, s.end))]);
@@ -2230,6 +2259,7 @@ function deletePicked() {
   of('s').forEach(g => { if (edit.graphics[g]) edit.graphics[g].sound = 'none'; });
   edit.graphics = edit.graphics.filter((_, i) => !texts.has(i));
   edit.effects = (edit.effects || []).filter((_, i) => !fx.has(i));
+  edit.visuals = (edit.visuals || []).filter((_, i) => !vis.has(i));
   changed();
   toast(`${n} item${n > 1 ? 's' : ''} removed.${segs.some(s => s.gap) && clips.length ? ' Click ⇤ Close gap to pull the rest together.' : ''} Ctrl+Z undoes it.`);
 }
@@ -2600,7 +2630,7 @@ async function save() {
   saving = false;
   if (ok) {
     edit.version = data.edit.version;
-    if (!dirty) { segs = data.segments; P.layouts = data.layouts; P.style = data.style; P.overlay = data.overlay; P.cues = data.cues; liveKey = ''; renderTimeline(); placeCapDrag(); }
+    if (!dirty) { segs = data.segments; P.layouts = data.layouts; P.style = data.style; P.overlay = data.overlay; P.cues = data.cues; P.visuals = data.visuals; warmVisuals(); liveKey = ''; renderTimeline(); placeCapDrag(); }
     status('Saved');
   } else if (code === 409) {
     toast('Your AI assistant just updated this edit, so it was reloaded.');
@@ -2886,6 +2916,127 @@ $('#fxSave').onclick = () => {
 };
 loadFx();
 
+// ================= visuals: motion graphics over the picture (drawn by scripts/visuals.py) =================
+const visVid = $('#visVid');
+let visDraft = null, visTpl = null, visRun = 0;
+const visUrl = v => `/media/visual?${q()}&key=${v.key}`;
+function visSpan(v) {  // same rule as spans() in scripts/visuals.py, in output seconds
+  const W = P.words, w = v.word; if (!W[w] || !v.scene) return null;
+  const u = Math.max(w, Math.min(v.until ?? w, W.length - 1));
+  let on = false; for (let i = w; i <= u; i++) on = on || !isCutW(i);
+  if (!on) return null;
+  const a = outTime(W[w].start), b = Math.min(Math.max(outTime(W[u].end), a + 0.5), tlTotal(), a + 30);
+  return b - a < 0.1 ? null : [a, b];
+}
+async function warmVisuals() {  // have the clips drawn before they're needed
+  const run = ++visRun;
+  for (const v of (P && P.visuals) || []) {
+    if (v.ready) continue;
+    const r = await fetch(visUrl(v), { headers: { Range: 'bytes=0-1' } }).catch(() => null);
+    if (run !== visRun) return;
+    v.ready = !!(r && r.ok); v.failed = !v.ready;
+  }
+}
+function showVisual(tOut) {  // the one playing now, in step with the draft
+  const on = tOut < 0 || !P ? null : (P.visuals || []).filter(v => tOut >= v.a && tOut < v.b && edit.visuals?.[v.n] && visSpan(edit.visuals[v.n])).at(-1);
+  const ready = on && on.ready;
+  $('#visWait').style.display = on && !ready ? 'flex' : 'none';
+  if (on && !ready) $('#visWait').textContent = on.failed ? '🎞 This visual couldn\'t be drawn' : '🎞 Drawing this visual…';
+  if (!ready) { visVid.style.display = 'none'; if (!visVid.paused) visVid.pause(); return; }
+  if (visVid.dataset.key !== on.key) { visVid.dataset.key = on.key; visVid.src = visUrl(on); }
+  visVid.style.display = 'block';
+  if (visVid.readyState < 1) return;
+  const t = Math.min(tOut - on.a, visVid.duration - 0.03);
+  if (Math.abs(visVid.currentTime - t) > (video.paused ? 0.02 : 0.15) && !visVid.seeking) visVid.currentTime = t;
+  if (video.paused !== visVid.paused) video.paused ? visVid.pause() : visVid.play().catch(() => {});
+}
+async function drawPreview(scene, secs, box) {  // a small looping preview of a scene; returns the checked scene
+  const run = box._run = (box._run || 0) + 1;
+  box.innerHTML = '<div class="visBusy"><span class="spin"></span>Drawing…</div>';
+  const { ok, data } = await api(`/api/visual-preview?${q()}`, { method: 'POST', body: JSON.stringify({ scene, secs }) });
+  if (run !== box._run) return null;
+  if (!ok) { box.innerHTML = `<div class="visBusy bad">${esc(data.error || "Couldn't draw it.")}</div>`; return null; }
+  box.innerHTML = `<video src="/media/visual?key=${data.key}" muted loop autoplay playsinline></video>`;
+  return data.scene;
+}
+const VIS_TEXT = ['text', 'title', 'name', 'label', 'prefix', 'suffix', 'clock'], VIS_NUM = ['from', 'to', 'value'];
+function visFields(o, path = [], out = []) {  // every word and number you can change without redrawing the scene
+  if (Array.isArray(o)) o.forEach((x, i) => visFields(x, [...path, i], out));
+  else if (o && typeof o === 'object') for (const k of Object.keys(o)) {
+    if ((VIS_TEXT.includes(k) && typeof o[k] === 'string') || (VIS_NUM.includes(k) && typeof o[k] === 'number')) out.push([...path, k]);
+    else if (typeof o[k] === 'object') visFields(o[k], [...path, k], out);
+  }
+  return out;
+}
+const visGet = p => p.reduce((o, k) => o[k], visDraft.scene);
+async function openVisual(index = null) {
+  if (!P) return;
+  const old = index != null ? edit.visuals[index] : null;
+  if (old) { selected = new Set(P.phrases.filter(p => p.words.some(i => i >= old.word && i <= old.until)).map(p => p.id)); renderPhrases(); renderTarget(); }
+  if (!selected.size) return toast('First click the phrase(s) the visual should cover.');
+  const ws = selWords();
+  if (!old && !ws.length) return toast('Those phrases are cut. Select kept phrases.');
+  visTpl = (await api(`/api/visual-templates?${q()}`)).data;
+  visDraft = old ? { index, title: old.title, word: old.word, until: old.until, scene: structuredClone(old.scene) }
+                 : { index: null, title: '', word: ws[0], until: ws.at(-1), scene: null };
+  const sp = visSpan({ ...visDraft, scene: {} });
+  visDraft.secs = sp ? sp[1] - sp[0] : 4;
+  $('#visTitle').textContent = old ? `🎞 ${old.title || 'Visual'}` : 'Add a visual';
+  $('#visLead').innerHTML = `Covers the picture for ${visDraft.secs.toFixed(1)}s while your voice keeps playing: “${esc(P.words.slice(visDraft.word, visDraft.until + 1).map(w => w.w).join(' ').slice(0, 110))}”`;
+  $('#visTpls').innerHTML = visTpl.map(t => `<button data-tpl="${t.id}">${esc(t.name)}</button>`).join('');
+  $('#visTplRow').style.display = old ? 'none' : '';
+  $('#visAsk').value = ''; $('#visAsk').placeholder = old ? 'What should change? e.g. slower, bigger phone, warmer colors' : 'e.g. someone scrolling on their phone, then a like counter shooting up';
+  $('#visAskLbl').textContent = old ? 'Or have the AI change it' : 'Or describe one and the AI designs it';
+  $('#visAskBtn').textContent = `✨ ${old ? 'Change it' : 'Design it'}${AI && AI_SHORT[AI.active] ? ' with ' + AI_SHORT[AI.active] : ''}`;
+  $('#visAskRow').style.display = AI && AI_SHORT[AI.active] ? '' : 'none';
+  $('#visDel').style.display = old ? '' : 'none'; $('#visSave').textContent = old ? 'Save changes' : 'Add to video';
+  visShow(); $('#visModal').classList.add('show');
+}
+function visShow() {
+  const s = visDraft.scene; $('#visSave').disabled = !s;
+  document.querySelectorAll('#visTpls button').forEach(b => b.classList.toggle('on', b.dataset.tpl === visDraft.tpl));
+  $('#visWords').innerHTML = s ? visFields(s).slice(0, 40).map((p, i) => `<input data-vf="${i}" type="${typeof visGet(p) === 'number' ? 'number' : 'text'}" step="any" value="${esc(visGet(p))}" aria-label="${esc(p.at(-1))}" title="${esc(p.at(-1))}">`).join('') : '';
+  $('#visWordsLbl').style.display = $('#visWords').innerHTML ? '' : 'none';
+  if (s) drawPreview(s, visDraft.secs, $('#visPrev')); else { $('#visPrev')._run = ($('#visPrev')._run || 0) + 1; $('#visPrev').innerHTML = '<div class="visBusy">Pick a visual to see it here</div>'; }
+}
+$('#visTpls').onclick = e => { const t = visTpl.find(x => x.id === e.target.dataset.tpl); if (!t) return; Object.assign(visDraft, { tpl: t.id, title: t.name, scene: structuredClone(t.scene) }); visShow(); };
+$('#visWords').oninput = e => {
+  const p = visFields(visDraft.scene)[+e.target.dataset.vf]; if (!p) return;
+  const num = typeof visGet(p) === 'number'; if (num && e.target.value === '') return;
+  p.slice(0, -1).reduce((o, k) => o[k], visDraft.scene)[p.at(-1)] = num ? +e.target.value : e.target.value;
+  clearTimeout(visDraft.timer); visDraft.timer = setTimeout(() => visDraft && drawPreview(visDraft.scene, visDraft.secs, $('#visPrev')), 500);
+};
+function closeVisual() { $('#visModal').classList.remove('show'); $('#visPrev').innerHTML = ''; }
+$('#visCancel').onclick = closeVisual;
+$('#visDel').onclick = () => { edit.visuals.splice(visDraft.index, 1); closeVisual(); changed(); toast('Visual removed. Ctrl+Z brings it back.'); };
+$('#visSave').onclick = async () => {
+  clearTimeout(visDraft.timer);
+  const { ok, data } = await api(`/api/visual-preview?${q()}`, { method: 'POST', body: JSON.stringify({ scene: visDraft.scene, secs: visDraft.secs }) });
+  if (!ok) return toast(data.error);
+  const v = { title: visDraft.title || 'Visual', word: visDraft.word, until: visDraft.until, scene: data.scene };
+  edit.visuals = edit.visuals || [];
+  if (visDraft.index != null) edit.visuals[visDraft.index] = v; else edit.visuals.push(v);
+  closeVisual(); changed(); toast(visDraft.index != null ? 'Visual changed. Ctrl+Z undoes it.' : 'Visual added. It plays in the live draft once it\'s drawn.');
+};
+$('#visAskBtn').onclick = () => {
+  const text = $('#visAsk').value.trim(); if (!text) { $('#visAsk').focus(); return toast('Describe what you\'d like to see first.'); }
+  const d = visDraft; closeVisual(); $('#noteDetails').open = true;
+  const words = `words ${d.word} to ${d.until}, ${d.secs.toFixed(1)} seconds`;
+  aiSend(d.index != null ? `Change visual ${d.index} ("${d.title}", ${words}) with update_visual, sending the complete new scene: ${text}` : `Make a motion graphic with add_visual over ${words}: ${text}`);
+};
+$('#addVis').onclick = () => openVisual();
+async function planVisuals(plan) {  // the scenes in an AI plan, playing, before you say yes
+  const list = plan.operations.filter(o => (o.op === 'add_visual' || o.op === 'update_visual') && o.scene).slice(0, 4);
+  if (!list.length) return;
+  $('#planOut').insertAdjacentHTML('beforeend', `<div class="planVis">${list.map(() => '<div class="visPrev"></div>').join('')}</div>`);
+  const boxes = [...document.querySelectorAll('.planVis .visPrev')];
+  for (const [i, o] of list.entries()) {
+    const old = o.op === 'update_visual' ? edit.visuals?.[o.visual] : null, w = o.word ?? old?.word, u = o.until ?? old?.until ?? w;
+    const sp = P.words[w] ? visSpan({ word: w, until: u, scene: {} }) : null;
+    await drawPreview(o.scene, sp ? sp[1] - sp[0] : 5, boxes[i]);
+  }
+}
+
 // ================= notes =================
 function sendNote() {
   const text = $('#noteText').value.trim(); if (!text) return;
@@ -2982,10 +3133,10 @@ function tick() {
     if (!video.seeking && !seekWant) seekT = null;
     moveHead(seekT ?? outTime(t)); $('#tlTime').textContent = $('#time').textContent;
     highlightWord(t);
-    drawLive(outTime(t)); liveCues(outTime(t)); fxBadge(outTime(t));
+    drawLive(outTime(t)); liveCues(outTime(t)); fxBadge(outTime(t)); showVisual(seekT ?? outTime(t));
   } else if (P) {
     if (liveKey) { $('#liveLayer').innerHTML = ''; liveKey = ''; }
-    fxBadge(-1);
+    fxBadge(-1); showVisual(-1);
     $('#time').textContent = `${fmt(video.currentTime)} / ${fmt(video.duration || 0)}`;
     moveHead(renderToOut(video.currentTime));
   }
@@ -3234,6 +3385,7 @@ $('#planCheck').onclick = async () => {
   $('#planOut').innerHTML = `${desc}<div class="good">${data.summary.length} change${data.summary.length === 1 ? '' : 's'}:</div><ul>${data.summary.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${stale}`;
   planChecked = { ...plan, base_version: data.version };   // approved against the edit as it is now
   $('#planApply').disabled = false; $('#planApply').focus();
+  planVisuals(plan);
 };
 $('#planApply').onclick = async () => {
   if (!planChecked) return;

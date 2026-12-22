@@ -31,6 +31,7 @@ import cleanup  # noqa: E402
 import contentskills  # noqa: E402
 import themes  # noqa: E402
 import timeline  # noqa: E402
+import visuals  # noqa: E402
 import effects  # noqa: E402
 import contact_sheet  # noqa: E402
 import operations  # noqa: E402
@@ -76,6 +77,7 @@ def project_payload(name):
         "segments": segs,
         "overlay": overlay,
         "cues": cues_for(edit, overlay),
+        "visuals": visuals.payload(words, edit, segs, style),
         "layouts": [graphics.layout(g, style) for g in edit.get("graphics", [])],
         "style": style_payload(style),
         "renders": renders,
@@ -287,7 +289,12 @@ def ai_request(name, instructions=""):
            "and only from the list; if something is unclear, reply with a plan containing no operations and put "
            "your question in \"description\".",
            "",
-           "The studio can't make or add new footage: no b-roll, images, animations, stickers, music or voice, and no "
+           "Motion graphics you CAN make: add_visual covers the picture with an animated scene you design (phones, feeds, "
+           "chats, notifications, charts, counters, icons, shapes, text). Use it when I ask for b-roll, an animation or a "
+           "motion graphic, on the words I mean, and make it about what I say there. A request for a person doing something "
+           "becomes a drawn version of it (someone scrolling = a phone, a feed and a hand). Keep important things out of the "
+           f"captions' way: they sit around {round((edit['captionY'] if edit.get('captionY') is not None else graphics.style_for(edit)['captions']['y']) * 100)}% of the way down.",
+           "The studio can't make or add filmed or photo footage, realistic people, AI-generated video, stickers, music or voice, and no "
            "transitions. If I ask for something the operations below can't do, don't swap in something else: reply with a plan "
            "containing no operations, and in \"description\" tell me plainly, in one to three short sentences, that the studio "
            "can't do it yet and the closest thing it can do here (for example a title, a list, a zoom or an effect).",
@@ -303,6 +310,7 @@ def ai_request(name, instructions=""):
     out.append("Overlays (by index): " + ("; ".join(f"{k}: {json.dumps(g, ensure_ascii=False)}"
                                                    for k, g in enumerate(edit["graphics"])) or "none"))
     out.append("Effects (by index): " + ("; ".join(f"{k}: {json.dumps(e)}" for k, e in enumerate(edit["effects"])) or "none"))
+    out.append("Visuals (by index): " + ("; ".join(f"{k}: {json.dumps(v, ensure_ascii=False)}" for k, v in enumerate(edit.get("visuals") or [])) or "none"))
     fw, fh = graphics.FRAMES[graphics.frame_of(edit)]
     out.append(f"Frame: {graphics.frame_of(edit)} ({ {'16:9': 'wide video', '1:1': 'square video'}.get(graphics.frame_of(edit), 'vertical short')}, {fw}x{fh} pixels)"
                + (f"; the final export also makes {', '.join(extra_frames(edit))}" if extra_frames(edit) else "")
@@ -792,6 +800,31 @@ class Handler(BaseHTTPRequestHandler):
                 words, _ = cut.load(name)
                 self.send_file(Path(words["video"]))
             return
+        if u.path == "/api/visual-templates":
+            name = self.project_name(q)
+            if name:
+                _, edit = cut.load(name)
+                self.send_json(visuals.templates(graphics.FRAMES[graphics.frame_of(edit)]))
+            return
+        if u.path == "/media/visual":    # a drawn clip; one that's on the timeline is drawn now if it isn't there yet
+            key = q.get("key", [""])[0]
+            if not re.fullmatch(r"[0-9a-f]{20}", key):
+                return self.send_json({"error": "not found"}, 404)
+            f = visuals.folder() / f"{key}.mp4"
+            if not f.exists() and q.get("name"):
+                name = self.project_name(q)
+                if not name:
+                    return
+                words, edit = cut.load(name)
+                style = graphics.style_for(edit)
+                size = visuals.live_size(graphics.FRAMES[graphics.frame_of(edit)])
+                for _, a, b, v in visuals.spans(words, edit, cut.build_segments(words, edit)):
+                    if visuals.clip_key(v["scene"], visuals.palette(style), size, b - a) == key:
+                        try:
+                            f = visuals.clip(v["scene"], style, size, b - a, 23)
+                        except Exception as e:
+                            return self.send_json({"error": f"Couldn't draw that visual: {str(e)[-200:]}"}, 500)
+            return self.send_file(f) if f.exists() else self.send_json({"error": "not found"}, 404)
         if u.path == "/media/render":
             name = self.project_name(q)
             mode = q.get("mode", ["preview"])[0]
@@ -975,6 +1008,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"edit": edit, "segments": segs,
                                       "overlay": (ov := graphics.build_events(words, edit, segs, style)),
                                       "cues": cues_for(edit, ov),
+                                      "visuals": visuals.payload(words, edit, segs, style),
                                       "layouts": [graphics.layout(g, style) for g in edit.get("graphics", [])],
                                       "style": style_payload(style)})
         if u.path == "/api/project-remove":
@@ -996,6 +1030,20 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 return self.send_json({"error": f"Couldn't grab that frame: {str(e)[-300:]}"}, 500)
             return self.send_json({"path": rel.as_posix(), "abs": str((DATA / rel).resolve())})
+        if u.path == "/api/visual-preview":     # draw a scene that isn't on the video yet (a template, or the AI's plan)
+            try:
+                body = read_body(self, 256 * 1024)
+                body = body if isinstance(body, dict) else json.loads(body)
+                _, edit = cut.load(name)
+                frame = graphics.FRAMES[graphics.frame_of(edit)]
+                scene = visuals.check_scene(body.get("scene"), frame)
+                secs = max(1.0, min(12.0, float(body.get("secs") or 5)))
+                f = visuals.clip(scene, graphics.style_for(edit), [frame[0] // 3, frame[1] // 3], secs, 24)
+            except (visuals.SceneError, ValueError, TypeError, AttributeError) as e:
+                return self.send_json({"ok": False, "error": str(e)}, 400)
+            except Exception as e:
+                return self.send_json({"ok": False, "error": f"Couldn't draw it: {str(e)[-200:]}"}, 500)
+            return self.send_json({"ok": True, "key": f.stem, "scene": scene})
         if u.path == "/api/snapshot":
             _, edit = cut.load(name)
             snapshot(name, edit, q.get("label", ["Saved"])[0][:60])

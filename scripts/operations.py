@@ -13,7 +13,9 @@ import copy
 import re
 
 import cleanup
+import graphics
 import timeline
+import visuals
 
 SCHEMA_VERSION = "1.0"
 MAX_OPS = 200
@@ -446,6 +448,45 @@ def _fields(**f):
     return f
 
 
+def _scene(ctx, raw):
+    try:
+        return visuals.check_scene(raw, graphics.FRAMES[graphics.frame_of(ctx.edit)])
+    except visuals.SceneError as e:
+        raise PlanError(f"scene: {e}")
+
+
+def _visual(ctx, op):
+    k = _int(op.get("visual"), "visual")
+    if not 0 <= k < len(ctx.edit["visuals"]):
+        raise PlanError(f"visual {k} doesn't exist: this video has {len(ctx.edit['visuals'])} visual(s)")
+    return k
+
+
+def op_add_visual(ctx, op):
+    w = word(ctx, op.get("word"))
+    u = until(ctx, op.get("until"), w)
+    v = {"title": str(op.get("title") or "Visual")[:60], "word": w, "until": w if u is None else u, "scene": _scene(ctx, op.get("scene"))}
+    ctx.edit["visuals"].append(v)
+    return f"Add the visual “{v['title']}” over {_quote(ctx, w, v['until'])}"
+
+
+def op_update_visual(ctx, op):
+    v = ctx.edit["visuals"][_visual(ctx, op)]
+    if op.get("title") is not None:
+        v["title"] = str(op["title"])[:60]
+    if op.get("scene") is not None:
+        v["scene"] = _scene(ctx, op["scene"])
+    if op.get("word") is not None:
+        v["word"] = word(ctx, op["word"])
+    v["until"] = until(ctx, op["until"], v["word"]) if op.get("until") is not None else max(v["word"], v["until"])
+    return f"Change the visual “{v['title']}” over {_quote(ctx, v['word'], v['until'])}"
+
+
+def op_remove_visual(ctx, op):
+    v = ctx.edit["visuals"].pop(_visual(ctx, op))
+    return f"Remove the visual “{v.get('title', 'Visual')}”. Later visuals move up one number."
+
+
 # name: (fn, description, fields {name: description}, required, destructive)
 OPS = {
     "remove_words": (op_remove_words, "Cut words from the video.", _fields(words="list of word indexes"), ["words"], False),
@@ -473,6 +514,9 @@ OPS = {
     "set_sound_timing": (op_set_sound_timing, "Shift an overlay's sound earlier or later.", _fields(overlay="overlay index", shift="seconds, -2 to 2"), ["overlay", "shift"], False),
     "apply_visual_effect": (op_apply_visual_effect, "Add a video effect on a word. Use sparingly, with a reason.", _fields(effect="effect id", word="word index", until="word index (optional)", amount="0.1 to 1 (default 0.8)"), ["effect", "word"], False),
     "remove_visual_effect": (op_remove_visual_effect, "Remove an effect.", _fields(effect_index="effect index"), ["effect_index"], True),
+    "add_visual": (op_add_visual, "Cover the picture with a motion graphic (b-roll) from one word to another; the voice and captions carry on. See scene_format.", _fields(word="word index it starts on", until="word index it stays until", title="a short name", scene="a scene, see scene_format"), ["word", "until", "scene"], False),
+    "update_visual": (op_update_visual, "Change a visual: a whole new scene, or its words or title.", _fields(visual="visual index", scene="the complete new scene (optional)", word="word index (optional)", until="word index (optional)", title="optional"), ["visual"], False),
+    "remove_visual": (op_remove_visual, "Remove a visual.", _fields(visual="visual index"), ["visual"], True),
     "apply_style": (op_apply_style, "Use a saved style for captions and titles.", _fields(style="style id"), ["style"], False),
     "resolve_note": (op_resolve_note, "Answer a note from the person: done (with a short reply) or a question.", _fields(note="note id", status="done or question", reply="text"), ["note", "status", "reply"], False),
 }
@@ -484,7 +528,8 @@ def schema():
             "plan": {"schema_version": SCHEMA_VERSION, "base_version": "the edit's current version",
                      "description": "one line", "operations": "[{op, ...fields}]"},
             "operations": {name: {"description": d, "fields": f, "required": r, "destructive": x}
-                           for name, (_, d, f, r, x) in OPS.items()}}
+                           for name, (_, d, f, r, x) in OPS.items()},
+            "scene_format": visuals.GUIDE}
 
 
 def run_plan(plan, words_data, edit, effects=(), sounds=(), styles=()):
@@ -505,7 +550,7 @@ def run_plan(plan, words_data, edit, effects=(), sounds=(), styles=()):
     if len(ops) > MAX_OPS:
         return None, [], errors + [f"A plan can have at most {MAX_OPS} operations"]
     ctx = Ctx(words_data, copy.deepcopy(edit), effects, sounds, styles)
-    for k in ("cutWords", "cutPhrases", "graphics", "effects", "notes", "emph"):
+    for k in ("cutWords", "cutPhrases", "graphics", "effects", "notes", "emph", "visuals"):
         ctx.edit.setdefault(k, [])
     for k in ("zoom", "fixes"):
         ctx.edit.setdefault(k, {})

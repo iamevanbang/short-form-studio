@@ -21,6 +21,7 @@ import graphics
 
 ROOT = Path(__file__).resolve().parent.parent
 import timeline
+import visuals
 import settings  # noqa: E402  (the projects folder you chose)
 EDITS = DATA = None
 
@@ -52,6 +53,7 @@ DEFAULT_EDIT = {
     "capPos": {},       # {"<phrase id>": {"x": 0.5, "y": 0.6}} caption position per phrase
     "captions": True,   # running word-by-word captions (style in graphics.py / styles/)
     "graphics": [],     # hook titles, stats, lists: see graphics.py
+    "visuals": [],      # motion graphics that cover the picture on some words (scripts/visuals.py)
     "notes": [],        # notes from the editor for Claude
     "fixes": {},        # {"<word index>": "Spelling"} caption spelling fixes
     "emph": [],         # word indexes drawn bigger in the emphasis color
@@ -313,13 +315,19 @@ def frame_shot(name, view, t, out):
     ass.write_text(graphics.events_to_ass(graphics.build_events(words_data, edit, segs, style), style), encoding="utf-8")
     esc = lambda p: p.resolve().as_posix().replace(":", "\\:")
     (fw, fh), (pw, ph) = size(edit, "final"), size(edit, "preview")
+    on = [(a, v) for _, a, b, v in visuals.spans(words_data, edit, segs) if a <= t_out < b]
+    pic, more, under = out.with_suffix(".visual.png"), [], ";"
+    if on:      # a visual covers the picture here
+        visuals.still(on[-1][1]["scene"], style, (fw, fh), t_out - on[-1][0], pic)
+        more, under = ["-i", str(pic)], ";[pv][1:v]overlay=eof_action=repeat[pw];"
     fc = (picture(edit, info, seg["zoom"], fw, fh, f"[0:v]setpts=PTS-STARTPTS+{t_out:.3f}/TB,{BLACK if seg.get('gap') else ''}", "pv")
-          + f";[pv]ass=filename='{esc(ass)}':fontsdir='{esc(FONTS)}',scale={pw}:{ph}[o]")
+          + under + f"[{'pw' if on else 'pv'}]ass=filename='{esc(ass)}':fontsdir='{esc(FONTS)}',scale={pw}:{ph}[o]")
     try:
-        subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{t:.3f}", "-i", str(src), "-frames:v", "1",
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{t:.3f}", "-i", str(src), *more, "-frames:v", "1",
                         "-filter_complex", fc, "-map", "[o]", "-q:v", "3", str(out)], check=True, capture_output=True)
     finally:
         ass.unlink(missing_ok=True)
+        pic.unlink(missing_ok=True)
     return out
 
 
@@ -359,9 +367,19 @@ def render(name, mode="preview", progress=None, frame=None):
         )
     joined = "".join(f"[v{n}][a{n}]" for n in range(len(segs)))
     hold = 0.0 if edit.get("keepTiming") else edit["holdSec"]  # an already-edited video has its own ending
-    chains.append(f"{joined}concat=n={len(segs)}:v=1:a=1[vc][ac]")
+    shown = visuals.spans(words_data, edit, segs)
+    chains.append(f"{joined}concat=n={len(segs)}:v=1:a=1[{'vj' if shown else 'vc'}][ac]")
     ass = final_out.with_suffix(".ass")
     style = graphics.style_for(edit)
+    first, under = (2 * k if voice != src else k), "vj"
+    for n, (_, a, b, v) in enumerate(shown):   # the picture is covered, the voice keeps playing
+        cmd += ["-i", str(visuals.clip(v["scene"], style, (out_w, out_h), b - a, 14 if mode == "final" else 20))]
+        chains.append(f"[{first + n}:v]setsar=1,setpts=PTS-STARTPTS+{a:.3f}/TB[mg{n}]")
+        top = "vc" if n == len(shown) - 1 else f"vj{n}"
+        chains.append(f"[{under}][mg{n}]overlay=eof_action=pass:enable='gte(t,{a:.3f})*lt(t,{b:.3f})'[{top}]")
+        under = top
+        if prog:
+            prog(0.1 * (n + 1) / len(shown))
     events = graphics.build_events(words_data, edit, segs, style)
     ass.write_text(graphics.events_to_ass(events, style), encoding="utf-8")
     esc = lambda p: p.resolve().as_posix().replace(":", "\\:")
