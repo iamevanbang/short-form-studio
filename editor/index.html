@@ -3181,12 +3181,25 @@ function parsePlan(text) {
 }
 $('#aiImport').onclick = () => {
   if (!P) return;
-  planChecked = null; planSource = 'manual'; $('#planIn').value = ''; $('#planOut').innerHTML = ''; $('#planApply').disabled = true;
+  planChecked = null; planSource = 'manual'; planButtons('paste'); $('#planIn').value = ''; $('#planOut').innerHTML = ''; $('#planApply').disabled = true;
   $('#planTitle').textContent = 'Import AI Editing Plan'; $('#planIn').style.display = '';
   $('#planHint').textContent = "Paste the AI's reply below. The studio checks every change first; nothing is applied until you click Apply. You can undo it afterwards.";
   $('#planModal').classList.add('show'); $('#planIn').focus();
 };
 let planSource = 'manual';
+function planButtons(kind) {   // 'paste': check, then apply · 'plan': already checked · 'answer': the AI replied in words, nothing to apply
+  $('#planCheck').style.display = kind === 'paste' ? '' : 'none';
+  $('#planApply').style.display = kind === 'answer' ? 'none' : '';
+  $('#planCancel').textContent = kind === 'answer' ? 'OK' : 'Cancel';
+}
+const isAnswer = p => !!p && typeof p === 'object' && !Array.isArray(p) && (p.operations == null || (Array.isArray(p.operations) && !p.operations.length));
+function showAnswer(plan) {   // no changes in the reply: the AI has a question, or can't do this here
+  const who = AI_SHORT[planSource] || 'The AI';
+  planChecked = null; planButtons(planSource === 'manual' ? 'paste' : 'answer'); $('#planApply').disabled = true;
+  $('#planTitle').textContent = `${who} replied`;
+  $('#planHint').textContent = 'There are no changes to apply. Your video is as it was.';
+  $('#planOut').innerHTML = `<div style="white-space:pre-wrap">${esc(plan.description || 'Could you say more about what you want?')}</div><div class="hint" style="margin-top:8px">${planSource === 'manual' ? "Answer it in your AI chat, then paste its next reply here." : 'To answer or try something else, press OK and change what you wrote in the box.'}</div>`;
+}
 function openPlan(reply, source, assistant) {   // a plan from the AI assistant on this PC: check it straight away
   planChecked = null; planSource = source; $('#planOut').innerHTML = ''; $('#planApply').disabled = true;
   $('#planHint').textContent = 'The studio checked every change. Nothing is applied until you click Apply, and you can undo it afterwards.';
@@ -3194,10 +3207,8 @@ function openPlan(reply, source, assistant) {   // a plan from the AI assistant 
   $('#planIn').value = reply; $('#planIn').style.display = 'none';
   $('#planModal').classList.add('show');
   let plan = null; try { plan = parsePlan(reply); } catch {}
-  if (plan && Array.isArray(plan.operations) && !plan.operations.length) {
-    $('#planOut').innerHTML = `<div><b>${esc(AI_SHORT[source] || 'The AI')} asks:</b> ${esc(plan.description || 'Could you say more about what you want?')}</div><div class="hint" style="margin-top:6px">Answer in the box and ask again.</div>`;
-    return;
-  }
+  if (isAnswer(plan)) return showAnswer(plan);
+  planButtons('plan');
   $('#planCheck').click();
 }
 $('#planCancel').onclick = () => $('#planModal').classList.remove('show');
@@ -3207,6 +3218,7 @@ $('#planCheck').onclick = async () => {
   let plan;
   try { plan = parsePlan($('#planIn').value); }
   catch (e) { $('#planOut').innerHTML = `<div class="bad">That isn't a JSON editing plan the studio can read: ${esc(e.message)}</div>`; return; }
+  if (isAnswer(plan)) return showAnswer(plan);
   await flushSave();
   const { data } = await api(`/api/plan?${q()}&dry=1`, { method: 'POST', body: JSON.stringify(plan) });
   if (!data.ok) {

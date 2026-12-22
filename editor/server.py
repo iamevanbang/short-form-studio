@@ -287,6 +287,11 @@ def ai_request(name, instructions=""):
            "and only from the list; if something is unclear, reply with a plan containing no operations and put "
            "your question in \"description\".",
            "",
+           "The studio can't make or add new footage: no b-roll, images, animations, stickers, music or voice, and no "
+           "transitions. If I ask for something the operations below can't do, don't swap in something else: reply with a plan "
+           "containing no operations, and in \"description\" tell me plainly, in one to three short sentences, that the studio "
+           "can't do it yet and the closest thing it can do here (for example a title, a list, a zoom or an effect).",
+           "",
            f"Video: \"{name}\". Current version: {edit['version']} (use it as base_version).",
            "",
            "TRANSCRIPT. Each phrase is #id (start seconds), then [word index]word. Words marked ~ are already cut; "

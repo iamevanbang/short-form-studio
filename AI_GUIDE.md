@@ -87,6 +87,8 @@ in an empty temporary folder, with one prompt on stdin (`server.ai_request`: the
 transcript and the plan format). The reply must be the JSON plan only. The studio checks it with a dry run, shows the
 changes, and applies it with `source=claude` or `source=codex` when the person clicks Apply. If you are run this
 way: don't try to use tools; answer with the plan, or a plan with no operations and your question in `description`.
+Do the same when the request needs something no operation does (b-roll, images, animations, music, transitions): say so in
+`description`, with the closest thing the studio can do. The studio shows it as your reply, not as an error.
 
 ### Any AI chat (no setup)
 
