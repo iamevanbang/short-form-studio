@@ -94,7 +94,7 @@
 
   #left { padding: 14px 20px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: #0d0e10; min-width: 0; min-height: 0; overflow: hidden; }
   #left > div:not(#stage) { max-width: 520px; }
-  #stage { position: relative; height: calc(100vh - 52px - var(--dock) - 112px); min-height: 260px; aspect-ratio: 9 / 16; background: #000; overflow: hidden; border-radius: 8px; }
+  #stage { position: relative; height: calc(100vh - 52px - var(--dock) - 112px); flex: none; aspect-ratio: 9 / 16; background: #000; overflow: hidden; border-radius: 8px; }
   /* wide (16:9) projects: a slimmer side panel so the player gets more room; the stage is limited by its width */
   body.wide main { grid-template-columns: 76px minmax(340px, 30vw) 1fr; }
   body.wide #stage { flex: none; aspect-ratio: 16 / 9; height: auto; min-height: 0; width: min(100%, calc((100vh - 52px - var(--dock) - 140px) * 16 / 9)); }  /* fitStage() sets the exact size */
@@ -380,8 +380,8 @@
   button.primary kbd { color: inherit; border-color: currentColor; opacity: .65; }
   #selClear { color: var(--dim); text-decoration: none; white-space: nowrap; margin-left: 4px; }
   #selClear:hover { color: var(--text); text-decoration: underline; }
-  /* nothing open: no shape, fill or framing to set */
-  body.noVideo #shapeRow, body.noVideo #fillRow, body.noVideo #cropRow { display: none !important; }
+  /* nothing open: Shape picks the shape of the next video; no fill or framing to set */
+  body.noVideo #fillRow, body.noVideo #cropRow { display: none !important; }
 </style>
 </head>
 <body class="noVideo">
@@ -796,6 +796,7 @@ function setStep(n) {
   $('#notebox').style.display = sm ? 'none' : '';
   if (sm) { video.pause(); openStyleStep(); }
   $('#capRow').style.display = step === 3 ? '' : 'none';
+  layoutVideo(currentZoom());   // the rows under the video changed, so its room did too
   $('#capLine').style.display = step === 3 && view === 'live' ? 'block' : 'none';
   if (step === 3 || step === 4) $('#safeOn').checked = $('#safe').classList.toggle('on', true);
   if (step === 4 && view !== 'preview' && P && P.renders.preview) setView('preview');
@@ -1650,7 +1651,7 @@ function closeProject() {
   P = null; segs = []; selected.clear(); anchor = null; liveKey = ''; $('#projDel').disabled = true;
   video.pause(); video.removeAttribute('src'); video.removeAttribute('style'); video.load();
   stage.classList.remove('rendered', 'blurFill'); bgVid.pause();
-  document.body.classList.add('noVideo'); document.body.classList.remove('wide', 'square'); fitStage();
+  document.body.classList.add('noVideo'); document.body.classList.remove('wide', 'square'); nextShape(); fitStage();
   ['#liveLayer', '#gfxLayer', '#trV', '#trT', '#trF', '#trC', '#trS', '#ruler', '#notes'].forEach(s => $(s) && ($(s).innerHTML = ''));
   $('#capDrag').style.display = 'none'; $('#fxBadge').style.display = 'none';
   $('#time').textContent = '0:00.0 / 0:00.0'; $('#tlTime').textContent = '';
@@ -1704,8 +1705,17 @@ function alsoExportHtml() {
 const frameWH = () => (P && P.style && P.style.frameSize) || FRAMES[frameName()];
 // which way the Framing slider moves the frame: sideways when the take is wider than the frame, else up-down
 const cropAxis = () => !P ? 'cropX' : (P.video.width / P.video.height >= FRAMES[frameName()][0] / FRAMES[frameName()][1] ? 'cropX' : 'cropY');
+function nextShape() {   // no video open: light up the shape chosen for the next one (none = match the video)
+  const f = localStorage.getItem('frameIn');
+  document.querySelectorAll('[data-frame]').forEach(b => b.classList.toggle('on', b.dataset.frame === f));
+}
 function setFrame(f) {
-  if (!P || !FRAMES[f] || f === frameName()) return;
+  if (!FRAMES[f]) return;
+  if (!P) {   // nothing open: it's the shape of the next video (the same choice as "Make a" in the import window)
+    localStorage.setItem('frameIn', f); nextShape();
+    return toast(`Your next video will be ${{ '16:9': 'wide 16:9', '1:1': 'square 1:1', '9:16': 'vertical 9:16' }[f]}. You can change it any time.`);
+  }
+  if (f === frameName()) return;
   edit.frame = f;
   edit.alsoExport = (edit.alsoExport || []).filter(x => x !== f);
   // a tall take in a much wider frame would be cropped to a thin strip: show it whole on blurred sides instead
@@ -1737,13 +1747,12 @@ function cropBox(W, H, cx, cy, z, ratio = 9 / 16) {
   cw /= z; ch /= z;
   return [(W - cw) * cx, (H - ch) * cy, cw, ch];
 }
-// wide and square players: as big as the space left under the header and above the rows below it allows
+// the player: as big as the space left under the header and above the rows below it allows
 function fitStage() {
-  if (frameName() === '9:16') { stage.style.width = stage.style.height = ''; return; }
   const L = $('#left'), cs = getComputedStyle(L), gap = parseFloat(cs.rowGap) || 8;
   const rows = [...L.children].filter(c => c !== stage && c.offsetParent !== null);
   const used = rows.reduce((a, c) => a + c.offsetHeight + gap, 0) + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-  const r = frameRatio(), h = Math.max(160, L.clientHeight - used);
+  const r = frameRatio(), h = Math.max(120, L.clientHeight - used);
   const w = Math.min(L.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h * r);
   stage.style.width = w + 'px'; stage.style.height = w / r + 'px';
 }
@@ -2825,6 +2834,7 @@ function openImport() {
   setTimeout(() => startTour('import'), 250);
 }
 $('#importBtn').onclick = openImport;
+$('#frameIn').onchange = () => { localStorage.setItem('frameIn', $('#frameIn').value); if (!P) nextShape(); };
 $('#importClose').onclick = () => { $('#importModal').classList.remove('show'); endTour(); if (!P) setStep(1); };
 $('#drop').onclick = () => $('#fileIn').click();
 $('#drop').ondragover = e => { e.preventDefault(); $('#drop').classList.add('over'); };
