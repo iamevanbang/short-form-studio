@@ -689,7 +689,16 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    def handle_one_request(self):
+        self.protocol_version, self.took_body = "HTTP/1.0", False      # one request per connection, unless send_json keeps it
+        super().handle_one_request()
+
     def send_json(self, obj, code=200):
+        """Keeps the connection for the page's next request when nothing of this one is left unread. A new connection for
+        every request leaves Windows with many just-closed ones, and now and then it turned one away ("Failed to fetch")."""
+        if self.request_version == "HTTP/1.1" and self.headers.get("Connection", "").lower() != "close" and (
+                self.took_body or (self.headers.get("Content-Length") or "0") == "0" and not self.headers.get("Transfer-Encoding")):
+            self.protocol_version, self.close_connection = "HTTP/1.1", False
         body = json.dumps(obj).encode()
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
@@ -755,6 +764,9 @@ class Handler(BaseHTTPRequestHandler):
         """Frames for a clip being drawn (raw RGBA, in order), and its end."""
         n = int(self.headers.get("Content-Length") or 0)
         try:
+            done = broll.JOBS.get(q.get("job", [""])[0])
+            if what == "finish" and done and done.state == "done":
+                return self.send_json({"ok": True})
             j = broll.job(q.get("job", [""])[0])
             if what == "cancel":
                 j.cancel()
@@ -768,9 +780,9 @@ class Handler(BaseHTTPRequestHandler):
             data = self.rfile.read(n)
             if len(data) != n:
                 raise broll.BrollError("The frames were cut off.")
+            self.took_body = True
             return self.send_json({"ok": True, "next": j.push(int(q.get("first", ["-1"])[0]), data)})
         except (ValueError, OSError) as e:
-            self.close_connection = True
             return self.send_json({"ok": False, "error": str(e)}, 400)
 
     def do_GET(self):
@@ -1219,6 +1231,7 @@ if __name__ == "__main__":
     print(f"Draft editor on http://localhost:{PORT}")
     class Server(ThreadingHTTPServer):
         allow_reuse_address = False   # Windows would otherwise let a second copy share the port and split requests
+        request_queue_size = 128      # Python's default is 5, which a busy PC can fill
         def server_bind(self):
             import socket
             if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):

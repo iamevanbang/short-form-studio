@@ -54,13 +54,13 @@ class Smoke(unittest.TestCase):
         fixture.add_broll_project(NAME)
         self.server = fixture.start_server(self.PORT)
         self.addCleanup(fixture.stop_server, self.server)
-        self.b = browser.Browser(f"http://localhost:{self.PORT}/", *self.FLAGS)
+        self.b = browser.Browser(f"http://127.0.0.1:{self.PORT}/", *self.FLAGS)
         self.addCleanup(self.b.close)
         self.open()
 
     def open(self):
         self.b.js("localStorage.tourOff = '1'; localStorage.welcomeSeen = '1'")
-        self.b.go(f"http://localhost:{self.PORT}/")
+        self.b.go(f"http://127.0.0.1:{self.PORT}/")
         self.b.js(f"""window.ERR = []; addEventListener('error', e => ERR.push(e.message)); addEventListener('unhandledrejection', e => ERR.push(String(e.reason && e.reason.stack || e.reason)));
             document.querySelectorAll('.modal.show').forEach(m => m.classList.remove('show')); video.muted = true; await loadProject({json.dumps(NAME)}, true); setStep(3);
             window.until = async (f, s = 60) => {{ for (let i = 0; i < s * 20; i++) {{ if (await f()) return true; await new Promise(r => setTimeout(r, 50)); }} throw new Error('waited too long for ' + f); }}; 0""")

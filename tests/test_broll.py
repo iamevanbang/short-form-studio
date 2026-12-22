@@ -188,7 +188,8 @@ class Jobs(Base):
         i, px = self.item(), bytes((200, 100, 50, 128)) * 16 * 32
         j = broll.start_job(i)
         self.assertEqual(j.push(0, px), 1)
-        for first, data in ((0, px), (2, px), (1, px[:-4]), (1, b""), (1, px * 4)):
+        self.assertEqual(j.push(0, px), 1)                      # the same one again (its answer got lost): fine, not added
+        for first, data in ((2, px), (1, px[:-4]), (1, b""), (1, px * 4)):
             with self.assertRaises(broll.BrollError):
                 j.push(first, data)
         with self.assertRaises(broll.BrollError):

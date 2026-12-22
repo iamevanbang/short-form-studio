@@ -427,7 +427,7 @@ class Job:
         if free < need:
             raise BrollError(f"Not enough disk space to draw “{item['title']}”: it needs about {need / 1024 ** 3:.1f} GB free and there's {free / 1024 ** 3:.1f} GB. "
                              "Free some space, or clear old animation clips in ⚙ Settings.")
-        self.item, self.token, self.next, self.used, self.state = item, secrets.token_hex(16), 0, time.time(), "open"
+        self.item, self.token, self.next, self.last, self.used, self.state = item, secrets.token_hex(16), 0, -1, time.time(), "open"
         self.size = item["w"] * item["h"] * 4
         self.tmp = folder() / f"{item['key']}.{self.token[:8]}.part.mkv"
         self.lock, self.proc = threading.Lock(), None
@@ -453,6 +453,8 @@ class Job:
             n = len(data) // self.size
             if not n or len(data) != n * self.size:
                 raise BrollError("Those frames aren't the right size.")
+            if first + n == self.next and first == self.last:
+                return self.next            # the page sent it twice because the answer got lost
             if first != self.next:
                 raise BrollError(f"Frames arrived out of order: expected {self.next}, got {first}.")
             if self.next + n > self.item["frames"]:
@@ -463,6 +465,7 @@ class Job:
                 self.proc.stdin.write(data)
             except OSError:
                 raise BrollError("Couldn't save the animation (is the disk full?). " + self.proc.stderr.read().decode(errors="replace")[-200:])
+            self.last = first
             self.next += n
             self.used = time.time()
             return self.next

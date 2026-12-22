@@ -32,3 +32,6 @@ studio-settings.json
 # the version before the last update, to go back to
 .sfs-backup/
 .sfs-version
+
+# PowerShell drops a cache here while the tests use a throwaway home folder
+tests/Microsoft/
