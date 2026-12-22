@@ -89,6 +89,22 @@
   #tlHead::after { content: ""; position: absolute; top: 0; height: 22px; left: -8px; width: 18px; pointer-events: auto; cursor: ew-resize; }
   #tlHead.scrub { background: #ffd34d; } #tlHead.scrub::before { border-top-color: #ffd34d; }
   #tlHead::before { content: ""; position: absolute; top: 0; left: -5px; border: 6px solid transparent; border-top: 8px solid #fff; }
+  .clip.picked { outline: 2px solid #ffb84d; outline-offset: -1px; filter: brightness(1.25); }
+  #tlInner.picking .clip.v.sel:not(.picked) { outline: 1px solid #7fb2ff66; }
+  .gap { position: absolute; top: 2px; bottom: 2px; border: 1px dashed #6b7078; border-radius: 5px; background: repeating-linear-gradient(135deg, #0b0c0e 0 6px, #1a1c20 6px 12px); }
+  .gap button { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; padding: 0 8px; font-size: 11px; line-height: 17px; min-height: 0; white-space: nowrap; background: var(--accent); color: #1a1408; border: 0; border-radius: 5px; font-weight: 600; cursor: pointer; }
+  #tlMarq { position: absolute; display: none; border: 1px solid #ffb84d; background: #ffb84d26; pointer-events: none; z-index: 5; }
+  #tlArea { position: absolute; top: 0; bottom: 0; display: none; background: #ff5d5d33; border: solid #ff7a7a; border-width: 0 1px; pointer-events: none; z-index: 3; }
+  .hasArea #tlArea { display: block; }
+  .areaH { position: absolute; top: 1px; height: 17px; width: 13px; z-index: 5; cursor: ew-resize; background: #ff7a7a; color: #2a0b0b; font: 700 12px/16px sans-serif; text-align: center; user-select: none; touch-action: none; }
+  .areaH:hover { background: #ffa3a3; }
+  #areaL { margin-left: -21px; border-radius: 5px 0 0 5px; } #areaR { margin-left: 8px; border-radius: 0 5px 5px 0; }
+  .hasArea #areaL { margin-left: -13px; } .hasArea #areaR { margin-left: 0; }
+  #tlPick { display: flex; gap: 8px; align-items: center; color: var(--text, #eee); } #tlPick:empty { display: none; } #tlBar.busy .hint { display: none; } #tlBar.busy .spacer { flex: 1; }
+  #tlPick button, #gapsBtn { padding: 0 9px; font-size: 12px; line-height: 18px; min-height: 0; }
+  #footEnd { display: flex; gap: 8px; white-space: nowrap; margin-left: auto; } @media (max-width: 1250px) { #sliceBtn span { display: none; } }
+  body.noVideo .areaH { display: none; }
+  #gapVeil { position: absolute; inset: 0; background: #000; display: none; pointer-events: none; } #stage.inGap:not(.rendered) #gapVeil { display: block; }
   #tlZoomBox { display: flex; gap: 6px; align-items: center; justify-content: flex-end; padding: 2px 12px 6px; }
   #tlZoomBox input { width: 120px; }
 
@@ -436,6 +452,7 @@
     <div id="stage">
       <video id="bgVid" muted playsinline preload="auto" aria-hidden="true"></video>
       <video id="video" preload="auto" playsinline></video>
+      <div id="gapVeil"></div>
       <img id="sampleImg" alt="Style sample">
       <div id="safe"></div>
       <div id="capLine"><span>captions</span></div>
@@ -464,11 +481,12 @@
     <div class="sliderRow" id="capRow" title="How far down the screen the captions sit"><span>Caption height</span><input type="range" id="capY" min="0.3" max="0.92" step="0.01"><span id="capVal"></span></div>
   </section>
   <section id="dock">
-    <div id="tlBar"><span id="tlTime"></span><span class="spacer"></span><span class="hint">Drag the playhead (or anywhere on the ruler) to scrub · drag a block's handles to make it shorter or longer · drag a graphic, effect or sound to move it</span><button class="icon" id="tlOut" aria-label="Zoom out" title="Zoom out">−</button><input type="range" id="tlZoom" min="1" max="6" step="0.25" value="1" style="width:110px" title="Zoom the timeline"><button class="icon" id="tlIn" aria-label="Zoom in" title="Zoom in">＋</button></div>
+    <div id="tlBar"><span id="tlTime"></span><span id="tlPick"></span><button id="gapsBtn" style="display:none" title="Close every gap: all the clips, text, effects, captions and sounds move left to line up"></button><span class="spacer"></span><span class="hint">Drag the playhead or the ruler to scrub · drag a box around blocks to select them, Delete removes them · drag the red [ ] beside the playhead to select an area to remove · drag a block's handles to trim it</span><button class="icon" id="tlOut" aria-label="Zoom out" title="Zoom out">−</button><input type="range" id="tlZoom" min="1" max="6" step="0.25" value="1" style="width:110px" title="Zoom the timeline"><button class="icon" id="tlIn" aria-label="Zoom in" title="Zoom in">＋</button></div>
     <div id="tlNames"><div class="rh"></div><div>🎬 Video</div><div>T Text</div><div>✨ Effects</div><div>💬 Captions</div><div>🔊 Sounds</div></div>
     <div id="tlScroll"><div id="tlInner"><div id="ruler"></div>
       <div class="track" id="trV"></div><div class="track" id="trT"></div><div class="track" id="trF"></div><div class="track" id="trC"></div><div class="track" id="trS"></div>
-      <div id="tlHead"></div></div></div>
+      <div id="tlArea"></div><div id="tlMarq"></div><div id="tlHead"></div>
+      <div class="areaH" id="areaL" title="Drag left to select an area to remove">[</div><div class="areaH" id="areaR" title="Drag right to select an area to remove">]</div></div></div>
     
   </section>
 
@@ -540,7 +558,8 @@
       <button id="askBtn" title="Write a note for your AI assistant on the selected phrases">✎ Ask AI</button>
       <a href="#" id="keysLink" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">⌨</a>
       <span class="spacer"></span>
-      <button id="fNext"></button>
+      <span id="footEnd"><button id="sliceBtn" title="Cut the clip in two at the playhead (S, or Ctrl+T when the studio runs in its own window). Then select a piece and press Delete">✂ Slice<span> at playhead</span></button>
+      <button id="fNext"></button></span>
     </div>
   </section>
 </main>
@@ -665,6 +684,9 @@
     <tr><td><kbd>Click</kbd> a phrase</td><td>Select it · <kbd>Shift</kbd>+click selects a range · <kbd>Ctrl</kbd>+click adds one</td></tr>
     <tr><td><kbd>Click</kbd> a word</td><td>Word menu: play, cut, fix spelling, emphasize, big stat…</td></tr>
     <tr><td><kbd>X</kbd> / <kbd>K</kbd></td><td>Cut / keep the selected phrases (Choose your words)</td></tr>
+    <tr><td><kbd>S</kbd></td><td>Slice at the playhead. <kbd>Ctrl+T</kbd> does too, except in a browser tab, where the browser keeps it for “new tab”</td></tr>
+    <tr><td><kbd>Drag</kbd> on the timeline</td><td>Draw a box to select blocks · <kbd>Ctrl</kbd>+click adds or removes one</td></tr>
+    <tr><td><kbd>Delete</kbd></td><td>Remove the selected blocks, or the selected area</td></tr>
     <tr><td><kbd>Ctrl+Z</kbd></td><td>Undo · <kbd>Ctrl+Shift+Z</kbd> or <kbd>Ctrl+Y</kbd> redo</td></tr>
     <tr><td><kbd>Esc</kbd></td><td>Close a dialog or menu, then clear the selection</td></tr>
     <tr><td><kbd>Tab</kbd> / <kbd>Enter</kbd></td><td>Move between controls and steps, and press them</td></tr>
@@ -725,6 +747,8 @@ const GUIDE = {
       'Said a line twice? <b>Keep the last good take</b> and cut the earlier ones.',
       'Press <b>Space</b> to play. The live draft skips cuts instantly, so you hear the edit right away. <b>▶ Play selection</b> checks one spot.',
       '<b>Zoom punch-ins</b> add energy. Switch between 1× and 1.15× every 2–3 phrases, and use 1.3× on your biggest line.',
+      'On the timeline: <b>✂ Slice at playhead</b> (or <b>S</b>) cuts a clip in two, dragging a box selects blocks and <b>Delete</b> removes them. The space stays open until you click <b>⇤ Close gap</b>.',
+      'To drop a stretch in one go, drag the red <b>[ ]</b> beside the playhead around it, then click <b>✂ Remove selected area</b>. The rest moves left by itself.',
       'Drag <b>Framing</b> under the video if you aren\'t centered.',
       'Aim for <b>under 60 seconds</b>. The total length is under the video.',
     ], next: 'Words look good: add text →' },
@@ -776,6 +800,7 @@ function renderGuide() {
 `;
   const fn = $('#fNext'); fn.style.visibility = g.next ? '' : 'hidden'; fn.textContent = g.next || '';
   fn.className = [0, 2, 3].includes(step) ? 'primary' : '';
+  $('#sliceBtn').style.display = P && step >= 2 ? '' : 'none';
   $('#fBack').style.visibility = step > 0 ? '' : 'hidden';
   $('#guide details').ontoggle = e => localStorage.setItem('tips-' + step, e.target.open ? 'open' : 'folded');
 
@@ -1070,9 +1095,9 @@ $('#tClean').onclick = async () => {
   toast(`Clean up: ${[n('filler') && `${n('filler')} filler`, n('stutter') && `${n('stutter')} stutter`, n('retake') && `${n('retake')} restarted line`, n('noise') && `${n('noise')} noise (removed in renders)`].filter(Boolean).join(', ')}. Orange = Clean up cuts.`);
 };
 function undoAuto(a) {
-  if (a.kind === 'retake') toggleIn(edit.cutPhrases, a.phrase, false);
+  if (a.kind === 'retake') keepPhrase(a.phrase);
   else if (a.kind === 'noise') edit.cutSounds = (edit.cutSounds || []).filter(r => r[0] !== a.range[0] || r[1] !== a.range[1]);
-  else a.words.forEach(i => toggleIn(edit.cutWords, i, false));
+  else a.words.forEach(i => { toggleIn(edit.cutWords, i, false); restoreWord(i); });
   edit.autoCuts.splice(edit.autoCuts.indexOf(a), 1);
 }
 function cleanReviewHtml() {
@@ -1097,7 +1122,7 @@ function closeWordMenu() { $('#wordMenu').classList.remove('show'); menuWord = n
 function openWordMenu(i, e) {
   menuWord = i;
   const w = P.words[i], ph = P.phrases.find(p => p.words.includes(i));
-  const isCut = edit.cutWords.includes(i), fx = (edit.fixes || {})[i] || '';
+  const isCut = edit.cutWords.includes(i) || goneW(i), fx = (edit.fixes || {})[i] || '';
   const em = (edit.emph || []).includes(i), hid = (edit.hideCaps || []).includes(ph.id);
   const z = edit.zoom[ph.id];
   $('#wordMenu').innerHTML = `
@@ -1122,7 +1147,7 @@ $('#wordMenu').addEventListener('click', e => {
   closeWordMenu();
   const list = k => (edit[k] = edit[k] || []);
   if (a === 'play') { if (view !== 'live') setView('live'); video.currentTime = Math.max(0, w.start - 0.05); video.play(); return; }
-  if (a === 'cut') { toggleIn(edit.cutWords, i, !edit.cutWords.includes(i)); return changed(); }
+  if (a === 'cut') { toggleWord(i); return changed(); }
   if (a === 'fix') {
     const v = $('#wmFix') ? $('#wmFix').value : '';
     const val = (e.target.previousElementSibling.value || '').trim();
@@ -1244,7 +1269,8 @@ const TOURS = {
     { el: '#play', t: 'Watch your take', x: 'Press <b>Play</b> (or Space). The live draft skips anything you cut, instantly.' },
     { el: '#phrases', t: 'Your script', x: 'Every phrase you said. <b>Untick</b> a phrase to cut it. <b>Click a word</b> to cut just that word or fix its spelling.' },
     { el: '#tClean', t: 'Let it find the flubs', x: '<b>✨ Clean up</b> finds ums, repeats and restarted lines. You approve each one.' },
-    { el: '#dock', t: 'The timeline', x: 'Drag the playhead (or along the ruler) to scrub through the video. Each block has a handle at the front and back: drag one to make it shorter or longer.' },
+    { el: '#dock', t: 'The timeline', x: 'Drag the playhead (or along the ruler) to scrub through the video. Each block has a handle at the front and back: drag one to make it shorter or longer. Drag a box around blocks and press <b>Delete</b> to remove them.' },
+    { el: '#sliceBtn', t: 'Slice', x: 'Cuts the clip in two at the playhead (or press <b>S</b>). To remove a stretch in one go, drag the red <b>[ ]</b> beside the playhead around it.' },
     { el: '#fNext', t: 'Sounds right?', x: 'When it plays the way you want, add your text.', go: 'Click <b>Words look good</b>' },
   ],
   3: [
@@ -1673,7 +1699,7 @@ function openWelcome(first) {
   m.onclick = e => { if (e.target === m) done(); };
 }
 function closeProject() {
-  P = null; segs = []; selected.clear(); anchor = null; liveKey = ''; $('#projDel').disabled = true;
+  P = null; segs = []; picked.clear(); area = null; setGap(false); showPicked(); selected.clear(); anchor = null; liveKey = ''; $('#projDel').disabled = true;
   video.pause(); video.removeAttribute('src'); video.removeAttribute('style'); video.load();
   stage.classList.remove('rendered', 'blurFill'); bgVid.pause();
   document.body.classList.add('noVideo'); document.body.classList.remove('wide', 'square'); nextShape(); fitStage();
@@ -1692,7 +1718,7 @@ function closeProject() {
 
 async function loadProject(name, fresh) {
   const { data } = await api(`/api/project?name=${encodeURIComponent(name)}`);
-  P = data; edit = data.edit; segs = data.segments; liveKey = '';
+  P = data; edit = data.edit; segs = data.segments; liveKey = ''; picked.clear(); area = null;
   $('#stageEmpty').classList.remove('on'); $('#projDel').disabled = false;
   if (fresh) resetUndo(); else lastSnap = snapOf();
   loadAiActivity();
@@ -1832,7 +1858,7 @@ const gWord = g => g.type === 'hook' ? Math.min(...g.lines.map(l => l.word)) : g
 const gLabel = g => g.type === 'hook' ? g.lines.map(l => l.text).join(' / ') : g.type === 'list' ? g.heading + ' ' + g.items.map(i => i.text).join(', ') : g.text;
 
 function renderPhrases() {
-  const cutW = new Set(edit.cutWords), cutP = new Set(edit.cutPhrases);
+  const cutW = new Set(P.words.map((_, i) => i).filter(i => edit.cutWords.includes(i) || goneW(i))), cutP = new Set(P.phrases.filter(phraseCut).map(p => p.id));
   const autoCuts = edit.autoCuts || [];
   const autoW = new Set(autoCuts.filter(a => a.kind !== 'retake').flatMap(a => a.words));
   const autoP = new Set(autoCuts.filter(a => a.kind === 'retake').map(a => a.phrase));
@@ -1864,6 +1890,7 @@ const tlTotal = () => segs.reduce((a, s) => a + s.end - s.start, 0);
 const rScale = () => (view !== 'live' && video.duration) ? video.duration / tlTotal() : 1;  // renders use precise cuts: a little shorter
 function renderTimeline() {
   if (!P) return;
+  $('#tlInner').style.width = ($('#tlZoom').value * 100) + '%';
   const T = Math.max(tlTotal(), 0.1), pct = t => (t / T * 100).toFixed(3) + '%';
   const step_ = T > 40 ? 5 : T > 15 ? 2 : 1;
   let r = '';
@@ -1871,11 +1898,12 @@ function renderTimeline() {
   $('#ruler').innerHTML = r;
   let acc = 0;
   $('#trV').innerHTML = segs.map((sg, j) => {
+    if (sg.gap) { acc += sg.end - sg.start; return ''; }
     const ph = P.phrases.find(p => p.end > sg.start + 0.01 && p.start < sg.end - 0.01) || {};
     const a = acc; acc += sg.end - sg.start;
     const z = sg.zoom >= 1.3 ? 'z2' : sg.zoom > 1 ? 'z1' : '';
-    return `<div class="clip v ${z} ${selected.has(ph.id) ? 'sel' : ''}" data-ph="${ph.id}" data-seg="${j}" style="left:${pct(a)};width:calc(${pct(sg.end - sg.start)} - 2px)" title="#${ph.id} ${esc(ph.text || '')}${sg.zoom > 1 ? ` · zoom ${sg.zoom}×` : ''} · drag a handle to trim words or bring them back">${HDL}${sg.zoom > 1 ? '🔍 ' : ''}${esc(ph.text || '')}</div>`;
-  }).join('');
+    return `<div class="clip v ${z} ${selected.has(ph.id) ? 'sel' : ''}" data-ph="${ph.id}" data-seg="${j}" style="left:${pct(a)};width:calc(${pct(sg.end - sg.start)} - 2px)" title="#${ph.id} ${esc(ph.text || '')}${sg.zoom > 1 ? ` · zoom ${sg.zoom}×` : ''} · drag a handle to trim words or bring them back">${HDL}${sg.zoom > 1 ? '🔍 ' : ''}${esc(sg.words.map(i => P.words[i].w).join(' '))}</div>`;
+  }).join('') + gapGroups().map((g, n) => `<div class="gap" style="left:${pct(g.at)};width:calc(${pct(g.len)} - 2px)"><button data-gap="${n}" title="Close this ${g.len.toFixed(1)}s gap: every clip, text, effect, caption and sound after it moves left. Left open, it plays as black and silent">⇤${g.len / T * $('#tlInner').offsetWidth > 84 ? ' Close gap' : ''}</button></div>`).join('');
   const groups = (kind, key) => { const m = new Map(); (P.overlay || []).filter(i => i.kind === kind).forEach(i => { const k = i[key]; const g = m.get(k) || { a: i.a, b: i.b, it: i }; g.a = Math.min(g.a, i.a); g.b = Math.max(g.b, i.b); m.set(k, g); }); return [...m.entries()]; };
   $('#trT').innerHTML = groups('gfx', 'g').map(([gi, g]) => { const gr = edit.graphics[gi]; const lab = gr ? `${gr.type}: ${gLabel(gr)}` : g.it.type;
     return `<div class="clip t" data-edit="${gi}" style="left:${pct(g.a)};width:calc(${pct(g.b - g.a)} - 2px)" title="Click to edit · drag to move · drag a handle to start earlier/later or stay longer · ${esc(lab)}">${HDL}${esc(lab)}</div>`; }).join('');
@@ -1884,7 +1912,7 @@ function renderTimeline() {
   $('#trC').innerHTML = edit.captions === false ? '' : groups('cap', 'phrase').map(([ph, g]) =>
     `<div class="clip c" data-ph="${ph}" style="left:${pct(g.a)};width:calc(${pct(g.b - g.a)} - 2px)" title="Drag a handle to start or end this phrase's captions on a different word">${HDL}${esc((phrase(+ph) || {}).text || '')}</div>`).join('');
   $('#trS').innerHTML = (P.cues || []).map(c => `<div class="clip s" data-snd="${c.g}" style="left:${pct(c.at)};width:calc(${pct(c.dur || 0.3)} - 1px)" title="${esc(c.name)} at ${fmt(c.at)} · drag to move it earlier or later · click to change or mute it">🔊 ${esc(c.name)}</div>`).join('');
-  $('#tlInner').style.width = ($('#tlZoom').value * 100) + '%';
+  showPicked();
 }
 // A render cuts at its own (sound-aware) points, a little off the live draft's. Map through its real cut points.
 const rSegs = () => (view !== 'live' && P && P.renderSegs && P.renderSegs[view]) || null;
@@ -1902,7 +1930,9 @@ function outToRender(T) {  // timeline time -> render time
   for (const [a, b] of rs) { if (src < b) return racc + Math.max(0, src - a); racc += b - a; }
   return racc;
 }
+let seekT = null;   // where a seek is heading: the playhead waits there until the video catches up
 function seekOut(T) {
+  seekT = T;
   if (view !== 'live') { video.currentTime = Math.min(outToRender(T), (video.duration || 1e9) - 0.05); return; }
   let acc = 0;
   for (const sg of segs) { const d = sg.end - sg.start; if (T < acc + d) { video.currentTime = sg.start + (T - acc); return; } acc += d; }
@@ -1910,6 +1940,10 @@ function seekOut(T) {
 }
 $('#tlInner').addEventListener('click', e => {
   if (!P || tlDragged) { tlDragged = false; return; }
+  const gb = e.target.closest('[data-gap]'); if (gb) return closeGaps([gapGroups()[+gb.dataset.gap]]);
+  const cl = e.target.closest('.clip');
+  if (cl && (e.ctrlKey || e.metaKey || e.shiftKey)) { const k = clipKey(cl); picked.has(k) ? picked.delete(k) : picked.add(k); area = null; return showPicked(); }
+  if (!e.target.closest('#ruler')) { picked = new Set(cl ? [clipKey(cl)] : []); area = null; showPicked(); }
   const fc = e.target.closest('[data-fx]'); if (fc) return openEffect(+fc.dataset.fx);
   const sc = e.target.closest('[data-snd]'); if (sc) return openGraphic(null, +sc.dataset.snd);
   const g = e.target.closest('[data-edit]'); if (g) return openGraphic(null, +g.dataset.edit);
@@ -1917,7 +1951,8 @@ $('#tlInner').addEventListener('click', e => {
   const c = e.target.closest('[data-ph]');
   if (c && c.dataset.ph !== 'undefined') { selected = new Set([+c.dataset.ph]); anchor = +c.dataset.ph; renderPhrases(); renderTarget();
     document.querySelector(`.phrase[data-id="${c.dataset.ph}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    if (view === 'live') return seekToPhrase(+c.dataset.ph); }
+    const sg = segs[c.dataset.seg];
+    if (view === 'live') return sg && sg.start > phrase(+c.dataset.ph).start ? void (video.currentTime = sg.start + 0.01) : seekToPhrase(+c.dataset.ph); }
   seekOut(Math.max(0, T));
 });
 $('#tlZoom').oninput = () => renderTimeline();
@@ -1927,7 +1962,7 @@ $('#tlOut').onclick = () => { $('#tlZoom').value = +$('#tlZoom').value - 0.5; re
 // ---- timeline dragging: trim clip edges (cuts/restores words), move or stretch graphics ----
 let tlDrag = null, tlDragged = false;
 const phraseOfWord = i => (P.phrases.find(p => p.words.includes(i)) || {}).id;
-const isCutW = i => edit.cutWords.includes(i) || edit.cutPhrases.includes(phraseOfWord(i));
+const isCutW = i => edit.cutWords.includes(i) || edit.cutPhrases.includes(phraseOfWord(i)) || goneW(i);
 function setKept(i, keep) {
   const pid = phraseOfWord(i);
   if (keep) {
@@ -1935,7 +1970,7 @@ function setKept(i, keep) {
       edit.cutPhrases = edit.cutPhrases.filter(x => x !== pid);
       P.phrases.find(p => p.id === pid).words.forEach(w => w !== i && !edit.cutWords.includes(w) && edit.cutWords.push(w));
     }
-    edit.cutWords = edit.cutWords.filter(x => x !== i);
+    edit.cutWords = edit.cutWords.filter(x => x !== i); restoreWord(i);
   } else if (!isCutW(i)) edit.cutWords.push(i);
 }
 const mid = i => (P.words[i].start + P.words[i].end) / 2;
@@ -2009,7 +2044,7 @@ video.addEventListener('seeked', () => { if (seekWant) { const f = seekWant; see
 function scrubAt(e) {
   const r = $('#tlInner').getBoundingClientRect(), tot = tlTotal();
   const T = Math.max(0, Math.min(tot - 0.02, (e.clientX - r.left) / r.width * tot));
-  scrub.T = T; moveHead(T); seekSoon(() => seekOut(T));
+  scrub.T = T; seekT = T; moveHead(T); seekSoon(() => seekOut(T));
   const sc = $('#tlScroll'), sr = sc.getBoundingClientRect();  // keep scrolling when dragged past the edge
   if (e.clientX > sr.right - 24) sc.scrollLeft += 18; else if (e.clientX < sr.left + 24) sc.scrollLeft -= 18;
 }
@@ -2019,15 +2054,27 @@ function edgeTime(dr, d) {  // where the dragged edge sits now, to show that fra
 }
 $('#tlInner').addEventListener('pointerdown', e => {
   if (!P || e.button) return;
+  if (e.target.closest('[data-gap]')) return;
+  const ah = e.target.closest('.areaH');
+  if (ah || !e.target.closest('.clip')) document.activeElement?.blur?.();   // so Delete goes to the timeline, not a text box
+  if (ah) {
+    const side = ah.id === 'areaL' ? 'L' : 'R', from = area ? (side === 'L' ? area.a : area.b) : headT;
+    areaDrag = { side, other: area ? (side === 'L' ? area.b : area.a) : headT, off: innerX(e) - from / tlTotal() * $('#tlInner').offsetWidth };
+    video.pause(); $('#tlInner').setPointerCapture(e.pointerId); e.preventDefault(); return;
+  }
   const c = e.target.closest('.clip'), h = e.target.closest('.hdl');
   let mode = null;
   const L = h && h.classList.contains('l');
   if (c && h) mode = c.classList.contains('v') ? (L ? 'trimL' : 'trimR') : c.classList.contains('c') ? (L ? 'capL' : 'capR') : (L ? 'start' : 'until');
   else if (c && c.classList.contains('t')) mode = 'move';
   else if (c && c.classList.contains('s')) mode = 'sound';
-  if (!mode) {  // scrub; on a clip it waits for a real drag so a plain click still selects the phrase
-    scrub = { T: 0, x0: e.clientX, lazy: !!c, moved: !c, wasPlaying: !video.paused };
-    if (!c) { $('#tlInner').setPointerCapture(e.pointerId); video.pause(); $('#tlHead').classList.add('scrub'); scrubAt(e); e.preventDefault(); }
+  if (!mode && e.target.closest('.track')) {  // on the tracks: draw a box to select; a plain click still selects or seeks
+    marq = { x: innerX(e), y: innerY(e), x0: e.clientX, y0: e.clientY, moved: false, base: e.ctrlKey || e.metaKey || e.shiftKey ? [...picked] : [] };
+    return;
+  }
+  if (!mode) {  // the ruler or the playhead: scrub
+    scrub = { T: 0, moved: true };
+    $('#tlInner').setPointerCapture(e.pointerId); video.pause(); $('#tlHead').classList.add('scrub'); scrubAt(e); e.preventDefault();
     return;
   }
   const tot = tlTotal(), wpx = $('#tlInner').offsetWidth;
@@ -2037,10 +2084,12 @@ $('#tlInner').addEventListener('pointerdown', e => {
   c.setPointerCapture(e.pointerId); e.preventDefault();
 });
 $('#tlInner').addEventListener('pointermove', e => {
-  if (scrub) {
-    if (!scrub.moved) { if (Math.abs(e.clientX - scrub.x0) < 4) return; scrub.moved = true; video.pause(); $('#tlHead').classList.add('scrub'); try { $('#tlInner').setPointerCapture(e.pointerId); } catch (_) {} }
-    return scrubAt(e);
+  if (areaDrag) return dragArea(e);
+  if (marq) {
+    if (!marq.moved) { if (Math.hypot(e.clientX - marq.x0, e.clientY - marq.y0) < 4) return; marq.moved = true; document.activeElement?.blur?.(); getSelection()?.removeAllRanges(); try { $('#tlInner').setPointerCapture(e.pointerId); } catch (_) {} }
+    return dragMarq(e);
   }
+  if (scrub) return scrubAt(e);
   if (!tlDrag) return;
   const dx = e.clientX - tlDrag.x0;
   if (!tlDrag.moved && Math.abs(dx) < 4) return;
@@ -2069,9 +2118,185 @@ function endTlDrag(apply) {
   if (apply && dr.plan && dr.plan.any) { dr.plan.apply(); changed(); toast(dr.mode.startsWith('trim') ? 'Trimmed. Ctrl+Z undoes it.' : dr.mode.startsWith('cap') ? 'Captions changed. Ctrl+Z undoes it.' : dr.mode === 'sound' ? 'Sound moved. Ctrl+Z undoes it.' : `${dr.fx ? 'Effect' : 'Graphic'} retimed. Ctrl+Z undoes it.`); }
   else renderTimeline();
 }
-$('#tlInner').addEventListener('pointerup', () => { endScrub(); endTlDrag(true); });
-$('#tlInner').addEventListener('pointercancel', () => { endScrub(); endTlDrag(false); });
+$('#tlInner').addEventListener('pointerup', () => { endPicking(); endScrub(); endTlDrag(true); });
+$('#tlInner').addEventListener('pointercancel', () => { endPicking(); endScrub(); endTlDrag(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && tlDrag) endTlDrag(false); });
+
+// ================= timeline tools: box select, slice, gaps, remove an area (rules: scripts/timeline.py) =================
+const MIN_PIECE = 0.05, SLIVER = 0.15;
+const r3 = t => Math.round(t * 1000) / 1000;
+function mergeR(list) {
+  const out = [];
+  for (const [a, b] of (list || []).map(r => [+r[0], +r[1]]).sort((x, y) => x[0] - y[0] || x[1] - y[1])) {
+    if (b <= a) continue;
+    if (out.length && a <= out.at(-1)[1] + 1e-6) out.at(-1)[1] = Math.max(out.at(-1)[1], b); else out.push([a, b]);
+  }
+  return out;
+}
+function subtractR(list, holes) {
+  let out = (list || []).map(r => [+r[0], +r[1]]);
+  for (const [ha, hb] of holes) out = out.flatMap(([a, b]) => [[a, Math.min(b, ha)], [Math.max(a, hb), b]].filter(p => p[1] - p[0] > 1e-6));
+  return out;
+}
+const goneW = i => (edit.cutRanges || []).some(r => mid(i) >= r[0] && mid(i) < r[1]);   // inside an area removed on the timeline
+const phraseCut = ph => edit.cutPhrases.includes(ph.id) || ph.words.every(goneW);
+function restoreRange(a, b) {  // same as restore() in scripts/timeline.py
+  for (const key of ['cutRanges', 'gaps']) {
+    if (!(edit[key] || []).length) continue;
+    edit[key] = mergeR(edit[key]).flatMap(r => subtractR([r], [[a, b]])).filter(p => {
+      const beside = Math.abs(p[1] - a) < 1e-6 || Math.abs(p[0] - b) < 1e-6;
+      return !(beside && p[1] - p[0] < 0.6 && !P.words.some((_, i) => mid(i) >= p[0] && mid(i) < p[1]));
+    }).map(p => [r3(p[0]), r3(p[1])]);
+  }
+}
+const restoreWord = i => goneW(i) && restoreRange(P.words[i].start, P.words[i].end);
+function keepPhrase(id) {
+  toggleIn(edit.cutPhrases, id, false);
+  const ph = phrase(id);
+  if (ph.words.some(goneW)) restoreRange(P.words[ph.words[0]].start, P.words[ph.words.at(-1)].end);
+}
+function toggleWord(i) { if (edit.cutWords.includes(i) || goneW(i)) { toggleIn(edit.cutWords, i, false); restoreWord(i); } else toggleIn(edit.cutWords, i, true); }
+function applyTimeline(list) {  // same as apply() in scripts/timeline.py
+  const cuts = mergeR(edit.cutRanges), splits = (edit.splits || []).map(Number).sort((a, b) => a - b);
+  if (!cuts.length && !splits.length) return list;
+  const out = [];
+  for (const sg of list) {
+    const pieces = [];
+    for (let [a, b] of subtractR([[sg.start, sg.end]], cuts)) {
+      for (const t of splits) if (a + MIN_PIECE <= t && t <= b - MIN_PIECE) { pieces.push([a, t]); a = t; }
+      pieces.push([a, b]);
+    }
+    if (pieces.length === 1 && pieces[0][0] === sg.start && pieces[0][1] === sg.end) { out.push(sg); continue; }
+    if (!pieces.length) continue;
+    const held = pieces.map(() => []);
+    for (const i of sg.words) if (!goneW(i)) {
+      const m = mid(i), off = pieces.map(p => Math.max(p[0] - m, m - p[1], 0));
+      held[off.indexOf(Math.min(...off))].push(i);
+    }
+    pieces.forEach(([a, b], k) => {
+      const sliced = splits.some(t => Math.abs(t - a) < 1e-6 || Math.abs(t - b) < 1e-6);
+      if (b - a >= (held[k].length || sliced ? MIN_PIECE : SLIVER) - 1e-9) out.push({ start: a, end: b, zoom: sg.zoom, words: held[k] });
+    });
+  }
+  for (const [a, b] of subtractR(mergeR(edit.gaps), subtractR([[0, 1e9]], cuts))) if (b - a >= MIN_PIECE) out.push({ start: a, end: b, zoom: 1, words: [], gap: true });
+  out.sort((x, y) => x.start - y.start);
+  while (out.length && out.at(-1).gap) out.pop();
+  return out;
+}
+
+// ---- what's picked: blocks (box select, Ctrl+click) or an area (the [ ] handles on the playhead); never both ----
+let picked = new Set(), area = null, headT = 0, marq = null, areaDrag = null;
+const clipKey = c => c.classList.contains('v') ? 'v' + c.dataset.seg : c.dataset.edit != null ? 't' + c.dataset.edit : c.dataset.fx != null ? 'f' + c.dataset.fx : c.dataset.snd != null ? 's' + c.dataset.snd : 'c' + c.dataset.ph;
+function showPicked() {
+  document.querySelectorAll('#tlInner .clip').forEach(c => c.classList.toggle('picked', picked.has(clipKey(c))));
+  $('#tlInner').classList.toggle('picking', !!picked.size);
+  const tot = tlTotal() || 1, a = area ? area.a : headT, b = area ? area.b : headT;
+  $('#areaL').style.left = a / tot * 100 + '%'; $('#areaR').style.left = b / tot * 100 + '%';
+  $('#tlInner').classList.toggle('hasArea', !!area);
+  Object.assign($('#tlArea').style, { left: a / tot * 100 + '%', width: (b - a) / tot * 100 + '%' });
+  $('#tlPick').innerHTML = area ? `<b>${fmt(area.a)} – ${fmt(area.b)}</b> (${(area.b - area.a).toFixed(1)}s) <button class="primary" data-tl="area" title="Remove everything in this area. The rest moves left to meet the cut (Delete key)">✂ Remove selected area</button><button data-tl="none" title="Unselect (Esc)" aria-label="Unselect">✕</button>`
+    : picked.size ? `<b>${picked.size} selected</b> <button class="primary" data-tl="del" title="Remove the selected blocks (Delete key)">🗑 Delete</button><button data-tl="none" title="Unselect (Esc)" aria-label="Unselect">✕</button>` : '';
+  const g = P ? gapGroups().length : 0;
+  $('#gapsBtn').style.display = g > 1 ? '' : 'none'; $('#gapsBtn').textContent = `⇤ Close all ${g} gaps`;
+  $('#tlBar').classList.toggle('busy', !!(area || picked.size));
+}
+function clearPicked() { picked.clear(); area = null; showPicked(); }
+$('#tlPick').onclick = e => { const a = e.target.dataset.tl; if (a === 'area') removeArea(); if (a === 'del') deletePicked(); if (a === 'none') clearPicked(); };
+
+// ---- cutting on the timeline ----
+function srcAt(T, end) {  // timeline time -> source time; end: at a cut, the end of the clip before it instead of the start of the next
+  let acc = 0;
+  for (const sg of segs) { const d = sg.end - sg.start; if (end ? T <= acc + d + 1e-6 : T < acc + d - 1e-6) return sg.start + Math.max(0, T - acc); acc += d; }
+  return segs.length ? segs.at(-1).end : 0;
+}
+function wholeClipRange(a, b) {  // at a clip's own edge, take a little of the already-cut space beside it, so no scrap of sound survives in a render
+  const j = segs.findIndex(s => Math.abs(s.start - a) < 0.02), k = segs.findIndex(s => Math.abs(s.end - b) < 0.02);
+  const before = j > 0 ? segs[j - 1].end : 0, after = k >= 0 && k + 1 < segs.length ? segs[k + 1].start : P.duration;
+  if (j >= 0) a = segs[j].start - Math.min(0.1, Math.max(0, segs[j].start - before) / 2);
+  if (k >= 0) b = segs[k].end + Math.min(0.1, Math.max(0, after - segs[k].end) / 2);
+  return [r3(a), r3(b)];
+}
+function deletePicked() {
+  if (!P || !picked.size) return;
+  const of = k => [...picked].filter(x => x[0] === k).map(x => +x.slice(1)), n = picked.size;
+  const clips = of('v').map(j => segs[j]).filter(s => s && !s.gap), texts = new Set(of('t')), fx = new Set(of('f'));
+  const gone = new Set(clips.flatMap(s => s.words));
+  if (clips.length) {
+    edit.cutRanges = mergeR([...(edit.cutRanges || []), ...clips.map(s => wholeClipRange(s.start, s.end))]);
+    edit.gaps = mergeR([...(edit.gaps || []), ...clips.map(s => [r3(s.start), r3(s.end)])]);
+  }
+  // captions over a removed clip go with it; captions picked on their own are hidden for that phrase
+  of('c').forEach(id => { if (!phrase(id).words.some(i => gone.has(i))) toggleIn(edit.hideCaps = edit.hideCaps || [], id, true); });
+  of('s').forEach(g => { if (edit.graphics[g]) edit.graphics[g].sound = 'none'; });
+  edit.graphics = edit.graphics.filter((_, i) => !texts.has(i));
+  edit.effects = (edit.effects || []).filter((_, i) => !fx.has(i));
+  changed();
+  toast(`${n} item${n > 1 ? 's' : ''} removed.${segs.some(s => s.gap) && clips.length ? ' Click ⇤ Close gap to pull the rest together.' : ''} Ctrl+Z undoes it.`);
+}
+function removeArea() {
+  if (!P || !area) return;
+  const len = area.b - area.a, r = wholeClipRange(srcAt(area.a), srcAt(area.b, true)), at = area.a;
+  if (r[1] - r[0] < MIN_PIECE) return toast('That area is too short to remove.');
+  edit.cutRanges = mergeR([...(edit.cutRanges || []), r]).map(x => x.map(r3));
+  edit.gaps = subtractR(edit.gaps, [r]).map(x => x.map(r3));
+  changed();
+  seekOut(Math.min(at, Math.max(0, tlTotal() - 0.05)));
+  toast(`Removed ${len.toFixed(1)}s. Everything after it moved left. Ctrl+Z undoes it.`);
+}
+function sliceAtHead() {
+  if (!P) return;
+  const t = r3(srcAt(headT)), sg = segs.find(s => t >= s.start && t < s.end);
+  if (!sg || sg.gap) return toast(sg ? 'There\'s no clip under the playhead to slice.' : 'Move the playhead onto a clip first.');
+  if (t - sg.start < MIN_PIECE || sg.end - t < MIN_PIECE) return toast('There\'s already a cut here. Move the playhead a little.');
+  edit.splits = [...(edit.splits || []), t].sort((a, b) => a - b);
+  changed(); toast('Sliced at the playhead. Ctrl+Z undoes it.');
+}
+$('#sliceBtn').onclick = sliceAtHead;
+function gapGroups() {  // touching gaps show as one: [{ a, b (source), at, len (timeline) }]
+  const out = []; let acc = 0, was = false;
+  for (const s of segs) {
+    const d = s.end - s.start;
+    if (s.gap) { if (was) { out.at(-1).b = s.end; out.at(-1).len += d; } else out.push({ a: s.start, b: s.end, at: acc, len: d }); }
+    was = !!s.gap; acc += d;
+  }
+  return out;
+}
+function closeGaps(list) {
+  if (!list.length) return;
+  edit.gaps = subtractR(edit.gaps, list.map(g => [g.a - 0.002, g.b + 0.002]));
+  changed(); if (view === 'live') seekOut(Math.min(list[0].at, Math.max(0, tlTotal() - 0.05)));
+  toast(`Gap${list.length > 1 ? 's' : ''} closed: everything after ${list.length > 1 ? 'them' : 'it'} moved left. Ctrl+Z undoes it.`);
+}
+$('#gapsBtn').onclick = () => closeGaps(gapGroups());
+
+// ---- drawing the box and dragging the area handles ----
+const innerX = e => e.clientX - $('#tlInner').getBoundingClientRect().left;
+const innerY = e => e.clientY - $('#tlInner').getBoundingClientRect().top;
+function edgeScroll(e) { const sc = $('#tlScroll'), r = sc.getBoundingClientRect(); if (e.clientX > r.right - 24) sc.scrollLeft += 18; else if (e.clientX < r.left + 24) sc.scrollLeft -= 18; }
+function dragMarq(e) {
+  edgeScroll(e);
+  const I = $('#tlInner').getBoundingClientRect(), x = Math.max(0, Math.min(I.width, innerX(e))), y = Math.max(0, Math.min(I.height, innerY(e)));
+  const L = Math.min(marq.x, x), R = Math.max(marq.x, x), T = Math.min(marq.y, y), B = Math.max(marq.y, y);
+  Object.assign($('#tlMarq').style, { display: 'block', left: L + 'px', top: T + 'px', width: R - L + 'px', height: B - T + 'px' });
+  picked = new Set(marq.base); area = null;
+  document.querySelectorAll('#tlInner .clip').forEach(c => { const r = c.getBoundingClientRect(); if (r.left - I.left < R && r.right - I.left > L && r.top - I.top < B && r.bottom - I.top > T) picked.add(clipKey(c)); });
+  showPicked();
+}
+function dragArea(e) {
+  edgeScroll(e);
+  const tot = tlTotal(), px = tot / $('#tlInner').offsetWidth;
+  let T = Math.max(0, Math.min(tot, (innerX(e) - areaDrag.off) * px)), acc = 0;
+  for (const s of [...segs, null]) { if (Math.abs(acc - T) < 6 * px) { T = acc; break; } if (s) acc += s.end - s.start; }  // snaps to where clips meet
+  const o = areaDrag.other;
+  area = areaDrag.side === 'L' ? { a: Math.min(T, o), b: o } : { a: o, b: Math.max(T, o) };
+  picked.clear(); showPicked();
+  tlTip(e, `${fmt(area.a)} – ${fmt(area.b)} · ${(area.b - area.a).toFixed(1)}s`);
+  seekSoon(() => seekOut(Math.max(0, Math.min(tot - 0.02, areaDrag && areaDrag.side === 'R' ? T - 0.04 : T))));
+}
+function endPicking() {
+  if (marq) { $('#tlMarq').style.display = 'none'; if (marq.moved) { tlDragged = true; setTimeout(() => tlDragged = false, 0); } marq = null; }
+  if (areaDrag) { areaDrag = null; tlTip(null, ''); if (area && area.b - area.a < MIN_PIECE) area = null; showPicked(); tlDragged = true; setTimeout(() => tlDragged = false, 0); }
+}
 
 // same rules as scripts/cut.py build_segments, so drags and cuts redraw instantly (the server's answer replaces it)
 function keepTimingLocal(W, cp, cw, pof, zoomOf) {  // same as keep_timing_segments in scripts/cut.py
@@ -2094,7 +2319,8 @@ function keepTimingLocal(W, cp, cw, pof, zoomOf) {  // same as keep_timing_segme
   }
   return segs_.filter(x => x.end - x.start > 0.05);
 }
-function localSegments() {
+const localSegments = () => applyTimeline(wordSegments());
+function wordSegments() {
   const W = P.words, pof = {}; P.phrases.forEach(p => p.words.forEach(i => pof[i] = p.id));
   const cp = new Set(edit.cutPhrases), cw = new Set(edit.cutWords);
   const zoomOf = i => +((edit.zoom || {})[String(pof[i])] || 1);
@@ -2120,7 +2346,9 @@ function localSegments() {
 function moveHead(T) {
   const tot = tlTotal(); if (!tot) return;
   if (scrub && scrub.moved) T = scrub.T;  // while scrubbing the head follows the mouse, not the (still seeking) video
+  headT = T;
   const h = $('#tlHead'); h.style.left = (T / tot * 100) + '%';
+  if (!area) $('#areaL').style.left = $('#areaR').style.left = h.style.left;
   const sc = $('#tlScroll'), x = T / tot * $('#tlInner').offsetWidth;
   if (!video.paused && (x < sc.scrollLeft || x > sc.scrollLeft + sc.clientWidth - 40)) sc.scrollLeft = x - 60;
 }
@@ -2159,7 +2387,7 @@ function fontFam(file) {
   return `'${loadedFonts[file]}', sans-serif`;
 }
 const stl = () => (P && P.style) || null;
-function selKept() { const cutP = new Set(edit.cutPhrases); return [...selected].sort((a, b) => a - b).filter(id => !cutP.has(id)); }
+function selKept() { const cutP = new Set(P.phrases.filter(phraseCut).map(p => p.id)); return [...selected].sort((a, b) => a - b).filter(id => !cutP.has(id)); }
 const defaultCapY = () => (P && P.style && P.style.captions && P.style.captions.y) ?? 0.52;
 function capPosOf(id) {
   const p = (edit.capPos || {})[id];
@@ -2180,8 +2408,7 @@ function placeCapDrag(pos) {
   const ids = P ? selKept() : [];
   if (!P || !ids.length || edit.captions === false || ![3, 4, 5].includes(step)) { el.style.display = 'none'; return; }
   const ph = phrase(ids[0]);
-  const cut = new Set(edit.cutWords);
-  const ws = ph.words.filter(i => !cut.has(i)).slice(0, 3).map(i => esc(P.words[i].w.replace(/[.,!?;:"]+/g, '').toUpperCase()));
+  const ws = ph.words.filter(i => !isCutW(i)).slice(0, 3).map(i => esc(P.words[i].w.replace(/[.,!?;:"]+/g, '').toUpperCase()));
   $('#capText').innerHTML = ws.map((w, k) => k === 0 ? `<span class="y">${w}</span>` : w).join(' ');
   pos = pos || capPosOf(ids[0]);
   const moved = !!(edit.capPos || {})[ids[0]];
@@ -2356,6 +2583,7 @@ function renderNotes() {
 // ================= saving =================
 function changed(skipUndo) {
   if (!skipUndo) recordUndo();
+  picked.clear(); area = null;
   try { segs = localSegments(); } catch (err) { console.warn('local segments', err); }
   previewStale = true;
   renderAll();
@@ -2390,7 +2618,7 @@ $('#phrases').addEventListener('click', e => {
   if (tag) { openGraphic(null, +tag.dataset.edit); return; }
   const row = e.target.closest('.phrase'); if (!row) return;
   const id = +row.dataset.id;
-  if (e.target.type === 'checkbox') { toggleIn(edit.cutPhrases, id, !e.target.checked); return changed(); }
+  if (e.target.type === 'checkbox') { e.target.checked ? keepPhrase(id) : toggleIn(edit.cutPhrases, id, true); return changed(); }
   if (e.shiftKey && anchor != null) {
     const [a, b] = [Math.min(anchor, id), Math.max(anchor, id)];
     if (!e.ctrlKey && !e.metaKey) selected.clear();
@@ -2417,7 +2645,7 @@ $('#phrases').addEventListener('dblclick', e => {
   const w = e.target.closest('.w'); if (!w || !P) return;
   closeWordMenu();
   const i = +w.dataset.i;
-  toggleIn(edit.cutWords, i, !edit.cutWords.includes(i));
+  toggleWord(i);
   changed();
 });
 function toggleIn(arr, v, on) { const k = arr.indexOf(v); if (on && k < 0) arr.push(v); if (!on && k >= 0) arr.splice(k, 1); arr.sort((a, b) => a - b); }
@@ -2425,7 +2653,7 @@ function applyToSelection(fn) {
   if (!selected.size) return toast('Select one or more phrases first (click a phrase on the right).');
   selected.forEach(fn); changed();
 }
-$('#tKeep').onclick = () => applyToSelection(id => toggleIn(edit.cutPhrases, id, false));
+$('#tKeep').onclick = () => applyToSelection(keepPhrase);
 $('#tCut').onclick = () => applyToSelection(id => toggleIn(edit.cutPhrases, id, true));
 document.querySelectorAll('[data-zoom]').forEach(b => b.onclick = () => applyToSelection(id => {
   const z = +b.dataset.zoom; if (z === 1) delete edit.zoom[id]; else edit.zoom[id] = z;
@@ -2459,8 +2687,7 @@ $('#textOn').onchange = e => { localStorage.setItem('liveText', e.target.checked
 let gDraft = null;
 function selWords() {
   const ids = [...selected].sort((a, b) => a - b);
-  const cut = new Set(edit.cutWords), cutP = new Set(edit.cutPhrases);
-  return ids.filter(id => !cutP.has(id)).flatMap(id => phrase(id).words).filter(i => !cut.has(i));
+  return ids.flatMap(id => phrase(id).words).filter(i => !isCutW(i));
 }
 // find when a piece of text is said: first selected word (after `from`) matching any of its first words
 function matchWord(text, words, from = 0) {
@@ -2573,6 +2800,9 @@ const fxLabel = id => fxInfo(id)?.label || id;
 function fxSpan(e) {  // same rule as spans() in scripts/effects.py, in output seconds
   const W = P.words, w = e.word; if (w == null || !W[w]) return null;
   const a = outTime(W[w].start), kind = fxInfo(e.fx)?.kind || 'hold', T = tlTotal();
+  const last = e.until ?? (kind === 'pulse' ? w : (P.phrases.find(p => p.words.includes(w))?.words.at(-1) ?? w));
+  let all = true; for (let i = w; i <= Math.max(w, last) && i < W.length; i++) all = all && goneW(i);
+  if (all) return null;
   let b;
   if (e.until != null) b = outTime(W[Math.min(e.until, W.length - 1)].end);
   else if (kind === 'pulse') b = a + (FX?.moment || 0.5);
@@ -2728,7 +2958,14 @@ function seekToPhrase(id) {
   const s = segs.find(s => s.end > ph.start);
   video.currentTime = s ? Math.max(ph.start - edit.lead, s.start) : ph.start;
 }
+let gapMute = null;
+function setGap(on) {  // an open gap plays black and silent, like the render
+  if (on === (gapMute !== null)) return;
+  stage.classList.toggle('inGap', on);
+  if (on) { gapMute = video.muted; video.muted = true; } else { video.muted = gapMute; gapMute = null; }
+}
 function tick() {
+  setGap(!!(P && view === 'live' && segAt(video.currentTime)?.gap));
   if (P && view === 'live') {
     const t = video.currentTime;
     if (!video.paused) {
@@ -2742,7 +2979,8 @@ function tick() {
     layoutVideo(currentZoom());
     const total = segs.reduce((a, s) => a + s.end - s.start, 0);
     $('#time').textContent = `${fmt(outTime(t))} / ${fmt(total)}`;
-    moveHead(outTime(t)); $('#tlTime').textContent = $('#time').textContent;
+    if (!video.seeking && !seekWant) seekT = null;
+    moveHead(seekT ?? outTime(t)); $('#tlTime').textContent = $('#time').textContent;
     highlightWord(t);
     drawLive(outTime(t)); liveCues(outTime(t)); fxBadge(outTime(t));
   } else if (P) {
@@ -2755,7 +2993,7 @@ function tick() {
 }
 let nowEl = null;
 function highlightWord(t) {
-  const i = P.words.findIndex(w => t >= w.start && t < w.end);
+  const i = gapMute !== null ? -1 : P.words.findIndex(w => t >= w.start && t < w.end);
   const el = i >= 0 ? document.querySelector(`.w[data-i="${i}"]`) : null;
   if (el === nowEl) return;
   nowEl?.classList.remove('now'); el?.classList.add('now'); nowEl = el;
@@ -2801,11 +3039,14 @@ document.addEventListener('keydown', e => {
   if (e.target.matches?.('textarea, input, select') || document.querySelector('.modal.show')) return;
   if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); return e.shiftKey ? redo() : undo(); }
   if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) { e.preventDefault(); return redo(); }
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 't' || e.key === 'T')) { e.preventDefault(); return sliceAtHead(); }
+  if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 's' || e.key === 'S')) return sliceAtHead();
+  if ((e.key === 'Delete' || e.key === 'Backspace') && (area || picked.size)) { e.preventDefault(); return area ? removeArea() : deletePicked(); }
   if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
   if (e.key === 'Home') { e.preventDefault(); toStart(); }
   if (step === 2 && (e.key === 'x' || e.key === 'X')) $('#tCut').click();
   if (step === 2 && (e.key === 'k' || e.key === 'K')) $('#tKeep').click();
-  if (e.key === 'Escape') { selected.clear(); renderPhrases(); renderTarget(); }
+  if (e.key === 'Escape') { endPicking(); clearPicked(); selected.clear(); renderPhrases(); renderTarget(); }
 });
 window.addEventListener('resize', () => layoutVideo(currentZoom()));
 
@@ -2837,6 +3078,8 @@ async function startRender(mode) {
   status(mode === 'final' ? 'Exporting final…' : 'Rendering preview…');
 }
 function exportFinal() {
+  const g = gapGroups().length;
+  if (g && !confirm(`The timeline still has ${g} open gap${g > 1 ? 's' : ''}, which will be black and silent in the video. Export anyway?\n\nTo close ${g > 1 ? 'them' : 'it'}, press Cancel and click ⇤ on the timeline.`)) return;
   if (edit.notes.some(n => n.status === 'open') && !confirm('Some notes are still waiting for your AI assistant. Export anyway?')) return;
   startRender('final');
 }

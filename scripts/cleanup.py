@@ -8,6 +8,7 @@ import re
 import sys
 
 import cut
+import timeline
 
 FILLERS = {"um", "umm", "uhm", "uh", "uhh", "er", "erm", "ah", "ahh", "hmm", "hm", "mm", "mhm"}
 # only when set off by a comma, so "I like it" and "you know the answer" are left alone
@@ -21,7 +22,7 @@ def norm(w):
 
 def suggest(words_data, edit):
     words, phrases = words_data["words"], words_data["phrases"]
-    cut_w, cut_p = set(edit.get("cutWords", [])), set(edit.get("cutPhrases", []))
+    cut_w, cut_p = set(edit.get("cutWords", [])) | timeline.gone(words, edit), set(edit.get("cutPhrases", []))
     phrase_of = {i: ph["id"] for ph in phrases for i in ph["words"]}
     live = lambda i: i not in cut_w and phrase_of.get(i) not in cut_p
     toks = [norm(w["w"]) for w in words]

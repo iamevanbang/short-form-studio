@@ -13,6 +13,7 @@ import copy
 import re
 
 import cleanup
+import timeline
 
 SCHEMA_VERSION = "1.0"
 MAX_OPS = 200
@@ -134,6 +135,8 @@ def op_restore_words(ctx, op):
     ws = words(ctx, op.get("words"))
     for i in ws:
         _toggle(ctx.edit["cutWords"], i, False)
+        if i in timeline.gone(ctx.words, ctx.edit):
+            timeline.restore(ctx.words, ctx.edit, ctx.words[i]["start"], ctx.words[i]["end"])
     return f"Put back {len(ws)} word(s)"
 
 
@@ -146,6 +149,9 @@ def op_remove_phrase(ctx, op):
 def op_restore_phrase(ctx, op):
     p = phrase(ctx, op.get("phrase"))
     _toggle(ctx.edit["cutPhrases"], p, False)
+    ws = ctx.phrases[p]["words"]
+    if set(ws) & timeline.gone(ctx.words, ctx.edit):
+        timeline.restore(ctx.words, ctx.edit, ctx.words[ws[0]]["start"], ctx.words[ws[-1]]["end"])
     return f"Put back phrase #{p}"
 
 

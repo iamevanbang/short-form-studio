@@ -30,6 +30,7 @@ import importer  # noqa: E402
 import cleanup  # noqa: E402
 import contentskills  # noqa: E402
 import themes  # noqa: E402
+import timeline  # noqa: E402
 import effects  # noqa: E402
 import contact_sheet  # noqa: E402
 import operations  # noqa: E402
@@ -278,7 +279,7 @@ def ai_request(name, instructions=""):
     video now, the studio's lists, the plan format, and their request. The video itself is never included."""
     words, edit = cut.load(name)
     fx, snd, sty = plan_lists()
-    cut_w, cut_p = set(edit["cutWords"]), set(edit["cutPhrases"])
+    cut_w, cut_p = set(edit["cutWords"]) | timeline.gone(words["words"], edit), set(edit["cutPhrases"])
     out = [f"I'm editing a short video in Short Form Studio. Please reply with ONLY a JSON editing plan (no other "
            f"text) that makes the changes I ask for at the end, using the operations and ids listed here.",
            "",
@@ -424,7 +425,8 @@ def history_list(name):
         e = h["edit"]
         out.append({"id": f.stem, "time": h["time"], "label": h.get("label", ""),
                     "summary": f"{len(e.get('cutPhrases', []))} phrases cut · {len(e.get('cutWords', []))} words cut · "
-                               f"{len(e.get('graphics', []))} graphics"})
+                               f"{len(e.get('graphics', []))} graphics"
+                               + (f" · {len(e['cutRanges'])} removed on the timeline" if e.get("cutRanges") else "")})
     return out
 
 

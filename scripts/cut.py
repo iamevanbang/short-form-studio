@@ -20,6 +20,7 @@ import effects
 import graphics
 
 ROOT = Path(__file__).resolve().parent.parent
+import timeline
 import settings  # noqa: E402  (the projects folder you chose)
 EDITS = DATA = None
 
@@ -56,6 +57,9 @@ DEFAULT_EDIT = {
     "emph": [],         # word indexes drawn bigger in the emphasis color
     "hideCaps": [],     # phrase ids with no captions
     "capRange": {},     # phrase id -> [first word, last word] that gets captions (the timeline's caption handles)
+    "splits": [],       # source seconds where a clip was sliced on the timeline (scripts/timeline.py)
+    "cutRanges": [],    # [[start, end], ...] source seconds removed on the timeline
+    "gaps": [],         # the parts of cutRanges whose space is still held open (black, silent) until closed
     "cutSounds": [],    # [[start, end], ...] source seconds: coughs/clicks/breaths removed (Clean up)
     "preciseCuts": True,  # cut points from the sound (ContentSkills cut.py) in renders
     "audio": {"level": True, "loudness": True, "polish": False, "sfx": True},
@@ -108,6 +112,7 @@ def picture(edit, info, zoom, w, h, src, out):
             f":flags=lanczos,setsar=1[{out}p];"
             f"[{out}g][{out}p]overlay=(W-w)/2:(H-h)/2[{out}]")
 FADE = 0.03
+BLACK = "drawbox=color=black:t=fill,"  # the picture of a gap held open on the timeline
 settings.on_change(_repoint)
 
 
@@ -182,6 +187,11 @@ def crop_box(W, H, cropX, cropY, zoom, ratio=9 / 16):
 
 
 def build_segments(words_data, edit):
+    """The clips of the video: the kept words, then the timeline's slices, removed areas and gaps."""
+    return timeline.apply(word_segments(words_data, edit), words_data["words"], edit)
+
+
+def word_segments(words_data, edit):
     words = words_data["words"]
     duration = words_data["duration"]
     phrase_of = {}
@@ -256,12 +266,27 @@ def keep_timing_segments(words, duration, kept, zoom_of):
 
 def render_segments(name, words_data, edit):
     """What a render cuts: precise (sound-aware) cut points unless turned off; word timings if that fails."""
+    live = build_segments(words_data, edit)
+
+    def timed(segs):
+        if not edit.get("cutRanges"):
+            return segs   # slices alone change nothing in the picture
+        whole = {(s["start"], s["end"]) for s in segs}
+        segs = timeline.apply(segs, words_data["words"], edit)
+        # sound-aware cuts can reach a little past a removed clip: drop a wordless scrap the timeline doesn't show
+        shown = lambda s: sum(max(0.0, min(s["end"], v["end"]) - max(s["start"], v["start"]))
+                              for v in live if not v.get("gap")) >= (s["end"] - s["start"]) / 2
+        segs = [s for s in segs if s["words"] or s.get("gap") or (s["start"], s["end"]) in whole or shown(s)]
+        while segs and segs[-1].get("gap"):
+            segs.pop()
+        return timeline.join(segs, edit)
+
     if edit.get("preciseCuts", True) and not edit.get("keepTiming"):
         try:
-            return contentskills.precise_segments(name, words_data, edit)
+            return timed(contentskills.precise_segments(name, words_data, edit))
         except Exception as e:  # never block a render on it
             print(f"precise cuts unavailable ({e}); using word timings")
-    return build_segments(words_data, edit)
+    return timeline.join(live, edit)
 
 
 def frame_shot(name, view, t, out):
@@ -288,7 +313,7 @@ def frame_shot(name, view, t, out):
     ass.write_text(graphics.events_to_ass(graphics.build_events(words_data, edit, segs, style), style), encoding="utf-8")
     esc = lambda p: p.resolve().as_posix().replace(":", "\\:")
     (fw, fh), (pw, ph) = size(edit, "final"), size(edit, "preview")
-    fc = (picture(edit, info, seg["zoom"], fw, fh, f"[0:v]setpts=PTS-STARTPTS+{t_out:.3f}/TB,", "pv")
+    fc = (picture(edit, info, seg["zoom"], fw, fh, f"[0:v]setpts=PTS-STARTPTS+{t_out:.3f}/TB,{BLACK if seg.get('gap') else ''}", "pv")
           + f";[pv]ass=filename='{esc(ass)}':fontsdir='{esc(FONTS)}',scale={pw}:{ph}[o]")
     try:
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{t:.3f}", "-i", str(src), "-frames:v", "1",
@@ -327,9 +352,9 @@ def render(name, mode="preview", progress=None, frame=None):
         cmd += ["-ss", f"{sg['start']:.3f}", "-to", f"{sg['end']:.3f}", "-i", voice]
     for n, sg in enumerate(segs):
         d = sg["end"] - sg["start"]
-        chains.append(picture(edit, info, sg["zoom"], out_w, out_h, f"[{n}:v]setpts=PTS-STARTPTS,fps={info['fps']},", f"v{n}"))
+        chains.append(picture(edit, info, sg["zoom"], out_w, out_h, f"[{n}:v]setpts=PTS-STARTPTS,fps={info['fps']},{BLACK if sg.get('gap') else ''}", f"v{n}"))
         chains.append(
-            f"[{n + k if voice != src else n}:a]asetpts=PTS-STARTPTS,aformat=sample_rates=48000:channel_layouts=stereo,"
+            f"[{n + k if voice != src else n}:a]asetpts=PTS-STARTPTS,{'volume=0,' if sg.get('gap') else ''}aformat=sample_rates=48000:channel_layouts=stereo,"
             f"afade=t=in:d={FADE},afade=t=out:st={max(0, d - FADE):.3f}:d={FADE}[a{n}]"
         )
     joined = "".join(f"[v{n}][a{n}]" for n in range(len(segs)))

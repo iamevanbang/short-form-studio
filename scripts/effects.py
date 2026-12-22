@@ -19,6 +19,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import graphics
+import timeline
 
 ROOT = Path(__file__).resolve().parent.parent
 ENGINE_DIR = ROOT / "third_party" / "contentskills" / "library" / "_shared"
@@ -82,12 +83,16 @@ def spans(words_data, edit, segs):
     words = words_data["words"]
     tl = graphics.Timeline(segs)
     phrase_end = {i: ph["words"][-1] for ph in words_data["phrases"] for i in ph["words"]}
+    lost = timeline.gone(words, edit)
     out = []
     for n, e in enumerate(edit.get("effects") or []):
         fx, w = e.get("fx"), e.get("word")
         if fx not in KIND or w is None or not 0 <= w < len(words):
             continue
         kind = KIND[fx]
+        last = e["until"] if e.get("until") is not None else w if kind == "pulse" else phrase_end.get(w, w)
+        if lost and all(i in lost for i in range(w, max(w, last) + 1)):
+            continue   # everything it plays on was removed on the timeline
         a = tl.out(words[w]["start"])
         if e.get("until") is not None:
             b = tl.out(words[min(e["until"], len(words) - 1)]["end"])
