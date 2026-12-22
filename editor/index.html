@@ -9,8 +9,8 @@
     --bg: #111214; --panel: #1a1c1f; --line: #2a2d31; --text: #e8e8e6; --dim: #a3a7ac;
     --accent: #e8b04a; --keep: #3f8f6b; --cut: #a8473f; --sel: #2c3a4f; --done: #3f8f6b; --purple: #d6a8ef;
   }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; height: 100vh; display: flex; flex-direction: column; }
+  * { box-sizing: border-box; scrollbar-color: #4a4f56 transparent; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; height: 100vh; min-height: 520px; min-width: 960px; display: flex; flex-direction: column; }
   button, select, textarea, input { font: inherit; color: inherit; }
   button { background: #24272b; border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
   button:hover { border-color: #444a50; }
@@ -43,18 +43,18 @@
   .step.done .num::after { content: "✓"; font-size: 10px; }
   .step.active { color: var(--accent); background: #2a2516; }
   .step.active .num { background: var(--accent); color: #1a1408; }
-  main { flex: 1; display: grid; min-height: 0; --dock: 180px;
+  main { flex: 1; display: grid; min-height: 0; --dock: 216px;   /* the timeline: its bar, ruler, five tracks and a scrollbar */
     grid-template-columns: 76px minmax(380px, 36vw) 1fr; grid-template-rows: minmax(0, 1fr) var(--dock);
     grid-template-areas: "rail panel player" "dock dock dock"; }
   #right { grid-area: panel; border-right: 1px solid var(--line); }
   #left { grid-area: player; }
   #dock { grid-area: dock; display: grid; grid-template-columns: 96px 1fr; grid-template-rows: auto 1fr; border-top: 1px solid var(--line); background: #141619; min-width: 0; }
   #tlBar { grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; padding: 3px 12px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--dim); }
-  #tlBar .hint { font-size: 12px; } #tlBar button.icon { min-width: 26px; font-size: 14px; padding: 0 6px; line-height: 20px; }
+  #tlBar .hint { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; } #tlBar > :not(.hint) { flex: none; } #tlBar button.icon { min-width: 26px; font-size: 14px; padding: 0 6px; line-height: 20px; }
   #tlNames { border-right: 1px solid var(--line); font-size: 12px; color: var(--dim); padding-top: 4px; }
   #tlNames > div { height: 25px; display: flex; align-items: center; padding-left: 10px; margin-bottom: 4px; white-space: nowrap; }
   #tlNames .rh { height: 20px; margin-bottom: 4px; }
-  #tlScroll { overflow-x: auto; overflow-y: hidden; padding: 4px 12px 0 0; min-width: 0; }
+  #tlScroll { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; padding: 4px 12px 0 0; min-width: 0; }
   #tlInner { position: relative; min-width: 100%; cursor: pointer; }
   #ruler { position: relative; height: 20px; margin-bottom: 4px; border-bottom: 1px solid var(--line); font-size: 10.5px; color: var(--dim); }
   #ruler i { position: absolute; bottom: 0; height: 5px; border-left: 1px solid #3a3e44; }
@@ -142,9 +142,9 @@
   #stylePanel .notes { color: #c9cbcd; font-size: 13px; margin: 10px 0 0; }
   #stylePanel .sheets { display: flex; gap: 6px; flex-wrap: wrap; }
   #stylePanel .sheets img { height: 120px; border-radius: 4px; border: 1px solid var(--line); }
-  .knobs { display: grid; grid-template-columns: 150px 1fr 56px; gap: 6px 10px; align-items: center; font-size: 13px; }
+  .knobs { display: grid; grid-template-columns: minmax(96px, 150px) minmax(0, 1fr) 48px; gap: 6px 10px; align-items: center; font-size: 13px; }
   .knobs .grp { grid-column: 1 / -1; color: var(--accent); font-weight: 600; margin-top: 8px; }
-  .knobs label { color: var(--dim); }
+  .knobs label { color: var(--dim); } .knobs select, .knobs input[type=range] { width: 100%; min-width: 0; }
   .knobs input[type=color] { width: 48px; height: 26px; padding: 0; border: 1px solid var(--line); background: none; }
   .knobs output { color: var(--dim); font-variant-numeric: tabular-nums; }
   #gfxLayer { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
@@ -380,6 +380,28 @@
   button.primary kbd { color: inherit; border-color: currentColor; opacity: .65; }
   #selClear { color: var(--dim); text-decoration: none; white-space: nowrap; margin-left: 4px; }
   #selClear:hover { color: var(--text); text-decoration: underline; }
+  /* laptops (1366×768, or a bigger screen with Windows scaling): the side panel scrolls as one, with its buttons kept in
+     view, instead of squeezing the word list; the steps and the timeline get slimmer so all of them fit */
+  @media (max-height: 780px) {
+    #right { overflow: hidden auto; scrollbar-width: thin; }
+    #guide, #tools, #notebox, #stepFoot { flex: none; }
+    #guide { max-height: none; padding: 9px 16px; }
+    #tools { position: sticky; top: 0; z-index: 4; background: var(--panel); padding: 7px 16px; }
+    #phrases, #stylePanel { flex: 1 0 auto; overflow: visible; }
+    .phrase { scroll-margin: 120px 0 64px; }
+    #notebox { position: sticky; bottom: 44px; z-index: 5; max-height: 30vh; overflow-y: auto; }
+    #right:has(#noteDetails[open]) #tools { position: static; }   /* the Ask AI box needs the room */
+    #stepFoot { position: sticky; bottom: -1px; z-index: 6; padding: 7px 12px; flex-wrap: wrap; } #stepFoot .spacer { min-width: 0; } #stepFoot .primary { padding: 5px 9px; }
+    #steps { padding: 6px; gap: 2px; overflow-y: auto; scrollbar-width: none; }
+    .step { padding: 5px 2px 4px; gap: 1px; } .step svg { width: 19px; height: 19px; }
+  }
+  @media (max-height: 680px) {
+    main { --dock: 182px; }
+    .track { height: 20px; margin-bottom: 3px; } #tlNames > div { height: 20px; margin-bottom: 3px; }
+    #tlNames .rh, #ruler { height: 18px; } .clip { top: 1px; bottom: 1px; line-height: 17px; } .cue { top: 4px; }
+    #left { padding: 8px 16px; gap: 5px; }
+  }
+  @media (max-height: 560px) { .step { padding: 3px 2px 2px; } #steps { padding: 3px 6px; gap: 0; } .step svg { width: 17px; height: 17px; } }
   /* nothing open: Shape picks the shape of the next video; no fill or framing to set */
   body.noVideo #fillRow, body.noVideo #cropRow { display: none !important; }
 </style>
@@ -544,7 +566,7 @@
     <div id="importProgress">
       <div class="stage"><span id="ipLabel">Uploading…</span><span id="ipPct">0%</span></div>
       <div class="bar"><div id="ipBar"></div></div>
-      <div style="font-size:12px;color:var(--dim)" id="ipHint">Converting to an editable copy, then transcribing every word. About 1–2 minutes for a 60-second video.</div>
+      <div style="font-size:12px;color:var(--dim)" id="ipHint">Converting to an editable copy, then transcribing every word. The time depends on the clip's length and this computer; a 4K phone clip takes longest.</div>
     </div>
     <div class="tips"><b>For the best result when filming</b>
       <ul>
@@ -854,7 +876,7 @@ const getK = (o, k) => k.split('.').reduce((a, b) => a && a[b], o);
 const setK = (o, k, v) => { const ks = k.split('.'); const last = ks.pop(); ks.reduce((a, b) => a[b], o)[last] = v; };
 function renderStylePanel() {
   const sid = curStyleId(), st = STY.styles.find(x => x.id === sid) || STY.styles[0];
-  if (!st) { $('#stylePanel').innerHTML = '<p>No styles yet.</p>'; return; }
+  if (!st) { $('#stylePanel').innerHTML = '<p>No styles found. Check in ⚙ Settings that your projects folder is there and can be written to, then reload this page.</p>'; return; }
   const busy = st.job && st.job.state === 'running';
   const knobs = KNOBS.map(([k, label, type, min, max, stepv]) => {
     if (!label) return `<div class="grp">${k}</div>`;
@@ -1206,7 +1228,7 @@ const TOURS = {
     { el: '#drop', t: 'Add your video', x: 'Drag the video file here, or click to choose it. A phone video straight from your camera roll is perfect, and it stays on your computer.' },
     { el: '#promptIn', t: 'Names and jargon (optional)', x: 'List words the transcript might misspell, like product or people\'s names.' },
     { el: '#keepTimingIn', t: 'Already edited?', x: 'Tick this only if the video already has its own cuts or transitions. Otherwise the studio trims your pauses for you.' },
-    { el: '#drop', t: 'That\'s it', x: 'After you add the file it\'s copied and every word is transcribed. Usually under a minute.', go: 'Drop or choose your video' },
+    { el: '#drop', t: 'That\'s it', x: 'After you add the file it\'s copied and every word is transcribed. A short clip takes a minute or two; long 4K clips take longer.', go: 'Drop or choose your video' },
   ],
   0: [
     { el: '#stylePanel .row', t: 'Pick your look', x: 'Your style is how captions and titles look. It\'s saved and reused for every video.' },
@@ -2865,6 +2887,7 @@ function upload(file) {
   xhr.send(file);
 }
 function watchImport(name) {
+  let stage = '', since = 0, from = 0;
   const timer = setInterval(async () => {
     const { data } = await api('/api/imports');
     const j = data.find(j => j.name === name); if (!j) return;
@@ -2882,7 +2905,13 @@ function watchImport(name) {
       }, 500);
       return;
     }
-    ipShow(j.stage === 'converting' ? 'Step 1 of 2: making an editable copy…' : 'Step 2 of 2: transcribing every word…', j.progress);
+    if (j.stage !== stage) { stage = j.stage; since = Date.now(); from = j.progress; }
+    const s = (Date.now() - since) / 1000, left = j.progress - from > .03 && s > 5 ? s / (j.progress - from) * (1 - j.progress) : 0;
+    const eta = !left ? '' : left > 90 ? ` About ${Math.round(left / 60)} min left.` : ' Under 2 min left.';
+    ipShow({ converting: 'Step 1 of 2: making an editable copy…', model: 'Downloading the speech model (about 470 MB, only this once)…' }[j.stage] || 'Step 2 of 2: transcribing every word…', j.progress);
+    if (j.stage === 'model') $('#ipPct').textContent = '';
+    $('#ipHint').textContent = { converting: 'Long 4K or HDR phone clips take the longest here: often longer than the clip itself.', model: 'Later imports skip this. It needs an internet connection.' }[j.stage] ?? 'Turning your speech into text on this computer. Nothing is uploaded.';
+    $('#ipHint').textContent += eta;
   }, 700);
 }
 

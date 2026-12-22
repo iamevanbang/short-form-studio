@@ -13,6 +13,7 @@ import json
 import re
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import cut
@@ -59,10 +60,15 @@ def probe(path):
         raise ValueError("That file has no video track.")
     if not a:
         raise ValueError("That file has no audio track, so it can't be transcribed.")
+    w, h = v["width"], v["height"]
+    turn = next((x["rotation"] for x in v.get("side_data_list", []) if "rotation" in x), 0)
+    if round(abs(float(turn))) % 180 == 90:
+        w, h = h, w
     num, den = (v.get("avg_frame_rate") or "30/1").split("/")
     fps = int(num) / int(den) if int(den) else 30.0
     fps = min((24, 25, 30, 50, 60), key=lambda f: abs(f - fps))
     return {
+        "width": w, "height": h,   # as shown: a phone's sideways pixels already turned upright
         "duration": float(data["format"].get("duration", 0)),
         "fps": fps,
         "hdr": v.get("color_transfer") in ("arib-std-b67", "smpte2084"),
@@ -70,25 +76,52 @@ def probe(path):
     }
 
 
-def normalize(src, dest, progress=None):
+def working_size(w, h, frame="auto"):
+    """(width, height) of the editable copy. Exports are 1080 pixels across their short side, so a 4K clip is brought
+    down to that: converting it takes about a third of the time, and nothing in the export gets softer. A sideways clip
+    that will be cropped to a vertical video keeps 1920 lines, because the crop only uses a narrow strip of it."""
+    short = 1920 if frame == "9:16" and w > h else 1080
+    if min(w, h) <= short:
+        return w, h
+    k = short / min(w, h)
+    return round(w * k / 2) * 2, round(h * k / 2) * 2
+
+
+def normalize(src, dest, progress=None, frame="auto"):
     info = probe(src)
-    vf = [TONEMAP] if info["hdr"] else []
+    w, h = working_size(info["width"], info["height"], frame)
+    vf = [f"scale={w}:{h}"] if (w, h) != (info["width"], info["height"]) else []   # first: HDR conversion is per pixel
+    if info["hdr"]:
+        vf.append(TONEMAP)
     vf += [f"fps={info['fps']}", "format=yuv420p"]
-    cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(src), "-vf", ",".join(vf),
+    # the graphics chip reads the phone's video when it can; if that goes wrong, the processor does it all
+    try:
+        _convert(src, dest, vf, info, progress, ["-hwaccel", "auto"])
+    except RuntimeError:
+        _convert(src, dest, vf, info, progress, [])
+    return info
+
+
+def _convert(src, dest, vf, info, progress, decode):
+    cmd = ["ffmpeg", "-y", "-v", "error", *decode, "-i", str(src), "-vf", ",".join(vf),
            "-c:v", "libx264", "-preset", "veryfast", "-crf", "16",
            "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
            "-movflags", "+faststart", "-progress", "pipe:1", "-nostats", str(dest)]
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    with tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as log:   # not a pipe: a full one would stall it
+        _run(cmd, log, info, progress)
+
+
+def _run(cmd, log, info, progress):
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=log, text=True)
     for line in proc.stdout:
         if line.startswith("out_time_us=") and progress and info["duration"]:
             try:
                 progress(min(1.0, int(line.split("=")[1]) / 1e6 / info["duration"]))
             except ValueError:
                 pass
-    err = proc.stderr.read()
     if proc.wait() != 0:
-        raise RuntimeError(err.strip()[-1500:])
-    return info
+        log.seek(0)
+        raise RuntimeError(log.read().strip()[-1500:])
 
 
 def suggest_frame(video):
@@ -98,7 +131,7 @@ def suggest_frame(video):
 
 
 def import_video(src, name, prompt="", progress=None, frame="auto"):
-    """progress(stage, fraction) with stage in: converting, transcribing.
+    """progress(stage, fraction) with stage in: converting, model (first time only: downloading it), transcribing.
     frame: "9:16", "16:9", "1:1", or "auto" (from the clip's shape). A clip much taller than the frame
     (a phone clip in a wide video) is shown whole on blurred sides instead of being cropped to a thin strip."""
     src = Path(src)
@@ -107,7 +140,9 @@ def import_video(src, name, prompt="", progress=None, frame="auto"):
     if src.resolve() != original.resolve():
         shutil.move(str(src), original) if src.parent == INCOMING else shutil.copy2(src, original)
     dest = TAKES / f"{name}.mp4"
-    info = normalize(original, dest, lambda f: progress and progress("converting", f))
+    info = normalize(original, dest, lambda f: progress and progress("converting", f), frame)
+    if progress and not transcribe.model_ready():
+        progress("model", 0.0)
     transcribe.transcribe(dest, cut.EDITS / f"{name}.words.json", prompt,
                           progress=lambda f: progress and progress("transcribing", f))
     _, edit = cut.load(name)  # creates the default edit file

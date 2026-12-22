@@ -11,7 +11,7 @@ styles/settings.json
 # personal style notes
 taste.md
 # Styles built from someone's reference video: publish only after checking the notes/name are fine to share
-styles/ref-*.json
+styles/*.json
 
 # Logs, caches
 editor/studio.log

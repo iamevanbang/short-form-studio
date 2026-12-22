@@ -97,6 +97,23 @@ def style_from(tid):
             "captions": c, "hook": h, "stat": st, "list": ls}
 
 
+STARTERS = ("glass", "historical", "tech", "psychedelic", "futuristic")   # the rest are in "New style from a theme"
+
+
+def add_starters():
+    """Give a studio without any style some to pick from (a new install has none). Never touches existing styles."""
+    if graphics.list_styles():
+        return False
+    graphics.save_style({**json.loads(json.dumps(graphics.FALLBACK_STYLE)), "id": "basic", "name": "Bold Poppins, yellow word",
+                         "notes": "The studio's own look: bold white captions, the spoken word in yellow. Adjust with Quick tweaks."})
+    for tid in STARTERS:
+        graphics.save_style({**style_from(tid), "id": tid})
+    s = graphics.settings()
+    if not (graphics.STYLES / f"{s.get('defaultStyle')}.json").exists():   # "basic" is how videos looked without any style
+        (graphics.STYLES / "settings.json").write_text(json.dumps({**s, "defaultStyle": "basic"}, indent=1), encoding="utf-8")
+    return True
+
+
 def _lum(hex_color):
     x = hex_color.lstrip("#")
     r, g, b = (int(x[i:i + 2], 16) / 255 for i in (0, 2, 4))

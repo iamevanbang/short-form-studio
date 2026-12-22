@@ -37,23 +37,43 @@ def load_audio(video, sr=16000):
 _model = None
 
 
+def model_ready(model_name="small.en"):
+    """False when the first transcription will have to download the speech model (about 470 MB)."""
+    if _model is not None:
+        return True
+    from faster_whisper.utils import download_model
+    try:
+        return bool(download_model(model_name, local_files_only=True))
+    except Exception:
+        return False
+
+
 def transcribe(video, out, prompt="", model_name="small.en", progress=None):
     """Transcribe video -> words.json at out. progress(fraction) is called as it goes."""
     global _model
     if _model is None:
-        _model = WhisperModel(model_name, device="cpu", compute_type="int8")
+        here = model_ready(model_name)
+        try:
+            _model = WhisperModel(model_name, device="cpu", compute_type="int8")
+        except Exception as e:
+            if here:
+                raise
+            raise RuntimeError("The speech model (about 470 MB) couldn't be downloaded. Check your internet connection, "
+                               f"then import the video again. ({str(e)[:160]})") from e
     segments, info = _model.transcribe(
         load_audio(video),
         word_timestamps=True,
         initial_prompt=FILLER_PROMPT + (prompt or ""),
         vad_filter=False,  # keep every pause so cuts are exact
     )
+    if progress:
+        progress(0.0)
     words = []
     for seg in segments:
         for w in seg.words or []:
             words.append({"w": w.word.strip(), "start": round(w.start, 3), "end": round(w.end, 3)})
-            if progress and info.duration:
-                progress(min(1.0, w.end / info.duration))
+        if progress and info.duration:
+            progress(min(1.0, seg.end / info.duration))
 
     phrases, cur = [], []
     for i, w in enumerate(words):

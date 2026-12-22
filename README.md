@@ -30,7 +30,7 @@ Claude downloads the studio, checks your computer, tells you what's missing and 
 | Step | What you do |
 |---|---|
 | **1 · Style** | Pick the look of your captions and titles. Start from one of 17 ready-made themes, or build a style from a video you like. Set it once and reuse it for every video. |
-| **2 · Import** | Bring in your take. Every word is transcribed automatically, on your computer. Choose a vertical short, a wide or a square video (it matches your clip unless you pick), and switch any time with **Shape** under the video. A tall phone clip in a wide video can show whole, on **blurred sides**. |
+| **2 · Import** | Bring in your take (.MOV, .MP4, HDR or not). Every word is transcribed automatically, on your computer. Choose a vertical short, a wide or a square video (it matches your clip unless you pick), and switch any time with **Shape** under the video. A tall phone clip in a wide video can show whole, on **blurred sides**. |
 | **3 · Words** | Your video becomes text. Untick a phrase or click a word to cut it. **✨ Clean up** removes ums, stutters and restarted lines in one click. |
 | **4 · Text** | Add hook titles, big stats and lists right as you say them. Captions are added for you. Add effects like glitch, VHS or a flash (60 to choose from). |
 | **5 · Preview** | Render the real thing at low resolution and check it. |
@@ -94,6 +94,9 @@ What it may install (all free):
 | FFmpeg full build (winget `Gyan.FFmpeg`) | cuts video, draws captions | ~200 MB |
 | faster-whisper, numpy, fonttools, opencv-python (pip) | transcription, fonts, effects | ~250 MB |
 | Speech model `small.en` (Hugging Face) | turns your speech into text, on your computer | ~470 MB |
+
+[Blotato ContentSkills](https://github.com/blotato/contentskills) (themes, effects and sounds) comes with the studio, so
+there's nothing extra to install for it.
 
 ### Doing it yourself
 

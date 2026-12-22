@@ -19,11 +19,19 @@ their OK.
 
 1. **Check.** Run (it changes nothing):
    `powershell -NoProfile -ExecutionPolicy Bypass -File setup\check.ps1`
-   Read the readable report and the `SFS_CHECK_JSON` line. Required: windows, python, packages, ffmpeg, disk.
-   Optional: model (downloads on first import anyway), shortcut. `winget` is needed only to install Python or FFmpeg.
-2. **Tell them what you found**, as a short list: what's already there and what's missing. If everything required
-   is there, skip to step 5.
-3. **Ask once before installing**, naming each piece, where it comes from and its rough download size:
+   Read the readable report and the `SFS_CHECK_JSON` line. Required: windows, python, packages, ffmpeg, contentskills,
+   disk. Recommended: model (without it, the first import downloads it and looks stuck). Optional: shortcut. `winget`
+   is needed only to install Python or FFmpeg.
+   Always run this check before starting the studio on a computer for the first time, even if they only asked to
+   download or open it.
+2. **Tell them what you found**, as a short list: what's already there and what's missing. Always name these three,
+   because the studio can't work without them: **FFmpeg** (cuts video, draws captions), **faster-whisper** (turns
+   speech into text, in `packages`) and **Blotato ContentSkills** (themes, effects and sounds). ContentSkills comes
+   with the studio in `third_party/contentskills`, so there's nothing to install: say it's included. If the check says
+   its files are missing, download the studio again; don't fetch ContentSkills separately. If everything required and
+   the speech model are there, skip to step 5.
+3. **Ask before installing. Never skip this question when something is missing**, and don't start the studio with a
+   required piece missing. Ask once, naming each missing piece, where it comes from and its rough download size:
    - Python 3.12 from python.org, via winget `Python.Python.3.12` (about 30 MB)
    - FFmpeg full build from gyan.dev, via winget `Gyan.FFmpeg` (about 200 MB). It draws captions and cuts video.
    - Python packages from PyPI: faster-whisper, numpy, fonttools, opencv-python (about 250 MB with their

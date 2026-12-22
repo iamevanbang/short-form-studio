@@ -96,6 +96,7 @@ def style_payload(style):
 
 
 def styles_payload():
+    themes.add_starters()   # a new install, or a new projects folder: never an empty list
     default = graphics.settings().get("defaultStyle")
     return {
         "default": default,
@@ -1012,6 +1013,10 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    try:
+        themes.add_starters()
+    except OSError:
+        pass   # the projects folder's drive isn't there right now
     print(f"Draft editor on http://localhost:{PORT}")
     class Server(ThreadingHTTPServer):
         allow_reuse_address = False   # Windows would otherwise let a second copy share the port and split requests

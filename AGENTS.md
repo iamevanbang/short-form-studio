@@ -9,8 +9,9 @@ operations, editing rules, security). This file only adds agent-specific setup.
    synced folder): `git clone https://github.com/iamevanbang/short-form-studio.git`, or download
    https://github.com/iamevanbang/short-form-studio/archive/refs/heads/main.zip and unzip it.
 2. Check (changes nothing): `powershell -NoProfile -ExecutionPolicy Bypass -File setup\check.ps1`. Tell the person
-   what's there and what's missing.
-3. Ask once before installing, naming each piece, its source and rough size: Python 3.12 (winget, ~30 MB), FFmpeg
+   what's there and what's missing, always naming FFmpeg, faster-whisper and Blotato ContentSkills (included in
+   `third_party/`, nothing to install; if its files are missing, download the studio again).
+3. Never skip this when something is missing: ask once before installing, naming each piece, its source and rough size: Python 3.12 (winget, ~30 MB), FFmpeg
    full build (winget `Gyan.FFmpeg`, ~200 MB), the pip packages in `requirements.txt` (~250 MB), the speech model
    `small.en` (~470 MB), a desktop shortcut. winget accepts each package's license for them; say so.
 4. Install only what they approve:
