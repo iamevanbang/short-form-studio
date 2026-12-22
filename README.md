@@ -39,7 +39,7 @@ Claude downloads the studio, checks your computer, tells you what's missing and 
 You also get:
 - **A timeline like a video editor.** Drag the playhead to scrub. Drag a block's front or back handle to make it shorter or longer, or drag the whole block to move it. Caption handles choose which words of a phrase get captions; sound effects can be dragged earlier or later.
 - **Slice, select and remove on the timeline.** **✂ Slice at playhead** (or `S`) cuts a clip in two. Drag a box around blocks and press `Delete` to remove them; the space stays open (black and silent) until you click **⇤ Close gap**, which moves everything after it left. To drop a stretch in one go, drag the red **[ ]** beside the playhead around it and click **✂ Remove selected area**. Text, effects, captions and sounds stay in sync.
-- **Motion graphics (🎞 Visuals).** Cover the picture with a drawn animation while your voice keeps playing: a phone being scrolled, text messages, notifications, a counting number or a chart. Pick a ready-made one and change its words, or describe what you want (“someone scrolling on their phone”) and your AI assistant designs it in your style's colors. You see it playing before you say yes, and you can ask for changes. They're clean drawn animations, not realistic footage.
+- **✨ Animated B-roll.** Click a sentence, click **✨ Animated B-roll**, and a drawn animation covers it (or floats over the picture) while your voice keeps playing: a 3D phone being scrolled, notifications, a clock or countdown, a big number, a chart, a search being typed, or steps. The number lands as you say it, and the animation follows its words when you cut. No AI needed. Or describe it and your AI assistant sets it up. See [Animated B-roll](#animated-b-roll).
 - **A live draft.** Plays your edit instantly, skipping cuts, with captions and titles drawn on top.
 - **Undo, redo and a full history.** Go back to any saved version of an edit.
 - **Guidance for first-timers.** A two-minute welcome video and tip bubbles on each step. Tick *"don't pop up tips anymore"* once you're comfortable; **？ Tour** brings them back.
@@ -72,6 +72,26 @@ Either way, the assistant sees your transcript and notes, so they go to that AI 
 stays on your computer.
 
 ---
+
+## Animated B-roll
+
+1. In the **Text** step, click the phrase(s) it should cover, then **✨ Animated B-roll**.
+2. Pick a kind, change the words, number, color and motion, and choose the word it lands on. See it in 9:16, 16:9 and 1:1.
+3. Click **Apply**. It's on the live draft right away. Click it on the timeline's **🎞 B-roll** row to change, turn off or
+   delete it, or drag its ends. Undo works as always.
+4. Render or export as usual. The studio first draws the animations at full size (**✨ Prepare animations** in the Export
+   step does that ahead of time), so keep the tab open until the render itself starts. One edit gives all three shapes.
+
+**Ideas from your AI.** **💡 Suggest B-roll** reads the words you selected, or the whole transcript, and proposes a few
+animations. You see each one playing, with its reason, and tick, edit or skip it. Nothing is added until you apply.
+
+**What leaves your computer.** Making, previewing and exporting animations works offline. Only when you ask the AI for one
+does text go to your AI provider: the words shown in the dialog plus the list of animations (or, in the AI notes box, the
+transcript and edit, as with any AI request). It counts toward your plan's usage. Your video and sound are never
+sent. Reopening or exporting never asks the AI again.
+
+**What it isn't.** These are drawings. The studio doesn't make realistic footage of people or places and has no stock
+library; film those yourself. A person scrolling becomes a phone that scrolls.
 
 ## Install (Windows)
 
@@ -136,6 +156,9 @@ If you already have styles of your own, updates never change or add to them.
 |---|---|
 | The browser says it can't reach the page | Run `setup\check.ps1` and install whatever it marks `[NEED]`, then start the studio again. |
 | The first import says "Downloading the speech model" | That's about 470 MB and happens once. Keep the PC online until it's done. |
+| "3D isn't available" in ✨ Animated B-roll | The browser can't use the graphics card right now. The flat version of the phone works everywhere. For 3D, turn on hardware acceleration in the browser's settings and restart it. |
+| "The animation … isn't drawn yet" | Open the project in the studio and click **✨ Prepare animations** in the Export step, then render again. This happens when rendering from a terminal. |
+| Drawing animations stops with "Not enough disk space" | Full-size clips are large while they're kept (about 100 MB for five seconds). Free some space, or click **Clear drawn animations** in ⚙ Settings; they're drawn again when needed. |
 | An import takes very long | Look at which step it's on. Making the editable copy is slow for long 4K or HDR clips; filming in 1080p is much faster. |
 | The Style step is empty, or has no **🎨 New style from a theme** button | That was a fault in version 1.0.0. Click **⬆ Update**, then reload the page. |
 | Captions are missing from the exported video | FFmpeg is a build without libass. Install the full build (`setup\install.ps1 -FFmpeg`). |

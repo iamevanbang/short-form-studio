@@ -230,9 +230,12 @@ def mix(src, out, sounds=(), loudness=True, polish=False):
         plan["voiceEq"] = "voice"
     plan_file = Path(out).with_suffix(".mix-plan.json")
     plan_file.write_text(json.dumps(plan), encoding="utf-8")
+    part = Path(out).with_suffix(".part.mp4")      # the last good video stays until this one is complete
     try:
-        _run([PIPE / "sounds.py", src, out, plan_file])
+        _run([PIPE / "sounds.py", src, part, plan_file])
+        part.replace(out)
     finally:
+        part.unlink(missing_ok=True)
         plan_file.unlink(missing_ok=True)
     rep = Path(plan["report"])
     return json.loads(rep.read_text(encoding="utf-8")) if rep.exists() else {}

@@ -28,6 +28,7 @@ def env():
     global _ENV
     if _ENV is None:
         import atexit, shutil
+        os.environ.setdefault("SFS_REAL_HOME", os.environ.get("USERPROFILE", ""))    # Edge needs the real one to start
         _ENV = make()
         os.environ.update(_ENV)
         atexit.register(shutil.rmtree, _ENV["SFS_TEST_ROOT"], True)
@@ -39,6 +40,29 @@ def add_project(name):
     data = Path(env()["SFS_TEST_ROOT"]) / "data"
     src = json.loads((data / "edits" / "fixture.words.json").read_text(encoding="utf-8"))
     (data / "edits" / f"{name}.words.json").write_text(json.dumps(src), encoding="utf-8")
+    (data / "edits" / f"{name}.edit.json").unlink(missing_ok=True)
+    return name
+
+
+# a 24 s take for the animated b-roll tests: a moving picture, known word times, and a beep the moment "three" is said
+BROLL_WORDS = [("Every", 1.0, 1.4), ("day", 1.45, 1.8), ("I", 1.85, 2.0), ("lose", 2.05, 2.5), ("three", 3.0, 3.4), ("hours", 3.45, 3.9), ("to", 4.0, 4.2), ("scrolling.", 4.3, 5.9),
+               ("Then", 7.0, 7.4), ("I", 7.5, 7.6), ("put", 7.7, 8.1), ("it", 8.2, 8.4), ("away.", 8.5, 9.2),
+               ("And", 10.0, 10.3), ("slowly", 11.0, 12.0), ("it", 14.0, 14.3), ("all", 17.0, 17.4), ("got", 20.0, 20.4), ("better.", 21.0, 22.5)]
+BROLL_PHRASES = [list(range(0, 8)), list(range(8, 13)), list(range(13, 19))]
+
+
+def add_broll_project(name="b-roll é test"):
+    """The project above. Its name has spaces and an accent on purpose."""
+    data, sec, beep = Path(env()["SFS_TEST_ROOT"]) / "data", 24, BROLL_WORDS[4][1]
+    take = data / "takes" / f"{name}.mp4"
+    if not take.exists():
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"testsrc2=size=1080x1920:rate=30:duration={sec}",
+                        "-f", "lavfi", "-i", f"aevalsrc='0.02*sin(440*PI*t)+0.7*sin(2000*PI*t)*between(t,{beep},{beep + .1})':s=48000:d={sec}",
+                        "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(take)], check=True)
+    W = BROLL_WORDS
+    (data / "edits" / f"{name}.words.json").write_text(json.dumps(
+        {"video": str(take), "duration": sec, "language": "en", "words": [{"w": w, "start": s, "end": e} for w, s, e in W],
+         "phrases": [{"id": n + 1, "text": " ".join(W[i][0] for i in idx), "start": W[idx[0]][1], "end": W[idx[-1]][2], "words": idx} for n, idx in enumerate(BROLL_PHRASES)]}), encoding="utf-8")
     (data / "edits" / f"{name}.edit.json").unlink(missing_ok=True)
     return name
 

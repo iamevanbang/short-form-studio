@@ -107,14 +107,40 @@ chat: reply with the JSON plan only.
 - If an instruction is unclear or could remove something important, ask first.
 - Preview significant changes before a final export; exports run the studio's own transcript check.
 
-## Visuals (motion graphics)
+## Animated b-roll
 
-`add_visual` covers the picture from one word to another with an animated scene; the voice and captions carry on.
-`update_visual` sends a complete new scene, `remove_visual` takes it off. A scene is a description (background and
-layers: phone, feed, chat, notifications, hand, text, counter, bars, ring, icons, lines, shapes), never code. The
-format, with an example, is `scene_format` in the operations list that comes with the AI request, and `GUIDE` in
-`scripts/visuals.py`. When someone asks for b-roll of a person doing something, offer a drawn version of it. Design it
-for how long those words last, keep something moving, and leave the caption area clear.
+An animation covers some words (`"mode": "cutaway"`) or floats over the picture (`"overlay"`) while the voice and captions
+carry on. `GET /api/plan-schema` has `animated_broll.templates`: `phone_scroll`, `notifications`, `clock`, `stat`, `chart`,
+`search`, `steps`, each with its parameters, limits and an example. Pick a template and fill in `params`; you never send code,
+file paths or links. Unknown fields and out-of-range values are refused.
+
+| Operation | Fields (required ones first) |
+| --- | --- |
+| `add_animated_broll` | `template`, `word`, `until` (first and last word index, both included); `emphasis_word`, `title`, `mode`, `position` `{x, y, scale}`, `trim`, `seed`, `enabled`, `params`, `reason` |
+| `update_animated_broll` | `broll` (the id in `edit.visuals`), then only what changes; `params` are merged |
+| `duplicate_animated_broll` | `broll`, `word`, `until` |
+| `remove_animated_broll` | `broll` |
+
+```json
+{"schema_version": "1.0", "base_version": 12, "description": "Phone over the screen time line", "operations": [
+  {"op": "add_animated_broll", "template": "phone_scroll", "word": 0, "until": 7, "emphasis_word": 4, "title": "Three hours",
+   "params": {"headline": "3 hours", "clock": true, "clock_hours": 3, "notifications": 2, "phone": "dark", "accent": "#168BFF"},
+   "reason": "Shows the lost time as it's said."}]}
+```
+
+Save it as `plan.json` with the project's own word indexes and version, and check it without changing anything:
+
+```powershell
+Invoke-RestMethod "http://127.0.0.1:8765/api/plan?name=my%20video&dry=1&source=assistant" -Method Post -InFile plan.json -ContentType application/json
+```
+
+- Put `emphasis_word` on the word the point lands on, usually the number. Copy numbers and units exactly as spoken. Never add
+  figures, claims or real brands the person didn't say.
+- Two cutaways can't share words. To replace one, remove it in the same plan first. The longest is 30 seconds; 2 to 8 is usual.
+- It's drawn, not filmed. If someone asks for real footage, say so and send no operations; offer a drawn version.
+- `custom` takes a `scene` you lay out yourself (`custom_scene_format` in the schema). Only when no template fits.
+- The page draws the clips. If a render or `cut.py` says one isn't drawn yet, ask the person to click ✨ Prepare animations.
+- Adding a template: `editor/broll/README.md`.
 
 ## Notes from the person
 
@@ -151,7 +177,8 @@ convert them automatically, and a style's optional `"wide"` or `"square"` block 
   `README.md` to match. `tests/test_first_run.py` checks that a new studio gets exactly these.
 - Never commit anyone's videos, edits or exports (`.gitignore` covers the data folders).
 - Tests: `python -m unittest discover -s tests -v` from the app folder. They build a throwaway studio and never touch
-  real data.
+  real data. `test_broll_browser` clicks through ✨ Animated B-roll in a hidden Edge or Chrome and checks the exported frames
+  (a few minutes; set `SFS_SMOKE_OUT` to a folder to keep the videos).
 - The page is read from disk on each request (refresh to see changes); `.py` changes need a server restart: stop the
   `editor\server.py` process, then run `editor\launch.ps1`.
 - The server only takes requests addressed to 127.0.0.1/localhost, and refuses ones a web page elsewhere sends

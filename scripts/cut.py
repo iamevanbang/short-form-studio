@@ -20,6 +20,7 @@ import effects
 import graphics
 
 ROOT = Path(__file__).resolve().parent.parent
+import broll
 import timeline
 import visuals
 import settings  # noqa: E402  (the projects folder you chose)
@@ -53,7 +54,7 @@ DEFAULT_EDIT = {
     "capPos": {},       # {"<phrase id>": {"x": 0.5, "y": 0.6}} caption position per phrase
     "captions": True,   # running word-by-word captions (style in graphics.py / styles/)
     "graphics": [],     # hook titles, stats, lists: see graphics.py
-    "visuals": [],      # motion graphics that cover the picture on some words (scripts/visuals.py)
+    "visuals": [],      # ✨ Animated B-roll: animations over some words (scripts/broll.py)
     "notes": [],        # notes from the editor for Claude
     "fixes": {},        # {"<word index>": "Spelling"} caption spelling fixes
     "emph": [],         # word indexes drawn bigger in the emphasis color
@@ -291,10 +292,22 @@ def render_segments(name, words_data, edit):
     return timeline.join(live, edit)
 
 
-def frame_shot(name, view, t, out):
+def animations(name, mode, frame=None, flat=False):
+    """The animations one render needs (scripts/broll.py items): the same cut points, size and frame rate it will use."""
+    words_data, edit = load(name)
+    if not edit.get("visuals"):
+        return []
+    if frame:
+        edit = in_frame(edit, frame)
+    segs = render_segments(name, words_data, edit)
+    return broll.items(words_data, edit, segs, probe(words_data["video"])["fps"], size(edit, mode), graphics.style_for(edit), flat)
+
+
+def frame_shot(name, view, t, out, drawn=None):
     """One frame exactly as the viewer would see it, saved as a JPEG for a note to Claude.
     view 'live': t is a time in the source take; the frame gets the crop, zoom, captions and graphics
-    the render would give it. 'preview'/'final': t is a time in that rendered file."""
+    the render would give it. 'preview'/'final': t is a time in that rendered file.
+    drawn: a PNG of the animation showing right now, from the studio's page."""
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     words_data, edit = load(name)
@@ -315,11 +328,11 @@ def frame_shot(name, view, t, out):
     ass.write_text(graphics.events_to_ass(graphics.build_events(words_data, edit, segs, style), style), encoding="utf-8")
     esc = lambda p: p.resolve().as_posix().replace(":", "\\:")
     (fw, fh), (pw, ph) = size(edit, "final"), size(edit, "preview")
-    on = [(a, v) for _, a, b, v in visuals.spans(words_data, edit, segs) if a <= t_out < b]
     pic, more, under = out.with_suffix(".visual.png"), [], ";"
-    if on:      # a visual covers the picture here
-        visuals.still(on[-1][1]["scene"], style, (fw, fh), t_out - on[-1][0], pic)
-        more, under = ["-i", str(pic)], ";[pv][1:v]overlay=eof_action=repeat[pw];"
+    on = bool(drawn)
+    if on:      # an animation covers the picture here
+        pic.write_bytes(drawn)
+        more, under = ["-i", str(pic)], f";[1:v]scale={fw}:{fh}[an];[pv][an]overlay=eof_action=repeat[pw];"
     fc = (picture(edit, info, seg["zoom"], fw, fh, f"[0:v]setpts=PTS-STARTPTS+{t_out:.3f}/TB,{BLACK if seg.get('gap') else ''}", "pv")
           + under + f"[{'pw' if on else 'pv'}]ass=filename='{esc(ass)}':fontsdir='{esc(FONTS)}',scale={pw}:{ph}[o]")
     try:
@@ -331,8 +344,9 @@ def frame_shot(name, view, t, out):
     return out
 
 
-def render(name, mode="preview", progress=None, frame=None):
-    """Render the preview or final. frame: the final in another shape (final/<name>.wide.mp4 and so on)."""
+def render(name, mode="preview", progress=None, frame=None, flat=False):
+    """Render the preview or final. frame: the final in another shape (final/<name>.wide.mp4 and so on).
+    flat: 3D animations in their flat version (this computer can't show 3D)."""
     words_data, edit = load(name)
     if frame and frame != graphics.frame_of(edit):
         edit = in_frame(edit, frame)
@@ -358,28 +372,38 @@ def render(name, mode="preview", progress=None, frame=None):
         cmd += ["-ss", f"{sg['start']:.3f}", "-to", f"{sg['end']:.3f}", "-i", src]
     for sg in segs if voice != src else []:  # the levelled voice, cut at the same points
         cmd += ["-ss", f"{sg['start']:.3f}", "-to", f"{sg['end']:.3f}", "-i", voice]
+    at, f0 = 0.0, 0
     for n, sg in enumerate(segs):
-        d = sg["end"] - sg["start"]
-        chains.append(picture(edit, info, sg["zoom"], out_w, out_h, f"[{n}:v]setpts=PTS-STARTPTS,fps={info['fps']},{BLACK if sg.get('gap') else ''}", f"v{n}"))
+        # each piece is a whole number of frames, counted from the start of the video, and its sound is exactly as long:
+        # otherwise every cut could add a frame, and the words would slowly drift away from the captions and animations
+        at += sg["end"] - sg["start"]
+        f1 = max(f0 + 1, int(at * info["fps"] + 0.5))
+        nf, d, f0 = f1 - f0, (f1 - f0) / info["fps"], f1
+        chains.append(picture(edit, info, sg["zoom"], out_w, out_h, f"[{n}:v]setpts=PTS-STARTPTS,fps={info['fps']},tpad=stop_mode=clone:stop=2,trim=end_frame={nf},{BLACK if sg.get('gap') else ''}", f"v{n}"))
         chains.append(
             f"[{n + k if voice != src else n}:a]asetpts=PTS-STARTPTS,{'volume=0,' if sg.get('gap') else ''}aformat=sample_rates=48000:channel_layouts=stereo,"
+            f"atrim=duration={d:.6f},apad=whole_dur={d:.6f},"
             f"afade=t=in:d={FADE},afade=t=out:st={max(0, d - FADE):.3f}:d={FADE}[a{n}]"
         )
     joined = "".join(f"[v{n}][a{n}]" for n in range(len(segs)))
     hold = 0.0 if edit.get("keepTiming") else edit["holdSec"]  # an already-edited video has its own ending
-    shown = visuals.spans(words_data, edit, segs)
+    style = graphics.style_for(edit)
+    shown = broll.ready(broll.items(words_data, edit, segs, info["fps"], (out_w, out_h), style, flat))   # stops here if one isn't drawn yet
     chains.append(f"{joined}concat=n={len(segs)}:v=1:a=1[{'vj' if shown else 'vc'}][ac]")
     ass = final_out.with_suffix(".ass")
-    style = graphics.style_for(edit)
     first, under = (2 * k if voice != src else k), "vj"
-    for n, (_, a, b, v) in enumerate(shown):   # the picture is covered, the voice keeps playing
-        cmd += ["-i", str(visuals.clip(v["scene"], style, (out_w, out_h), b - a, 14 if mode == "final" else 20))]
-        chains.append(f"[{first + n}:v]setsar=1,setpts=PTS-STARTPTS+{a:.3f}/TB[mg{n}]")
+    if shown:      # over the joined picture, under effects, captions and titles; the voice isn't touched
+        chains.append(f"[vj]fps={info['fps']}[vk]")
+        under = "vk"
+    for n, (it, clip) in enumerate(shown):
+        cmd += ["-i", str(clip)]
+        # frame numbers, not seconds: f0 is the first frame it covers, f1 the first it doesn't. The quarter frame makes
+        # sure frame k of the clip is there when frame f0 + k of the video is drawn, whatever the rounding.
+        chains.append(f"[{first + n}:v]scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,"
+                      f"format={'yuva420p' if it['entry']['mode'] == 'overlay' else 'yuv420p'},setsar=1,settb=1/90000,setpts=(N+{it['f0']}-0.25)/{info['fps']}/TB[mg{n}]")
         top = "vc" if n == len(shown) - 1 else f"vj{n}"
-        chains.append(f"[{under}][mg{n}]overlay=eof_action=pass:enable='gte(t,{a:.3f})*lt(t,{b:.3f})'[{top}]")
+        chains.append(f"[{under}][mg{n}]overlay=eof_action=pass:enable='between(n,{it['f0']},{it['f1'] - 1})'[{top}]")
         under = top
-        if prog:
-            prog(0.1 * (n + 1) / len(shown))
     events = graphics.build_events(words_data, edit, segs, style)
     ass.write_text(graphics.events_to_ass(events, style), encoding="utf-8")
     esc = lambda p: p.resolve().as_posix().replace(":", "\\:")
@@ -472,8 +496,12 @@ def main():
     ap.add_argument("name")
     ap.add_argument("--mode", choices=SIZES, default="preview")
     ap.add_argument("--frame", choices=list(graphics.FRAMES), help="final export in another shape")
+    ap.add_argument("--flat", action="store_true", help="3D animations in their flat version")
     args = ap.parse_args()
-    out = render(args.name, args.mode, lambda f: print(f"\r{f:5.0%}", end=""), args.frame)
+    try:
+        out = render(args.name, args.mode, lambda f: print(f"\r{f:5.0%}", end=""), args.frame, args.flat)
+    except broll.Missing as e:
+        raise SystemExit("\n" + str(e).replace("✨ ", "").replace("“", '"').replace("”", '"'))   # any console can print this
     print(f"\n-> {out}")
 
 

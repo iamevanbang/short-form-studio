@@ -105,14 +105,25 @@
   #footEnd { display: flex; gap: 8px; white-space: nowrap; margin-left: auto; } @media (max-width: 1250px) { #sliceBtn span { display: none; } }
   body.noVideo .areaH { display: none; }
   .clip.t.b { background: #6b4b1f; color: #ffe9c2; }
-  #visVid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; pointer-events: none; }
-  #visWait { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: #111318; color: var(--dim); font-size: 13px; pointer-events: none; text-align: center; }
-  #stage.rendered #visVid, #stage.rendered #visWait, #stage.styleMode #visVid, #stage.styleMode #visWait { display: none !important; }
-  .visPrev { position: relative; height: min(46vh, 380px); aspect-ratio: 9/16; background: #0b0c0e; border-radius: 10px; overflow: hidden; flex: none; } body.wide .visPrev { aspect-ratio: 16/9; height: auto; width: min(380px, 40vw); } body.square .visPrev { aspect-ratio: 1; height: min(40vh, 320px); }
-  .visPrev video { width: 100%; height: 100%; object-fit: cover; display: block; } .visBusy { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--dim); font-size: 13px; padding: 12px; text-align: center; }
-  .planVis .visPrev { height: min(34vh, 300px); } body.wide .planVis .visPrev { height: auto; } .planVis { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
-  #visBody { display: flex; gap: 18px; margin-top: 10px; } #visSide { flex: 1; min-width: 0; max-height: min(46vh, 380px); overflow: auto; } #visSide h4 { margin: 0 0 6px; font-size: 13px; } #visSide > div { margin-bottom: 14px; }
-  #visTpls { display: flex; flex-wrap: wrap; gap: 6px; } #visTpls .on { border-color: var(--accent); color: var(--accent); } #visWords { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } #visWords input { min-width: 0; width: 100%; box-sizing: border-box; } #visAsk { width: 100%; box-sizing: border-box; min-height: 54px; }
+  #visCan { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; }
+  #visWait { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: #111318; color: var(--dim); font-size: 13px; pointer-events: none; text-align: center; padding: 12px; } #visWait.over { background: none; }
+  #stage.rendered #visCan, #stage.rendered #visWait, #stage.styleMode #visCan, #stage.styleMode #visWait { display: none !important; }
+  .clip.t.b.off { opacity: .45; border-style: dashed; }
+  #brModal .card { width: min(980px, 96vw); max-height: 94vh; display: flex; flex-direction: column; overflow: hidden; } #brModal h2 { margin: 0; } #brModal h4 { margin: 14px 0 6px; font-size: 13px; }
+  #brBody { display: flex; gap: 18px; margin-top: 10px; min-height: 0; flex: 1; } #brLeft { flex: none; width: min(300px, 34vw); } #brSide { flex: 1; min-width: 0; overflow: auto; padding-right: 6px; }
+  #brStage { position: relative; width: 100%; max-height: 56vh; margin: 0 auto; background: #0b0c0e; border-radius: 10px; overflow: hidden; touch-action: none; } #brStage[data-shape="9:16"] { width: min(100%, calc(56vh * 9 / 16)); } #brCan { width: 100%; height: 100%; display: block; }
+  #brCap { position: absolute; left: 6%; right: 6%; border: 1px dashed rgba(255,255,255,.35); border-radius: 4px; pointer-events: none; } #brCap span { position: absolute; right: 4px; bottom: 100%; font-size: 10px; color: rgba(255,255,255,.6); }
+  .brBar { display: flex; gap: 6px; align-items: center; margin-top: 8px; } .brRow .brBar { margin: 0; } .brBar input[type=range] { flex: 1; min-width: 0; } .brBar .on, #brMode .on, .brColor .on { border-color: var(--accent); color: var(--accent); } #brVary { margin-left: auto; } #brShapes button { padding: 5px 8px; } #brEngine { margin-top: 6px; font-size: 12px; }
+  #brCards { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; } #brCards button { padding: 4px; display: flex; flex-direction: column; gap: 4px; align-items: stretch; font-size: 12px; line-height: 1.2; } #brCards img { width: 100%; aspect-ratio: 1; border-radius: 6px; background: #0b0c0e; } #brCards .on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  #brAskRow { margin-top: 10px; display: flex; gap: 8px; align-items: stretch; } #brAsk { flex: 1; min-width: 0; min-height: 40px; box-sizing: border-box; }
+  .brRow { display: grid; grid-template-columns: 170px 1fr; gap: 10px; align-items: center; margin-bottom: 6px; font-size: 13px; } .brRow.tall { align-items: start; } .brRow > span:first-child { color: var(--dim); } .brRow i { font-size: 11px; } .brRow input:not([type=checkbox]):not([type=color]), .brRow select, .brRow textarea { width: 100%; min-width: 0; box-sizing: border-box; } .brRow input[type=checkbox] { justify-self: start; }
+  #brModal input[type=number], #brModal input[type=text], .brLine input { background: #0f1013; color: inherit; border: 1px solid #33363e; border-radius: 6px; padding: 6px 8px; font: inherit; }
+  .brLine { display: flex; gap: 6px; margin-bottom: 6px; } .brColor { display: flex; gap: 6px; } .brColor input { width: 48px; height: 30px; padding: 2px; }
+  #brMsg { min-height: 20px; margin-top: 8px; font-size: 13px; } #brModal .actions { margin-top: 4px; display: flex; gap: 8px; }
+  #brPrep { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 90; display: none; align-items: center; gap: 10px; background: #1c1f26; border: 1px solid var(--line, #333); border-radius: 10px; padding: 10px 14px; box-shadow: 0 8px 30px rgba(0,0,0,.5); font-size: 14px; }
+  @media (max-width: 760px) { #brBody { flex-direction: column; overflow: auto; } #brLeft { width: 100%; } #brSide { overflow: visible; } .brRow { grid-template-columns: 120px 1fr; } }
+  #sgText { max-height: 24vh; overflow: auto; background: #0f1013; border-radius: 8px; padding: 10px; font-size: 13px; white-space: pre-wrap; } #sgMsg { min-height: 20px; } #sgMsg a { color: var(--accent); } #sgScope label { display: flex; gap: 6px; align-items: center; margin-right: 14px; } #sgScope input { width: auto; } #sgModal input[type=text] { background: #0f1013; color: inherit; border: 1px solid #33363e; border-radius: 6px; padding: 6px 8px; font: inherit; }
+  .planVis { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; } .planCard { display: flex; gap: 12px; background: #141518; border-radius: 8px; padding: 8px; font-size: 13px; } .planCard canvas { width: 110px; align-self: flex-start; border-radius: 6px; background: #0b0c0e; flex: none; } .planCard > div { min-width: 0; } .planCard q { color: var(--dim); }
   #gapVeil { position: absolute; inset: 0; background: #000; display: none; pointer-events: none; } #stage.inGap:not(.rendered) #gapVeil { display: block; }
   #tlZoomBox { display: flex; gap: 6px; align-items: center; justify-content: flex-end; padding: 2px 12px 6px; }
   #tlZoomBox input { width: 120px; }
@@ -288,7 +299,7 @@
   #aiActivity .act { display: flex; gap: 8px; align-items: baseline; } #aiActivity .act b { color: var(--text); font-weight: 600; }
   #aiActivity .act.undone { opacity: .5; text-decoration: line-through; }
   #planModal textarea { width: 100%; min-height: 180px; font: 12px/1.4 ui-monospace, Consolas, monospace; background: #111; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px; box-sizing: border-box; }
-  #planOut { margin: 10px 0; font-size: 13px; max-height: 240px; overflow: auto; }
+  #planOut { margin: 10px 0; font-size: 13px; max-height: min(56vh, 520px); overflow: auto; }
   #planOut ul { margin: 6px 0; padding-left: 20px; } #planOut .bad { color: #ff8a80; } #planOut .good { color: #9be39b; }
   #copyRow { display: flex; gap: 10px; align-items: center; } #copyRow .hint { color: var(--dim); font-size: 12px; }
   .note .shot { margin-top: 6px; }
@@ -462,7 +473,7 @@
       <video id="bgVid" muted playsinline preload="auto" aria-hidden="true"></video>
       <video id="video" preload="auto" playsinline></video>
       <div id="gapVeil"></div>
-      <video id="visVid" muted playsinline preload="auto" aria-hidden="true"></video><div id="visWait"></div>
+      <canvas id="visCan" aria-hidden="true"></canvas><div id="visWait"></div>
       <img id="sampleImg" alt="Style sample">
       <div id="safe"></div>
       <div id="capLine"><span>captions</span></div>
@@ -492,7 +503,7 @@
   </section>
   <section id="dock">
     <div id="tlBar"><span id="tlTime"></span><span id="tlPick"></span><button id="gapsBtn" style="display:none" title="Close every gap: all the clips, text, effects, captions and sounds move left to line up"></button><span class="spacer"></span><span class="hint">Drag the playhead or the ruler to scrub · drag a box around blocks to select them, Delete removes them · drag the red [ ] beside the playhead to select an area to remove · drag a block's handles to trim it</span><button class="icon" id="tlOut" aria-label="Zoom out" title="Zoom out">−</button><input type="range" id="tlZoom" min="1" max="6" step="0.25" value="1" style="width:110px" title="Zoom the timeline"><button class="icon" id="tlIn" aria-label="Zoom in" title="Zoom in">＋</button></div>
-    <div id="tlNames"><div class="rh"></div><div>🎬 Video</div><div>🎞 Visuals</div><div>T Text</div><div>✨ Effects</div><div>💬 Captions</div><div>🔊 Sounds</div></div>
+    <div id="tlNames"><div class="rh"></div><div>🎬 Video</div><div>🎞 B-roll</div><div>T Text</div><div>✨ Effects</div><div>💬 Captions</div><div>🔊 Sounds</div></div>
     <div id="tlScroll"><div id="tlInner"><div id="ruler"></div>
       <div class="track" id="trV"></div><div class="track" id="trB"></div><div class="track" id="trT"></div><div class="track" id="trF"></div><div class="track" id="trC"></div><div class="track" id="trS"></div>
       <div id="tlArea"></div><div id="tlMarq"></div><div id="tlHead"></div>
@@ -518,7 +529,8 @@
         <button class="gfx" data-add="hook" title="Big title at the top. Best on your first sentence.">＋ Hook title</button>
         <button class="gfx" data-add="stat" title="One giant word or number mid-screen">＋ Big stat</button>
         <button class="gfx" data-add="list" title="Heading + numbered items that build as you say them">＋ List</button>
-        <button class="gfx" id="addVis" title="Cover the picture with a motion graphic while you keep talking: a phone, messages, a chart… or describe one to the AI">🎞 Visual</button>
+        <button class="gfx" id="addBroll" title="Cover the picture with an animation while you keep talking: a 3D phone, a clock, a chart… timed to your words">✨ Animated B-roll</button>
+        <button class="gfx" id="suggestBroll" title="Your AI reads the words (not the video) and suggests where an animation would help. You choose which to keep.">💡 Suggest B-roll</button>
         <button class="gfx" id="addFx" title="Glitch, flash, VHS, light leaks, lighting looks… (ContentSkills effects by Blotato)">✨ Effect</button>
         <label title="Word-by-word captions with the spoken word in yellow"><input type="checkbox" id="capOn"> Captions</label>
         <label title="A pop, whoosh or hit when each title, stat and list item appears (change it per graphic in its dialog)"><input type="checkbox" id="sfxOn"> 🔊 Sound effects</label>
@@ -653,6 +665,7 @@
     <div class="hint">Who edits your video when you click ✨ Ask. The studio uses the AI app already on this PC, signed in with your own account: no extra subscription or API key.</div>
     <div class="aiPick" id="setAi"></div>
   </div>
+  <div class="setRow" id="setBrRow" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span id="setBrMsg"></span><button id="setBrClear" title="They are drawn again when a preview or export needs them. Your videos, edits and history are not touched.">Clear drawn animations</button></div>
   <label class="setRow" style="display:flex;gap:8px;align-items:center;cursor:pointer" id="setTipsRow"><input type="checkbox" id="setTips"> Pop up tips on each step (？ Tour always shows them)</label>
   <div class="setRow" id="setUpdRow" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
     <label style="display:flex;gap:8px;align-items:center;cursor:pointer" title="Checks GitHub for a newer version when the studio opens. Nothing about you or your videos is sent."><input type="checkbox" id="setUpd"> Tell me when an update is out</label>
@@ -682,16 +695,43 @@
   <div class="gfxPreview" id="fxDesc"></div>
   <div class="actions"><button id="fxDel" style="margin-right:auto">🗑 Remove effect</button><button id="fxCancel">Cancel</button><button class="primary" id="fxSave">Add to video</button></div>
 </div></div>
-<div class="modal" id="visModal"><div class="card" style="width:min(820px,96vw)">
-  <h2 id="visTitle">Add a visual</h2>
-  <p class="lead" id="visLead" style="color:var(--dim);margin:0"></p>
-  <div id="visBody"><div class="visPrev" id="visPrev"></div><div id="visSide">
-    <div id="visTplRow"><h4>Ready-made</h4><div id="visTpls"></div></div>
-    <div id="visAskRow"><h4 id="visAskLbl"></h4><textarea id="visAsk"></textarea><button id="visAskBtn" style="margin-top:6px" title="You see the design before anything changes"></button></div>
-    <div><h4 id="visWordsLbl">Words and numbers in it</h4><div id="visWords"></div></div>
-  </div></div>
-  <div class="actions"><button id="visDel" style="margin-right:auto">🗑 Remove visual</button><button id="visCancel">Cancel</button><button class="primary" id="visSave">Add to video</button></div>
+<div class="modal" id="brModal" role="dialog" aria-modal="true" aria-labelledby="brTitle"><div class="card">
+  <h2 id="brTitle">✨ Animated B-roll</h2>
+  <div class="hint"><span id="brQuote"></span> <b id="brDur"></b> · your voice keeps playing</div>
+  <div id="brBody">
+    <div id="brLeft">
+      <div id="brStage" title="Overlay: drag it where you want it"><canvas id="brCan"></canvas><div id="brCap"><span>captions</span></div></div>
+      <div class="brBar"><button type="button" id="brPlay" aria-label="Play or pause the preview">⏸</button><input type="range" id="brScrub" min="0" max="1000" value="0" aria-label="Move through the preview"></div>
+      <div class="brBar" id="brShapes" aria-label="See it in each shape"><button type="button" data-s="9:16">9:16</button><button type="button" data-s="16:9">16:9</button><button type="button" data-s="1:1">1:1</button><button type="button" id="brVary" title="Another arrangement of the same idea">🎲 Variation</button></div>
+      <div class="hint" id="brEngine"></div>
+    </div>
+    <div id="brSide">
+      <div id="brCards" role="radiogroup" aria-label="Kind of animation"></div>
+      <div id="brAskRow"><textarea id="brAsk" rows="2" aria-label="Describe the animation" placeholder="Or describe it: a dark phone scrolling with two notifications and a blue clock, emphasize three hours"></textarea><button type="button" id="brAskBtn" title="Sends your words and the transcript to your AI app. You see the result before anything changes."></button></div>
+      <h4>What it shows</h4><div id="brParams"></div>
+      <h4>Where it goes</h4>
+      <div class="brRow"><span>Picture</span><span id="brMode" class="brBar"><button type="button" data-m="cutaway" title="Covers the whole picture">Cutaway</button><button type="button" data-m="overlay" title="Floats over you; drag it on the preview">Overlay</button></span></div>
+      <div id="brPos"><label class="brRow"><span>Left to right %</span><input type="range" id="brX" min="0" max="100"></label><label class="brRow"><span>Top to bottom %</span><input type="range" id="brY" min="0" max="100"></label><label class="brRow"><span>Size %</span><input type="range" id="brS" min="20" max="150"></label></div>
+      <h4>When</h4>
+      <label class="brRow"><span>From the word</span><select id="brFrom"></select></label><label class="brRow"><span>Until the word</span><select id="brTo"></select></label>
+      <label class="brRow" title="The headline or number lands as you say this"><span>Lands on</span><select id="brEmph"></select></label>
+      <div class="brRow"><span>Start later / end earlier (s)</span><span class="brBar"><input type="number" id="brT0" min="0" max="30" step="0.1" aria-label="Start later, seconds"><input type="number" id="brT1" min="0" max="30" step="0.1" aria-label="End earlier, seconds"></span></div>
+    </div>
+  </div>
+  <div id="brMsg" role="status"></div>
+  <div class="actions"><button type="button" id="brDel">🗑 Delete</button><button type="button" id="brOff"></button><button type="button" id="brDup" title="Use this animation on other words too">⧉ Copy to…</button><span style="flex:1"></span><button type="button" id="brCancel">Cancel</button><button type="button" class="primary" id="brApply">Apply</button></div>
 </div></div>
+<div class="modal" id="sgModal" role="dialog" aria-modal="true" aria-labelledby="sgTitle"><div class="card" style="width:min(620px,94vw)">
+  <h2 id="sgTitle" style="margin:0 0 4px">💡 Suggest animated B-roll</h2>
+  <p class="hint" style="margin:0 0 10px">You see every suggestion playing first and choose which to keep. Nothing is added by itself.</p>
+  <div class="brRow" id="sgScope"><span>Look at</span><span class="brBar"><label><input type="radio" name="sgs" value="selection"> the selected phrases</label><label><input type="radio" name="sgs" value="all"> the whole video</label></span></div>
+  <label class="brRow"><span>How many</span><select id="sgDensity"><option value="few" selected>a few</option><option value="some">some</option><option value="many">many</option></select></label>
+  <label class="brRow"><span>Look or wishes (optional)</span><input type="text" id="sgWish" maxlength="400" placeholder="e.g. dark, neon blue, calm"></label>
+  <div class="hint" style="margin:10px 0 4px">Words that will be sent <b id="sgCount"></b></div><div id="sgText" tabindex="0"></div>
+  <p class="hint" id="sgNote"></p><div id="sgMsg" role="status"></div>
+  <div class="actions" style="display:flex;gap:8px;justify-content:flex-end"><button type="button" id="sgCancel">Cancel</button><button type="button" id="sgCopy"></button><button type="button" class="primary" id="sgAsk"></button></div>
+</div></div>
+<div id="brPrep" role="status"><span class="spin"></span><span id="brPrepMsg"></span><button type="button" id="brPrepX">Cancel</button></div>
 <div class="modal" id="themeModal"><div class="card" style="width:min(980px,96vw)">
   <h2>Start a style from a theme</h2>
   <p class="lead" style="color:var(--dim);margin:0 0 12px">Ready-made looks from <b>ContentSkills by Blotato</b>. You get the theme's colors and fonts on your captions, hook titles, stats and lists. Fine-tune anything under <b>Quick tweaks</b> afterwards.</p>
@@ -812,7 +852,7 @@ function renderGuide() {
   if (step === 1) extra = `<div class="row"><button class="primary" onclick="openImport()">＋ Import video</button></div>`;
   if (step === 2 && P) extra = cleanReviewHtml();
   if (step === 4) extra = `<div class="row"><button class="primary" id="gRender" title="Make a low-res version with the real captions, titles, effects and sound (about a minute)">${previewStale && P && P.renders.preview ? '↻ Update preview (you made changes)' : 'Render preview'}</button>${P && P.renders.preview ? '<button onclick="setView(\'preview\', true, true)" title="Play the last preview you rendered">Watch last preview</button>' : ''}</div>`;
-  if (step === 5) extra = `<div class="row"><button class="primary" id="gExport" title="Full quality in this video's shape, plus any shapes ticked under Also export. Checked automatically.">Export final</button>${P && P.renders.final ? '<button onclick="setView(\'final\', true, true)" title="Watch the last full-quality export">Watch final</button><button id="gReveal" title="Open the folder with your exported video">Show in folder</button>' : ''}</div>${P ? alsoExportHtml() : ''}<div id="check"></div>`;
+  if (step === 5) extra = `<div class="row"><button class="primary" id="gExport" title="Full quality in this video's shape, plus any shapes ticked under Also export. Checked automatically.">Export final</button>${P && (edit.visuals || []).length ? '<button id="gPrep" title="Draw every animation for the preview and all export shapes now. Export does this by itself; use it before a command-line render.">✨ Prepare animations</button>' : ''}${P && P.renders.final ? '<button onclick="setView(\'final\', true, true)" title="Watch the last full-quality export">Watch final</button><button id="gReveal" title="Open the folder with your exported video">Show in folder</button>' : ''}</div>${P ? alsoExportHtml() : ''}<div id="check"></div>`;
   $('#guide').innerHTML = `
     <h2>${g.title} <span class="sub">${g.sub}</span></h2>
     <p class="do">${g.do}</p>
@@ -827,6 +867,7 @@ function renderGuide() {
 
   $('#gRender') && ($('#gRender').onclick = () => startRender('preview'));
   $('#gExport') && ($('#gExport').onclick = exportFinal);
+  $('#gPrep') && ($('#gPrep').onclick = async () => { await flushSave(); if (await prepareAnimations('all')) toast('Every animation is ready for previews and exports.'); });
   $('#gReveal') && ($('#gReveal').onclick = () => api(`/api/reveal?${q()}`, { method: 'POST' }));
   document.querySelectorAll('[data-also]').forEach(c => c.onchange = () => {
     edit.alsoExport = [...document.querySelectorAll('[data-also]:checked')].map(x => x.dataset.also); changed();
@@ -1461,6 +1502,8 @@ function setWarnings() {
   $('#setMoveRow').style.display = n && changing ? '' : 'none';
   $('#setMoveTxt').textContent = `Move my ${n} video${n > 1 ? 's' : ''} there (from ${SET.dataDir})`;
 }
+const brCache = r => { const d = r.data; $('#setBrMsg').textContent = `✨ Drawn animations: ${d.clips} clip${d.clips === 1 ? '' : 's'}, ${(d.bytes / 1048576).toFixed(0)} MB`; $('#setBrClear').disabled = !d.clips; };
+$('#setBrClear').onclick = async () => brCache(await api('/api/broll/clear', { method: 'POST' }));
 async function openSettings(first = false) {
   SET = (await api('/api/settings')).data;
   const m = $('#setModal');
@@ -1474,6 +1517,7 @@ async function openSettings(first = false) {
   $('#setUpd').checked = localStorage.getItem('updOff') !== '1'; $('#setUpdMsg').textContent = ''; showVersion();
   $('#setUpdRow').style.display = first ? 'none' : '';
   $('#setTipsRow').style.display = first ? 'none' : '';
+  $('#setBrRow').style.display = first ? 'none' : 'flex'; if (!first) brCache(await api('/api/broll/cache'));
   $('#setCancel').style.display = first ? 'none' : '';
   $('#setSave').textContent = first ? 'Use these folders' : 'Save';
   $('#setErr').textContent = '';
@@ -1742,7 +1786,7 @@ async function loadProject(name, fresh) {
   P = data; edit = data.edit; segs = data.segments; liveKey = ''; picked.clear(); area = null;
   $('#stageEmpty').classList.remove('on'); $('#projDel').disabled = false;
   if (fresh) resetUndo(); else lastSnap = snapOf();
-  warmVisuals();
+  brDrop(); brShown = '';
   loadAiActivity();
   if (fresh) {
     localStorage.setItem('project', name);
@@ -1929,8 +1973,8 @@ function renderTimeline() {
   const groups = (kind, key) => { const m = new Map(); (P.overlay || []).filter(i => i.kind === kind).forEach(i => { const k = i[key]; const g = m.get(k) || { a: i.a, b: i.b, it: i }; g.a = Math.min(g.a, i.a); g.b = Math.max(g.b, i.b); m.set(k, g); }); return [...m.entries()]; };
   $('#trT').innerHTML = groups('gfx', 'g').map(([gi, g]) => { const gr = edit.graphics[gi]; const lab = gr ? `${gr.type}: ${gLabel(gr)}` : g.it.type;
     return `<div class="clip t" data-edit="${gi}" style="left:${pct(g.a)};width:calc(${pct(g.b - g.a)} - 2px)" title="Click to edit · drag to move · drag a handle to start earlier/later or stay longer · ${esc(lab)}">${HDL}${esc(lab)}</div>`; }).join('');
-  $('#trB').innerHTML = (edit.visuals || []).map((v, n) => { const sp = visSpan(v); if (!sp) return '';
-    return `<div class="clip t b" data-vis="${n}" style="left:${pct(sp[0])};width:calc(${pct(sp[1] - sp[0])} - 2px)" title="Click to edit · drag to move · drag a handle to start earlier/later or last longer">${HDL}🎞 ${esc(v.title || 'Visual')}</div>`; }).join('');
+  $('#trB').innerHTML = (edit.visuals || []).map((v, n) => { const sp = brTime(v); if (!sp) return ''; const off = v.enabled === false;
+    return `<div class="clip t b${off ? ' off' : ''}" data-vis="${n}" style="left:${pct(sp.a)};width:calc(${pct(sp.b - sp.a)} - 2px)" title="${off ? 'Turned off. ' : ''}Click to edit · drag to move · drag a handle to start earlier/later or last longer">${HDL}${v.mode === 'overlay' ? '◱' : '🎞'} ${esc(v.title || brName(v.template))}</div>`; }).join('');
   $('#trF').innerHTML = (edit.effects || []).map((e, n) => { const sp = fxSpan(e); if (!sp) return '';
     return `<div class="clip t f" data-fx="${n}" style="left:${pct(sp[0])};width:calc(${pct(sp[1] - sp[0])} - 2px)" title="Click to edit · drag to move · drag a handle to start earlier/later or last longer">${HDL}✨ ${esc(fxLabel(e.fx))}</div>`; }).join('');
   $('#trC').innerHTML = edit.captions === false ? '' : groups('cap', 'phrase').map(([ph, g]) =>
@@ -1968,7 +2012,7 @@ $('#tlInner').addEventListener('click', e => {
   const cl = e.target.closest('.clip');
   if (cl && (e.ctrlKey || e.metaKey || e.shiftKey)) { const k = clipKey(cl); picked.has(k) ? picked.delete(k) : picked.add(k); area = null; return showPicked(); }
   if (!e.target.closest('#ruler')) { picked = new Set(cl ? [clipKey(cl)] : []); area = null; showPicked(); }
-  const vc = e.target.closest('[data-vis]'); if (vc) return openVisual(+vc.dataset.vis);
+  const vc = e.target.closest('[data-vis]'); if (vc) return openBroll(+vc.dataset.vis);
   const fc = e.target.closest('[data-fx]'); if (fc) return openEffect(+fc.dataset.fx);
   const sc = e.target.closest('[data-snd]'); if (sc) return openGraphic(null, +sc.dataset.snd);
   const g = e.target.closest('[data-edit]'); if (g) return openGraphic(null, +g.dataset.edit);
@@ -2144,7 +2188,12 @@ function endTlDrag(apply) {
   dr.c.classList.remove('dragging'); if (dr.h) dr.h.classList.remove('on');
   if (!dr.moved) return;
   tlDragged = true; setTimeout(() => tlDragged = false, 0);
-  if (apply && dr.plan && dr.plan.any) { dr.plan.apply(); changed(); toast(dr.mode.startsWith('trim') ? 'Trimmed. Ctrl+Z undoes it.' : dr.mode.startsWith('cap') ? 'Captions changed. Ctrl+Z undoes it.' : dr.mode === 'sound' ? 'Sound moved. Ctrl+Z undoes it.' : `${dr.vis ? 'Visual' : dr.fx ? 'Effect' : 'Graphic'} retimed. Ctrl+Z undoes it.`); }
+  if (apply && dr.plan && dr.plan.any && dr.vis) {   // an animation can't be dropped on another cutaway
+    const g = edit.visuals[dr.g], old = structuredClone(g); dr.plan.apply();
+    if (old.emph != null && dr.mode === 'move') { g.emph = old.emph + g.word - old.word; }
+    if (g.emph != null && (g.emph < g.word || g.emph > g.until)) g.emph = null;
+    const c = brClash(g, dr.g); if (c) { edit.visuals[dr.g] = old; renderTimeline(); toast(`“${c.title}” already covers those words. Move or remove it first.`, 6000); } else { changed(); toast('Animation retimed. Ctrl+Z undoes it.'); }
+  } else if (apply && dr.plan && dr.plan.any) { dr.plan.apply(); changed(); toast(dr.mode.startsWith('trim') ? 'Trimmed. Ctrl+Z undoes it.' : dr.mode.startsWith('cap') ? 'Captions changed. Ctrl+Z undoes it.' : dr.mode === 'sound' ? 'Sound moved. Ctrl+Z undoes it.' : `${dr.vis ? 'Visual' : dr.fx ? 'Effect' : 'Graphic'} retimed. Ctrl+Z undoes it.`); }
   else renderTimeline();
 }
 $('#tlInner').addEventListener('pointerup', () => { endPicking(); endScrub(); endTlDrag(true); });
@@ -2630,13 +2679,14 @@ async function save() {
   saving = false;
   if (ok) {
     edit.version = data.edit.version;
-    if (!dirty) { segs = data.segments; P.layouts = data.layouts; P.style = data.style; P.overlay = data.overlay; P.cues = data.cues; P.visuals = data.visuals; warmVisuals(); liveKey = ''; renderTimeline(); placeCapDrag(); }
+    if (!dirty) { segs = data.segments; P.layouts = data.layouts; P.style = data.style; P.overlay = data.overlay; P.cues = data.cues; P.visuals = data.visuals; P.brollCtx = data.brollCtx; if (JSON.stringify(edit.visuals) !== JSON.stringify(data.edit.visuals)) { edit.visuals = data.edit.visuals; lastSnap = snapOf(); } brDrop(); brShown = ''; liveKey = ''; renderTimeline(); placeCapDrag(); }
     status('Saved');
   } else if (code === 409) {
     toast('Your AI assistant just updated this edit, so it was reloaded.');
     await loadProject(P.name, false);
     status('Reloaded');
-  } else status('Save failed');
+  } else if (data && data.refused === 'visuals') { toast(data.error, 8000); edit.visuals = data.edit.visuals; lastSnap = snapOf(); status('Not saved'); renderTimeline(); saveTimer = setTimeout(save, 50); }
+  else status('Save failed');
 }
 function status(s) { $('#status').textContent = s; }
 
@@ -2916,126 +2966,303 @@ $('#fxSave').onclick = () => {
 };
 loadFx();
 
-// ================= visuals: motion graphics over the picture (drawn by scripts/visuals.py) =================
-const visVid = $('#visVid');
-let visDraft = null, visTpl = null, visRun = 0;
-const visUrl = v => `/media/visual?${q()}&key=${v.key}`;
-function visSpan(v) {  // same rule as spans() in scripts/visuals.py, in output seconds
-  const W = P.words, w = v.word; if (!W[w] || !v.scene) return null;
-  const u = Math.max(w, Math.min(v.until ?? w, W.length - 1));
-  let on = false; for (let i = w; i <= u; i++) on = on || !isCutW(i);
-  if (!on) return null;
-  const a = outTime(W[w].start), b = Math.min(Math.max(outTime(W[u].end), a + 0.5), tlTotal(), a + 30);
-  return b - a < 0.1 ? null : [a, b];
+// ================= ✨ Animated B-roll: animations over the picture (scripts/broll.py, drawn by editor/broll/scenes.js) =================
+let BRM = null, BRC = null, brLoading = null, brFlat = false;   // the scene module, the catalog; brFlat: 3D isn't available here
+function brReady() {
+  return brLoading = brLoading || Promise.all([import('/broll/scenes.js'), api('/api/broll/catalog')]).then(([m, c]) => { BRM = m; BRC = c.data; brFlat = !m.webglReady(); return m; }).catch(e => { brLoading = null; throw e; });
 }
-async function warmVisuals() {  // have the clips drawn before they're needed
-  const run = ++visRun;
-  for (const v of (P && P.visuals) || []) {
-    if (v.ready) continue;
-    const r = await fetch(visUrl(v), { headers: { Range: 'bytes=0-1' } }).catch(() => null);
-    if (run !== visRun) return;
-    v.ready = !!(r && r.ok); v.failed = !v.ready;
+const brName = t => t === 'custom' ? 'Custom scene' : BRC?.templates[t]?.name || 'Animation';
+const brCut = v => v && (v.mode || 'cutaway') === 'cutaway' && v.enabled !== false;
+const brClash = (one, skip) => !brCut(one) ? null : (edit.visuals || []).find((v, i) => i !== skip && v !== one && brCut(v) && v.word <= one.until && one.word <= v.until) || null;
+function brTime(v) {  // same rule as resolve() in scripts/broll.py, on the live cuts: seconds in the edited video, or null
+  const W = P.words, kept = []; if (!W[v.word]) return null;
+  for (let i = v.word; i <= Math.min(v.until ?? v.word, W.length - 1); i++) if (!isCutW(i)) kept.push(i);
+  if (!kept.length) return null;
+  let a = outTime(W[kept[0]].start), b = outTime(W[kept.at(-1)].end); const [t0, t1] = v.trim || [0, 0];
+  if (b - a - t0 - t1 >= 0.2) { a += t0; b -= t1; }
+  b = Math.min(b, tlTotal(), a + 30);
+  if (b - a < 0.02) return null;
+  return { a, b, emph: Math.max(0, (kept.includes(v.emph) ? outTime(W[v.emph].start) : a + (b - a) * .42) - a) };
+}
+async function brScene(entry, out) {  // one scene ready to draw; custom ones come from the studio as small pictures
+  if (entry.template !== 'custom') { await brReady(); return BRM.prepare(entry, { ...out, flat: out.flat || brFlat }); }
+  const n = Math.max(1, Math.min(120, Math.ceil(out.frames / out.fps * 10)));
+  const { ok, data } = await api(`/api/broll/still?${q()}`, { method: 'POST', body: JSON.stringify({ scene: entry.params.scene, frames: n, frame: out.shape || frameName() }) });
+  if (!ok) throw new Error(data.error || "Couldn't draw it.");
+  const pics = await Promise.all(data.frames.map(async b => createImageBitmap(await (await fetch('data:image/jpeg;base64,' + b)).blob())));
+  const cv = out.canvas; cv.width = out.w; cv.height = out.h; const c = cv.getContext('2d');
+  return { drawFrame(i) { c.drawImage(pics[Math.min(pics.length - 1, Math.floor(i / out.fps * data.fps))], 0, 0, out.w, out.h); }, dispose() { pics.forEach(p => p.close()); } };
+}
+// ---- live draft: each animation is drawn on its own canvas, then laid over the video in step with the playhead ----
+const brLive = new Map(), visCan = $('#visCan');
+let brShown = '';
+function brGet(v) {
+  let s = brLive.get(v.key);
+  if (!s) {
+    s = { cv: document.createElement('canvas'), f: -1, scene: null, err: '' }; brLive.set(v.key, s);
+    brScene(v.entry, { canvas: s.cv, w: v.w, h: v.h, fps: v.fps, frames: v.frames, emph: v.emph, ctx: v.ctx }).then(x => { if (brLive.get(v.key) !== s) return x.dispose(); s.scene = x; brShown = ''; }).catch(e => { s.err = e.message || 'error'; brShown = ''; });
+  }
+  return s;
+}
+function brDrop(all) { const keep = new Set(all ? [] : (P?.visuals || []).map(v => v.key)); for (const [k, s] of brLive) if (!keep.has(k)) { s.scene && s.scene.dispose(); brLive.delete(k); } }
+function showVisual(tOut) {
+  const list = tOut < 0 || !P ? [] : (P.visuals || []), on = list.filter(v => tOut >= v.a - 1e-4 && tOut < v.b && edit.visuals?.[v.n]);
+  for (const v of list) if (tOut > v.a - 3 && tOut < v.b) brGet(v);   // get the next one ready early
+  if (brLive.size > 8) for (const [k, s] of brLive) if (!list.some(v => v.key === k && Math.abs(v.a - tOut) < 20)) { s.scene && s.scene.dispose(); brLive.delete(k); }
+  const at = on.map(v => [v, brGet(v), Math.max(0, Math.min(v.frames - 1, Math.round(tOut * v.fps) - v.f0))]), sig = at.map(([v, s, f]) => v.key + f + !!s.scene + s.err).join();
+  if (sig === brShown) return; brShown = sig;
+  visCan.style.display = on.length ? 'block' : 'none';
+  const wait = at.find(([, s]) => !s.scene); $('#visWait').style.display = wait ? 'flex' : 'none'; $('#visWait').classList.toggle('over', !!wait && wait[0].entry.mode === 'overlay');
+  if (wait) $('#visWait').textContent = wait[1].err ? `✨ This animation couldn't be shown: ${wait[1].err}` : '✨ Getting this animation ready…';
+  if (!on.length) return;
+  if (visCan.width !== on[0].w || visCan.height !== on[0].h) { visCan.width = on[0].w; visCan.height = on[0].h; }
+  const c = visCan.getContext('2d'); c.clearRect(0, 0, visCan.width, visCan.height);
+  for (const [v, s, f] of at) if (s.scene) {
+    try { if (s.f !== f) { s.scene.drawFrame(f); s.f = f; } c.drawImage(s.cv, 0, 0); }
+    catch (e) { s.scene.dispose(); s.scene = null; s.err = ''; brLive.delete(v.key); if (BRM.webglLost()) brFlat = !BRM.webglReady(); brShown = ''; }   // the graphics driver restarted: set it up again
   }
 }
-function showVisual(tOut) {  // the one playing now, in step with the draft
-  const on = tOut < 0 || !P ? null : (P.visuals || []).filter(v => tOut >= v.a && tOut < v.b && edit.visuals?.[v.n] && visSpan(edit.visuals[v.n])).at(-1);
-  const ready = on && on.ready;
-  $('#visWait').style.display = on && !ready ? 'flex' : 'none';
-  if (on && !ready) $('#visWait').textContent = on.failed ? '🎞 This visual couldn\'t be drawn' : '🎞 Drawing this visual…';
-  if (!ready) { visVid.style.display = 'none'; if (!visVid.paused) visVid.pause(); return; }
-  if (visVid.dataset.key !== on.key) { visVid.dataset.key = on.key; visVid.src = visUrl(on); }
-  visVid.style.display = 'block';
-  if (visVid.readyState < 1) return;
-  const t = Math.min(tOut - on.a, visVid.duration - 0.03);
-  if (Math.abs(visVid.currentTime - t) > (video.paused ? 0.02 : 0.15) && !visVid.seeking) visVid.currentTime = t;
-  if (video.paused !== visVid.paused) video.paused ? visVid.pause() : visVid.play().catch(() => {});
+// ---- drawing the full-size clips a render needs, and handing them to the studio in order ----
+let brJob = null;
+function brProgress(html, cancel) { const p = $('#brPrep'); p.style.display = html ? 'flex' : 'none'; if (html) { $('#brPrepMsg').innerHTML = html; $('#brPrepX').style.display = cancel ? '' : 'none'; } }
+async function prepareAnimations(mode, flat = false) {  // true when every clip is there
+  if (brJob) { toast('Animations are already being prepared.'); return false; }
+  const job = brJob = { cancelled: false, token: '' }, name = P.name, nm = `name=${encodeURIComponent(name)}`; updateRenderButtons(true);
+  $('#brPrepX').onclick = () => { job.cancelled = true; };
+  const post = (u, body) => api(u, { method: 'POST', body });
+  try {
+    brProgress('✨ Checking the animations…', true);
+    const m = await post(`/api/broll/manifest?${nm}&mode=${mode}&flat=${flat ? 1 : 0}`); if (!m.ok) throw new Error(m.data.error);
+    const todo = m.data.items.filter(i => !i.ready), all = todo.reduce((s, i) => s + i.frames, 0); let done = 0;
+    if (todo.length) await brReady();
+    if (!flat && brFlat && todo.some(i => BRM.NEEDS_3D(i.entry))) {
+      brProgress('');
+      if (!confirm("This browser can't show 3D right now, so the 3D phone can't be drawn as designed.\n\nOK: use the flat version of it for this render.\nCancel: stop, so you can try again (closing other tabs or restarting the browser often helps).")) return false;
+      brJob = null; const r = await prepareAnimations(mode, true); return r && 'flat';
+    }
+    for (const [k, it] of todo.entries()) {
+      if (job.cancelled) return false;
+      const st = await post(`/api/broll/start?${nm}&key=${it.key}`); if (!st.ok) throw new Error(st.data.error);
+      if (st.data.ready) { done += it.frames; continue; }
+      job.token = st.data.job;
+      const cv = document.createElement('canvas'), scene = await BRM.prepare(it.entry, { canvas: cv, w: it.w, h: it.h, fps: it.fps, frames: it.frames, emph: it.emph, ctx: it.ctx, read: true, flat: it.flat });
+      try {
+        const c = cv.getContext('2d'), size = it.w * it.h * 4; let sent = Promise.resolve({ ok: true });
+        for (let f = 0; f < it.frames;) {
+          const n = Math.min(st.data.batch, it.frames - f), buf = new Uint8Array(n * size), first = f;
+          for (let j = 0; j < n; j++, f++) { scene.drawFrame(f); buf.set(c.getImageData(0, 0, it.w, it.h).data, j * size); }
+          const r = await sent; if (!r.ok) throw new Error(r.data.error);      // one batch on its way while the next is drawn, never more
+          if (job.cancelled) return false;
+          sent = post(`/api/broll/frames?job=${job.token}&first=${first}`, buf); done += n;
+          brProgress(`✨ Drawing animation ${k + 1} of ${todo.length} at ${it.w}×${it.h}: ${Math.round(done / all * 100)}%`, true);
+          await new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });   // let Cancel through
+        }
+        const r = await sent; if (!r.ok) throw new Error(r.data.error);
+        const e = await post(`/api/broll/finish?job=${job.token}`); if (!e.ok) throw new Error(e.data.error);
+        job.token = '';
+      } finally { scene.dispose(); cv.width = cv.height = 1; }
+    }
+    return true;
+  } catch (e) {
+    const lost = BRM && BRM.webglLost(); if (lost) brFlat = !BRM.webglReady();
+    toast(lost ? 'The graphics driver restarted while drawing. Nothing was lost: click Render again.' : `Couldn't prepare the animations: ${e.message}`, 8000);
+    return false;
+  } finally {
+    if (job.token) post(`/api/broll/cancel?job=${job.token}`);
+    if (job.cancelled) toast('Stopped. Your last preview and export are untouched.');
+    if (brJob === job) brJob = null;
+    if (!brJob) { brProgress(''); updateRenderButtons(false); }
+  }
 }
-async function drawPreview(scene, secs, box) {  // a small looping preview of a scene; returns the checked scene
-  const run = box._run = (box._run || 0) + 1;
-  box.innerHTML = '<div class="visBusy"><span class="spin"></span>Drawing…</div>';
-  const { ok, data } = await api(`/api/visual-preview?${q()}`, { method: 'POST', body: JSON.stringify({ scene, secs }) });
-  if (run !== box._run) return null;
-  if (!ok) { box.innerHTML = `<div class="visBusy bad">${esc(data.error || "Couldn't draw it.")}</div>`; return null; }
-  box.innerHTML = `<video src="/media/visual?key=${data.key}" muted loop autoplay playsinline></video>`;
-  return data.scene;
+addEventListener('pagehide', () => { if (brJob?.token) navigator.sendBeacon(`/api/broll/cancel?job=${brJob.token}`); });
+// ---- the dialog ----
+let BD = null, brCopy = null;   // BD: the draft being edited (nothing is saved until Apply); brCopy: an animation waiting to be placed on other words
+const brThumb = {};
+function brDefaults(t) { return structuredClone(Object.fromEntries(Object.entries(BRC.templates[t].params).map(([k, d]) => [k, d.default]))); }
+async function openBroll(index = null, from = null, onApply = null) {
+  if (!P) return;
+  try { await brReady(); } catch (e) { return toast("The animation tools didn't load. Reload the page and try again."); }
+  let v;
+  if (from) v = structuredClone(from);
+  else if (index != null) v = structuredClone(edit.visuals[index]);
+  else {
+    const ws = selWords(); if (!ws.length) return toast(selected.size ? 'Those phrases are cut. Select kept phrases.' : 'First click the phrase(s) the animation should cover.');
+    if (brCopy) { v = { ...structuredClone(brCopy), id: null, emph: null, trim: [0, 0] }; brCopy = null; }
+    else v = { id: null, template: 'phone_scroll', title: '', mode: 'cutaway', box: { x: .5, y: .5, scale: .6 }, seed: 1, enabled: true, trim: [0, 0], params: brDefaults('phone_scroll') };
+    v.word = ws[0]; v.until = ws.at(-1); v.emph = v.emph ?? brNumber(v.word, v.until);
+    if (v.template === 'phone_scroll' && !v.params.headline && v.emph != null) v.params.headline = brPhrase(v.emph, v.until);
+  }
+  if (BD) closeBroll();
+  BD = { v, index, onApply, shape: frameName(), run: 0, playing: true, t0: performance.now() };
+  if (view === 'live' && P.words[v.word]) { video.pause(); video.currentTime = P.words[v.word].start + .05; }
+  $('#brTitle').textContent = index != null || from ? `✨ ${v.title || brName(v.template)}` : '✨ Animated B-roll';
+  $('#brAskRow').style.display = AI && AI_SHORT[AI.active] && !onApply ? '' : 'none'; $('#brAsk').value = '';
+  $('#brAskBtn').textContent = `✨ ${index != null ? 'Change it' : 'Design it'} with ${AI_SHORT[AI?.active] || 'AI'}`;
+  $('#brDel').style.display = $('#brDup').style.display = $('#brOff').style.display = index != null ? '' : 'none';
+  $('#brOff').textContent = v.enabled === false ? 'Turn on' : 'Turn off'; $('#brApply').textContent = onApply ? 'Use this' : 'Apply';
+  brForm(); $('#brModal').classList.add('show'); brThumbs(); setTimeout(() => $('#brCards .on')?.focus(), 60);
 }
+const NUMW = /\d|^(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|half|double|percent)\b/i;
+const brNumber = (a, b) => { for (let i = a; i <= b; i++) if (!isCutW(i) && NUMW.test(P.words[i].w.trim())) return i; return null; };
+const brPhrase = (i, b) => P.words.slice(i, Math.min(b, i + 1) + 1).map(w => w.w.trim()).join(' ').replace(/[.,!?;:]+$/, '').slice(0, 40);
+function brThumbs() {  // little pictures of each template, drawn once by the real engine
+  Object.keys(BRC.templates).filter(t => t !== 'custom' && !brThumb[t]).reduce((p, t) => p.then(async () => {
+    const cv = document.createElement('canvas'), ex = BRC.templates[t].example || {};
+    try { const s = await BRM.prepare({ template: t, mode: 'cutaway', seed: 3, params: { ...brDefaults(t), ...ex } }, { canvas: cv, w: 216, h: 216, fps: 30, frames: 120, emph: 40, ctx: { ...P.brollCtx, cap: null }, flat: brFlat }); s.drawFrame(100); brThumb[t] = cv.toDataURL('image/jpeg', .85); s.dispose(); } catch { return; }
+    const im = document.querySelector(`#brCards [data-t="${t}"] img`); if (im) im.src = brThumb[t];
+  }), Promise.resolve());
+}
+function brForm() {
+  const v = BD.v, cat = BRC.templates[v.template], W = P.words;
+  $('#brCards').innerHTML = Object.entries(BRC.templates).filter(([t]) => t !== 'custom' || v.template === 'custom').map(([t, c]) => `<button type="button" role="radio" aria-checked="${t === v.template}" class="${t === v.template ? 'on' : ''}" data-t="${t}" title="${esc(c.about)}"><img alt="" src="${brThumb[t] || 'data:,'}"><span>${esc(c.name)}</span></button>`).join('');
+  const opts = sel => { let s = ''; for (let i = Math.max(0, v.word - 40); i <= Math.min(W.length - 1, v.until + 40); i++) if (!isCutW(i) || i === sel) s += `<option value="${i}"${i === sel ? ' selected' : ''}>${esc(W[i].w.trim())} (${fmt(outTime(W[i].start))})</option>`; return s; };
+  $('#brFrom').innerHTML = opts(v.word); $('#brTo').innerHTML = opts(v.until);
+  $('#brEmph').innerHTML = `<option value="">a natural spot</option>` + Array.from({ length: v.until - v.word + 1 }, (_, k) => v.word + k).filter(i => !isCutW(i) || i === v.emph).map(i => `<option value="${i}"${i === v.emph ? ' selected' : ''}>${esc(W[i].w.trim())}</option>`).join('');
+  $('#brT0').value = v.trim?.[0] || 0; $('#brT1').value = v.trim?.[1] || 0;
+  document.querySelectorAll('#brMode button').forEach(b => { b.classList.toggle('on', b.dataset.m === v.mode); b.disabled = v.template === 'custom' && b.dataset.m === 'overlay'; });
+  $('#brPos').style.display = v.mode === 'overlay' ? '' : 'none'; brPosShow();
+  const row = (k, d, val, p) => {
+    const id = `brp-${p}`, a = `id="${id}" data-p="${p}"`, h = d.help ? ` title="${esc(d.help)}"` : '';
+    if (d.type === 'bool') return `<label class="brRow"${h}><span>${esc(d.label)}</span><input type="checkbox" ${a}${val ? ' checked' : ''}></label>`;
+    if (d.type === 'choice') return `<label class="brRow"${h}><span>${esc(d.label)}</span><select ${a}>${d.options.map(o => `<option${o === val ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
+    if (d.type === 'number') return `<label class="brRow"${h}><span>${esc(d.label)}</span><input type="number" ${a} min="${d.min}" max="${d.max}" step="${d.step === 1 ? 1 : 'any'}" value="${val}"></label>`;
+    if (d.type === 'color') return `<div class="brRow"${h}><span>${esc(d.label)}</span><span class="brColor"><input type="color" ${a} value="${val || P.brollCtx.colors.accent}" aria-label="${esc(d.label)}"><button type="button" data-pc="${p}" class="${val ? '' : 'on'}" title="Follow the video's style">Style</button><button type="button" data-pn="${p}" title="Neon blue">Neon blue</button></span></div>`;
+    if (d.type === 'texts') return `<label class="brRow tall"${h}><span>${esc(d.label)} <i>one per line, ${d.min} to ${d.max}</i></span><textarea ${a} rows="${Math.min(5, Math.max(2, val.length))}">${esc(val.join('\n'))}</textarea></label>`;
+    if (d.type === 'rows') return `<div class="brRow tall"${h}><span>${esc(d.label)}</span><div>${val.map((r, i) => `<div class="brLine">${Object.entries(d.fields).map(([f, fd]) => `<input ${fd.type === 'number' ? `type="number" step="any" min="${fd.min}" max="${fd.max}"` : `maxlength="${fd.max}"`} data-p="${p}" data-i="${i}" data-f="${f}" value="${esc(r[f])}" placeholder="${esc(fd.label)}" aria-label="${esc(fd.label)} ${i + 1}">`).join('')}<button type="button" data-rx="${p}" data-i="${i}" title="Remove this line"${val.length <= d.min ? ' disabled' : ''}>✕</button></div>`).join('')}<button type="button" data-ra="${p}"${val.length >= d.max ? ' disabled' : ''}>＋ Add</button></div></div>`;
+    return `<label class="brRow"${h}><span>${esc(d.label)}</span><input type="text" ${a} maxlength="${d.max}" value="${esc(val)}"></label>`;
+  };
+  $('#brParams').innerHTML = v.template === 'custom' ? brCustomFields() : Object.entries(cat.params).map(([k, d]) => row(k, d, v.params[k], k)).join('');
+  brShapes(); brPreview();
+}
+// words and numbers inside a custom scene can be changed here; its layout is changed by asking the AI
 const VIS_TEXT = ['text', 'title', 'name', 'label', 'prefix', 'suffix', 'clock'], VIS_NUM = ['from', 'to', 'value'];
-function visFields(o, path = [], out = []) {  // every word and number you can change without redrawing the scene
+function visFields(o, path = [], out = []) {
   if (Array.isArray(o)) o.forEach((x, i) => visFields(x, [...path, i], out));
-  else if (o && typeof o === 'object') for (const k of Object.keys(o)) {
-    if ((VIS_TEXT.includes(k) && typeof o[k] === 'string') || (VIS_NUM.includes(k) && typeof o[k] === 'number')) out.push([...path, k]);
-    else if (typeof o[k] === 'object') visFields(o[k], [...path, k], out);
-  }
+  else if (o && typeof o === 'object') for (const k of Object.keys(o)) { if ((VIS_TEXT.includes(k) && typeof o[k] === 'string') || (VIS_NUM.includes(k) && typeof o[k] === 'number')) out.push([...path, k]); else if (typeof o[k] === 'object') visFields(o[k], [...path, k], out); }
   return out;
 }
-const visGet = p => p.reduce((o, k) => o[k], visDraft.scene);
-async function openVisual(index = null) {
-  if (!P) return;
-  const old = index != null ? edit.visuals[index] : null;
-  if (old) { selected = new Set(P.phrases.filter(p => p.words.some(i => i >= old.word && i <= old.until)).map(p => p.id)); renderPhrases(); renderTarget(); }
-  if (!selected.size) return toast('First click the phrase(s) the visual should cover.');
-  const ws = selWords();
-  if (!old && !ws.length) return toast('Those phrases are cut. Select kept phrases.');
-  visTpl = (await api(`/api/visual-templates?${q()}`)).data;
-  visDraft = old ? { index, title: old.title, word: old.word, until: old.until, scene: structuredClone(old.scene) }
-                 : { index: null, title: '', word: ws[0], until: ws.at(-1), scene: null };
-  const sp = visSpan({ ...visDraft, scene: {} });
-  visDraft.secs = sp ? sp[1] - sp[0] : 4;
-  $('#visTitle').textContent = old ? `🎞 ${old.title || 'Visual'}` : 'Add a visual';
-  $('#visLead').innerHTML = `Covers the picture for ${visDraft.secs.toFixed(1)}s while your voice keeps playing: “${esc(P.words.slice(visDraft.word, visDraft.until + 1).map(w => w.w).join(' ').slice(0, 110))}”`;
-  $('#visTpls').innerHTML = visTpl.map(t => `<button data-tpl="${t.id}">${esc(t.name)}</button>`).join('');
-  $('#visTplRow').style.display = old ? 'none' : '';
-  $('#visAsk').value = ''; $('#visAsk').placeholder = old ? 'What should change? e.g. slower, bigger phone, warmer colors' : 'e.g. someone scrolling on their phone, then a like counter shooting up';
-  $('#visAskLbl').textContent = old ? 'Or have the AI change it' : 'Or describe one and the AI designs it';
-  $('#visAskBtn').textContent = `✨ ${old ? 'Change it' : 'Design it'}${AI && AI_SHORT[AI.active] ? ' with ' + AI_SHORT[AI.active] : ''}`;
-  $('#visAskRow').style.display = AI && AI_SHORT[AI.active] ? '' : 'none';
-  $('#visDel').style.display = old ? '' : 'none'; $('#visSave').textContent = old ? 'Save changes' : 'Add to video';
-  visShow(); $('#visModal').classList.add('show');
+const visGet = p => p.reduce((o, k) => o[k], BD.v.params.scene);
+function brCustomFields() { return visFields(BD.v.params.scene).slice(0, 40).map((p, i) => `<label class="brRow"><span>${esc(p.at(-1))}</span><input data-vf="${i}" type="${typeof visGet(p) === 'number' ? 'number' : 'text'}" step="any" value="${esc(visGet(p))}"></label>`).join('') || '<div class="hint">Ask the AI to change this one.</div>'; }
+function brShapes() { document.querySelectorAll('#brShapes button').forEach(b => { b.classList.toggle('on', b.dataset.s === BD.shape); b.setAttribute('aria-pressed', b.dataset.s === BD.shape); }); $('#brStage').style.aspectRatio = FRAMES[BD.shape].join('/'); $('#brStage').dataset.shape = BD.shape; }
+function brPosShow() { const b = BD.v.box; $('#brX').value = Math.round(b.x * 100); $('#brY').value = Math.round(b.y * 100); $('#brS').value = Math.round(b.scale * 100); }
+async function brPreview(soon) {  // (re)build the preview from the draft
+  clearTimeout(BD.timer); if (soon) { BD.timer = setTimeout(() => BD && brPreview(), 250); return; }
+  const d = BD, run = ++d.run, tm = brTime(d.v), msg = $('#brMsg'); msg.innerHTML = '';
+  if (!tm) { msg.innerHTML = 'All of these words are cut, so it won\'t show until some come back.'; $('#brDur').textContent = ''; return; }
+  const fps = P.video.fps || 30, dur = tm.b - tm.a, [w, h] = FRAMES[d.shape], k = 540 / Math.min(w, h);
+  $('#brDur').textContent = `${dur.toFixed(1)}s, ${fmt(tm.a)} to ${fmt(tm.b)}`;
+  $('#brQuote').textContent = '“' + P.words.slice(d.v.word, d.v.until + 1).filter((_, i) => !isCutW(d.v.word + i)).map(x => x.w.trim()).join(' ').slice(0, 160) + '”';
+  const cv = document.createElement('canvas'), started = performance.now();
+  try {
+    const s = await brScene(d.v, { canvas: cv, w: Math.round(w * k), h: Math.round(h * k), fps, frames: Math.max(1, Math.round(dur * fps)), emph: Math.round(tm.emph * fps), ctx: P.brollCtx, shape: d.shape });
+    if (BD !== d || run !== d.run) return s.dispose();
+    d.scene && d.scene.dispose(); Object.assign(d, { scene: s, cv, fps, frames: Math.max(1, Math.round(dur * fps)), f: -1, ready: Math.round(performance.now() - started) });
+  } catch (e) { if (BD === d && run === d.run) msg.innerHTML = `<span class="bad">${esc(e.message)}</span>`; return; }
+  const three = BRM.NEEDS_3D(d.v);
+  $('#brEngine').textContent = d.v.template === 'custom' ? 'Custom scene, previewed at 10 pictures a second' : three && brFlat ? "Flat version: 3D isn't available in this browser right now" : three ? '3D version' : 'Drawn version';
+  const c = brClash(d.v, d.index); if (c && !d.onApply) brClashMsg(c);
+  if (!d.raf) brLoop(d);
 }
-function visShow() {
-  const s = visDraft.scene; $('#visSave').disabled = !s;
-  document.querySelectorAll('#visTpls button').forEach(b => b.classList.toggle('on', b.dataset.tpl === visDraft.tpl));
-  $('#visWords').innerHTML = s ? visFields(s).slice(0, 40).map((p, i) => `<input data-vf="${i}" type="${typeof visGet(p) === 'number' ? 'number' : 'text'}" step="any" value="${esc(visGet(p))}" aria-label="${esc(p.at(-1))}" title="${esc(p.at(-1))}">`).join('') : '';
-  $('#visWordsLbl').style.display = $('#visWords').innerHTML ? '' : 'none';
-  if (s) drawPreview(s, visDraft.secs, $('#visPrev')); else { $('#visPrev')._run = ($('#visPrev')._run || 0) + 1; $('#visPrev').innerHTML = '<div class="visBusy">Pick a visual to see it here</div>'; }
+function brClashMsg(c) {
+  $('#brMsg').innerHTML = `<span class="bad">“${esc(c.title || 'Another animation')}” already covers some of these words.</span> <button type="button" id="brSwap">Replace it with this one</button>`;
+  $('#brSwap').onclick = () => { BD.swap = true; $('#brApply').click(); };
 }
-$('#visTpls').onclick = e => { const t = visTpl.find(x => x.id === e.target.dataset.tpl); if (!t) return; Object.assign(visDraft, { tpl: t.id, title: t.name, scene: structuredClone(t.scene) }); visShow(); };
-$('#visWords').oninput = e => {
-  const p = visFields(visDraft.scene)[+e.target.dataset.vf]; if (!p) return;
-  const num = typeof visGet(p) === 'number'; if (num && e.target.value === '') return;
-  p.slice(0, -1).reduce((o, k) => o[k], visDraft.scene)[p.at(-1)] = num ? +e.target.value : e.target.value;
-  clearTimeout(visDraft.timer); visDraft.timer = setTimeout(() => visDraft && drawPreview(visDraft.scene, visDraft.secs, $('#visPrev')), 500);
-};
-function closeVisual() { $('#visModal').classList.remove('show'); $('#visPrev').innerHTML = ''; }
-$('#visCancel').onclick = closeVisual;
-$('#visDel').onclick = () => { edit.visuals.splice(visDraft.index, 1); closeVisual(); changed(); toast('Visual removed. Ctrl+Z brings it back.'); };
-$('#visSave').onclick = async () => {
-  clearTimeout(visDraft.timer);
-  const { ok, data } = await api(`/api/visual-preview?${q()}`, { method: 'POST', body: JSON.stringify({ scene: visDraft.scene, secs: visDraft.secs }) });
-  if (!ok) return toast(data.error);
-  const v = { title: visDraft.title || 'Visual', word: visDraft.word, until: visDraft.until, scene: data.scene };
-  edit.visuals = edit.visuals || [];
-  if (visDraft.index != null) edit.visuals[visDraft.index] = v; else edit.visuals.push(v);
-  closeVisual(); changed(); toast(visDraft.index != null ? 'Visual changed. Ctrl+Z undoes it.' : 'Visual added. It plays in the live draft once it\'s drawn.');
-};
-$('#visAskBtn').onclick = () => {
-  const text = $('#visAsk').value.trim(); if (!text) { $('#visAsk').focus(); return toast('Describe what you\'d like to see first.'); }
-  const d = visDraft; closeVisual(); $('#noteDetails').open = true;
-  const words = `words ${d.word} to ${d.until}, ${d.secs.toFixed(1)} seconds`;
-  aiSend(d.index != null ? `Change visual ${d.index} ("${d.title}", ${words}) with update_visual, sending the complete new scene: ${text}` : `Make a motion graphic with add_visual over ${words}: ${text}`);
-};
-$('#addVis').onclick = () => openVisual();
-async function planVisuals(plan) {  // the scenes in an AI plan, playing, before you say yes
-  const list = plan.operations.filter(o => (o.op === 'add_visual' || o.op === 'update_visual') && o.scene).slice(0, 4);
-  if (!list.length) return;
-  $('#planOut').insertAdjacentHTML('beforeend', `<div class="planVis">${list.map(() => '<div class="visPrev"></div>').join('')}</div>`);
-  const boxes = [...document.querySelectorAll('.planVis .visPrev')];
-  for (const [i, o] of list.entries()) {
-    const old = o.op === 'update_visual' ? edit.visuals?.[o.visual] : null, w = o.word ?? old?.word, u = o.until ?? old?.until ?? w;
-    const sp = P.words[w] ? visSpan({ word: w, until: u, scene: {} }) : null;
-    await drawPreview(o.scene, sp ? sp[1] - sp[0] : 5, boxes[i]);
-  }
+function brLoop(d) {
+  if (BD !== d) return; d.raf = requestAnimationFrame(() => brLoop(d));
+  if (!d.scene) return;
+  if (d.playing) { d.at = ((performance.now() - d.t0) / 1000) % (d.frames / d.fps + .4); $('#brScrub').value = Math.min(1000, d.at * d.fps / d.frames * 1000); }
+  const f = Math.min(d.frames - 1, Math.floor((d.at || 0) * d.fps)); if (f === d.f && !d.redraw) return; d.f = f; d.redraw = false;
+  const out = $('#brCan'), c = out.getContext('2d'); if (out.width !== d.cv.width || out.height !== d.cv.height) { out.width = d.cv.width; out.height = d.cv.height; }
+  try { d.scene.drawFrame(f); } catch (e) { d.scene = null; brFlat = !BRM.webglReady(); brPreview(); return; }
+  c.fillStyle = '#23262d'; c.fillRect(0, 0, out.width, out.height);
+  if (d.v.mode === 'overlay' && video.videoWidth) { const s = Math.max(out.width / video.videoWidth, out.height / video.videoHeight), w = video.videoWidth * s, h = video.videoHeight * s; try { c.drawImage(video, (out.width - w) * (edit.cropX ?? .5), (out.height - h) / 2, w, h); } catch {} }
+  c.drawImage(d.cv, 0, 0);
+  const cap = P.brollCtx.cap, band = $('#brCap'); band.style.display = cap ? '' : 'none'; if (cap) { band.style.top = (cap.y - cap.h / 2) * 100 + '%'; band.style.height = cap.h * 100 + '%'; }
 }
+function closeBroll() { if (!BD) return; clearTimeout(BD.timer); cancelAnimationFrame(BD.raf); BD.scene && BD.scene.dispose(); BD = null; $('#brModal').classList.remove('show'); }
+$('#brCards').onclick = e => { const b = e.target.closest('[data-t]'); if (!b || b.dataset.t === BD.v.template) return; const old = BD.v.params, t = b.dataset.t; BD.v.template = t; BD.v.title = ''; BD.v.params = brDefaults(t); for (const k of ['accent', 'background', 'motion']) if (old[k] != null) BD.v.params[k] = old[k]; const n = BD.v.emph; if (t === 'phone_scroll' && n != null) BD.v.params.headline = brPhrase(n, BD.v.until); brForm(); $(`#brCards [data-t="${t}"]`).focus(); };
+$('#brCards').onkeydown = e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const l = [...$('#brCards').children], i = l.findIndex(x => x.dataset.t === BD.v.template); l[(i + d + l.length) % l.length].click(); };
+$('#brParams').oninput = e => {
+  const el = e.target, v = BD.v; if (el.dataset.vf) { const p = visFields(v.params.scene)[+el.dataset.vf], num = typeof visGet(p) === 'number'; if (num && el.value === '') return; p.slice(0, -1).reduce((o, k) => o[k], v.params.scene)[p.at(-1)] = num ? +el.value : el.value; return brPreview(true); }
+  const k = el.dataset.p; if (!k) return; const d = BRC.templates[v.template].params[k], numOk = (x, f) => { const n = Math.max(f.min, Math.min(f.max, +x)); return f.step === 1 ? Math.round(n) : n; };
+  if (el.type === 'number' && (el.value === '' || !isFinite(+el.value))) return;
+  if (d.type === 'rows') { const f = d.fields[el.dataset.f]; v.params[k][+el.dataset.i][el.dataset.f] = f.type === 'number' ? numOk(el.value, f) : el.value; }
+  else if (d.type === 'texts') { const l = el.value.split('\n').map(x => x.trim().slice(0, d.length)).filter(Boolean); if (l.length < d.min) return; v.params[k] = l.slice(0, d.max); }
+  else v.params[k] = d.type === 'bool' ? el.checked : d.type === 'number' ? numOk(el.value, d) : el.value;
+  if (d.type === 'color') document.querySelector(`[data-pc="${k}"]`).classList.remove('on');
+  brPreview(true);
+};
+$('#brParams').onclick = e => {
+  const el = e.target, v = BD.v; let k;
+  if (k = el.dataset.pc) v.params[k] = ''; else if (k = el.dataset.pn) { v.params[k] = '#168BFF'; v.params.background = 'neon'; }
+  else if (k = el.dataset.rx) v.params[k].splice(+el.dataset.i, 1);
+  else if (k = el.dataset.ra) { const d = BRC.templates[v.template].params[k]; v.params[k].push(Object.fromEntries(Object.entries(d.fields).map(([f, fd]) => [f, fd.default]))); }
+  else return; brForm();
+};
+for (const [id, k] of [['#brFrom', 'word'], ['#brTo', 'until'], ['#brEmph', 'emph']]) $(id).onchange = e => { const v = BD.v; v[k] = e.target.value === '' ? null : +e.target.value; if (v.until < v.word) k === 'word' ? v.until = v.word : v.word = v.until; if (v.emph != null && (v.emph < v.word || v.emph > v.until)) v.emph = null; brForm(); };
+for (const [id, i] of [['#brT0', 0], ['#brT1', 1]]) $(id).oninput = e => { const x = Math.max(0, Math.min(30, +e.target.value || 0)); BD.v.trim = [...(BD.v.trim || [0, 0])]; BD.v.trim[i] = x; brPreview(true); };
+for (const [id, k, lo, hi] of [['#brX', 'x', 0, 1], ['#brY', 'y', 0, 1], ['#brS', 'scale', .2, 1.5]]) $(id).oninput = e => { BD.v.box = { ...BD.v.box, [k]: Math.max(lo, Math.min(hi, +e.target.value / 100)) }; brPreview(true); };
+$('#brMode').onclick = e => { const m = e.target.dataset.m; if (!m || e.target.disabled) return; BD.v.mode = m; BD.v.box = BD.v.box || { x: .5, y: .5, scale: .6 }; brForm(); };
+$('#brShapes').onclick = e => { if (!e.target.dataset.s) return; BD.shape = e.target.dataset.s; brShapes(); brPreview(); };
+$('#brPlay').onclick = () => { BD.playing = !BD.playing; if (BD.playing) BD.t0 = performance.now() - (BD.at || 0) * 1000; $('#brPlay').textContent = BD.playing ? '⏸' : '▶'; };
+$('#brScrub').oninput = e => { BD.playing = false; $('#brPlay').textContent = '▶'; BD.at = +e.target.value / 1000 * (BD.frames - 1) / BD.fps + 1e-4; };
+$('#brVary').onclick = () => { BD.v.seed = (BD.v.seed || 1) % 9999 + 1; brPreview(); };
+$('#brStage').onpointerdown = e => { if (BD.v.mode !== 'overlay') return; e.preventDefault(); $('#brStage').setPointerCapture(e.pointerId); const r = $('#brStage').getBoundingClientRect(), b = { ...BD.v.box }, x0 = e.clientX, y0 = e.clientY;
+  $('#brStage').onpointermove = m => { BD.v.box = { ...b, x: Math.max(0, Math.min(1, b.x + (m.clientX - x0) / r.width)), y: Math.max(0, Math.min(1, b.y + (m.clientY - y0) / r.height)) }; brPosShow(); if (BD.scene) { BD.redraw = true; } brPreview(true); };
+  $('#brStage').onpointerup = () => { $('#brStage').onpointermove = $('#brStage').onpointerup = null; brPreview(); }; };
+$('#brCancel').onclick = closeBroll;
+$('#brDel').onclick = () => { edit.visuals.splice(BD.index, 1); closeBroll(); changed(); toast('Animation removed. Ctrl+Z brings it back.'); };
+$('#brOff').onclick = () => { const v = { ...edit.visuals[BD.index], enabled: BD.v.enabled === false }, c = brClash(v, BD.index); if (c) return brClashMsg(c); edit.visuals[BD.index] = v; closeBroll(); changed(); toast(v.enabled ? 'Animation is on again.' : 'Animation turned off. It stays on the timeline, dimmed.'); };
+$('#brDup').onclick = () => { brCopy = structuredClone(BD.v); closeBroll(); selected.clear(); renderPhrases(); renderTarget(); toast('Copied. Now click the phrase(s) it should also cover, then ✨ Animated B-roll.', 7000); };
+$('#brApply').onclick = async () => {
+  const d = BD; clearTimeout(d.timer); $('#brApply').disabled = true;
+  const { ok, data } = await api(`/api/broll/check?${q()}`, { method: 'POST', body: JSON.stringify({ ...d.v, title: d.v.title || brName(d.v.template) }) });
+  $('#brApply').disabled = false; if (BD !== d) return;
+  if (!ok) { $('#brMsg').innerHTML = `<span class="bad">${esc(data.error)}</span>`; return; }
+  if (d.onApply) { closeBroll(); return d.onApply(data.entry); }
+  let i = d.index, c;
+  while ((c = brClash(data.entry, i))) { if (!d.swap) return brClashMsg(c); const k = edit.visuals.indexOf(c); edit.visuals.splice(k, 1); if (i != null && k < i) i--; }
+  edit.visuals = edit.visuals || []; if (i != null) edit.visuals[i] = data.entry; else edit.visuals.push(data.entry);
+  closeBroll(); changed(); toast(i != null ? 'Animation changed. Ctrl+Z undoes it.' : 'Animation added. Your voice keeps playing under it.');
+};
+$('#brAskBtn').onclick = () => {
+  const text = $('#brAsk').value.trim(); if (!text) { $('#brAsk').focus(); return toast('Describe what you\'d like to see first.'); }
+  const d = BD, v = d.v; closeBroll(); $('#noteDetails').open = true;
+  aiSend(d.index != null ? `Change the animation ${v.id} ("${v.title}") with update_animated_broll: ${text}` : `Make one animation with add_animated_broll over words ${v.word} to ${v.until}: ${text}`);
+};
+$('#brModal').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeBroll(); } });
+$('#addBroll').onclick = () => openBroll();
+// ---- suggestions: the AI reads the words you chose (never the video) and proposes animations; you pick ----
+async function openSuggest() {
+  if (!P) return; try { await brReady(); } catch {}
+  const has = selWords().length > 0, ai = AI && AI_SHORT[AI.active];
+  document.querySelector(`#sgScope input[value="${has ? 'selection' : 'all'}"]`).checked = true; document.querySelector('#sgScope input[value="selection"]').disabled = !has;
+  $('#sgAsk').style.display = ai ? '' : 'none'; $('#sgAsk').textContent = `✨ Ask ${ai || ''}`; $('#sgCopy').textContent = ai ? '📋 Copy instead' : '📋 Copy request';
+  $('#sgNote').textContent = ai ? `The words above go to ${ai}, signed in with your account, with the list of animations, and count toward your plan's usage. Your video, sound and pictures stay on this computer.` : 'No AI app is connected. Copy the request into any AI chat, then paste its reply with 📥 Import AI Editing Plan. Your video, sound and pictures stay on this computer.';
+  $('#sgModal').classList.add('show'); sgLoad();
+}
+const sgBody = () => { const sel = document.querySelector('#sgScope input:checked').value === 'selection', ws = sel ? selWords() : []; return { words: sel ? [ws[0], ws.at(-1)] : null, density: $('#sgDensity').value, wish: $('#sgWish').value.trim() }; };
+async function sgLoad() {
+  await flushSave(); const { ok, data } = await api(`/api/broll/request?${q()}`, { method: 'POST', body: JSON.stringify(sgBody()) });
+  $('#sgText').textContent = ok ? data.words : data.error; $('#sgCount').textContent = ok ? `${data.count} words, up to ${data.most} suggestion${data.most === 1 ? '' : 's'}` : ''; $('#sgModal').dataset.full = ok ? data.text : '';
+}
+$('#sgModal').addEventListener('change', sgLoad); $('#sgWish').addEventListener('input', () => { clearTimeout(sgLoad.t); sgLoad.t = setTimeout(sgLoad, 400); });
+$('#sgCancel').onclick = () => $('#sgModal').classList.remove('show');
+$('#sgModal').addEventListener('keydown', e => { if (e.key === 'Escape') $('#sgCancel').click(); });
+$('#sgCopy').onclick = async () => { clearTimeout(sgLoad.t); await sgLoad(); await navigator.clipboard.writeText($('#sgModal').dataset.full); $('#sgModal').classList.remove('show'); toast('Copied. Paste it into your AI chat, then paste the reply with 📥 Import AI Editing Plan (under AI Editing Notes).', 8000); };
+$('#sgAsk').onclick = async () => {
+  if (aiBusy) return toast('The AI is still working on your last request.'); const body = sgBody(), nm = AI_SHORT[AI.active]; await flushSave();
+  aiBusy = true; $('#sgAsk').disabled = true; $('#sgMsg').innerHTML = `<span class="spin"></span>${esc(nm)} is reading your words. This usually takes under a minute. <a href="#" id="sgStop">Cancel</a>`;
+  $('#sgStop').onclick = e => { e.preventDefault(); api(`/api/ai-cancel?${q()}`, { method: 'POST' }); };
+  const { data } = await api(`/api/ai-ask?${q()}`, { method: 'POST', body: JSON.stringify({ broll: body }) });
+  aiBusy = false; $('#sgAsk').disabled = false; $('#sgMsg').innerHTML = '';
+  if (data && data.needsSignIn) return signInRow($('#sgMsg'), data.needsSignIn, data.errors[0]);
+  if (!data || !data.ok) { const why = (data && data.errors || ["It didn't answer."]).join(' '); if (why !== 'Cancelled.') $('#sgMsg').innerHTML = `<span class="bad">${esc(why)}</span>`; return; }
+  $('#sgModal').classList.remove('show'); lastAsk = 'Suggest animated B-roll' + (body.wish ? ': ' + body.wish : ''); openPlan(data.reply, data.source, data.assistant);
+};
+$('#suggestBroll').onclick = openSuggest;
+
+brReady().catch(() => {});
 
 // ================= notes =================
 function sendNote() {
@@ -3057,7 +3284,7 @@ $('#shotBtn').onclick = async () => {
   video.pause();
   const live = view === 'live', t = video.currentTime, at = live ? outTime(t) : t;
   $('#shotBtn').disabled = true; $('#shotBtn').textContent = '📸 Grabbing…';
-  const { ok, data } = await api(`/api/note-shot?${q()}&view=${view}&t=${t.toFixed(3)}`, { method: 'POST' });
+  const { ok, data } = await api(`/api/note-shot?${q()}&view=${view}&t=${t.toFixed(3)}`, { method: 'POST', body: live && visCan.style.display === 'block' ? await new Promise(r => visCan.toBlob(r, 'image/png')) : null });
   $('#shotBtn').disabled = false; $('#shotBtn').textContent = '📸 Screenshot';
   if (!ok) return toast(data.error || 'Could not grab the frame.');
   pendingShot = { path: data.path, abs: data.abs, at: +at.toFixed(2), source: +t.toFixed(2), view };
@@ -3223,7 +3450,13 @@ document.querySelectorAll('#views button').forEach(b => b.onclick = () => setVie
 async function startRender(mode) {
   if (!P) return;
   if (dirty || saving) { clearTimeout(saveTimer); await save(); }
-  const { ok, data } = await api(`/api/render?${q()}&mode=${mode}`, { method: 'POST' });
+  let flat = false, r = null;
+  for (let go = 0; go < 3; go++) {   // the animations' clips first; again only if the edit changed meanwhile
+    if ((edit.visuals || []).length) { const p = await prepareAnimations(mode, flat); if (!p || !P) return; flat = flat || p === 'flat'; }
+    r = await api(`/api/render?${q()}&mode=${mode}${flat ? '&flat=1' : ''}`, { method: 'POST' });
+    if (!r.data.needsAnimations) break;
+  }
+  const { ok, data } = r;
   if (!ok) return toast(data.error);
   lastJobState = 'running'; updateRenderButtons(true);
   status(mode === 'final' ? 'Exporting final…' : 'Rendering preview…');
@@ -3351,6 +3584,46 @@ function showAnswer(plan) {   // no changes in the reply: the AI has a question,
   $('#planHint').textContent = 'There are no changes to apply. Your video is as it was.';
   $('#planOut').innerHTML = `<div style="white-space:pre-wrap">${esc(plan.description || 'Could you say more about what you want?')}</div><div class="hint" style="margin-top:8px">${planSource === 'manual' ? "Answer it in your AI chat, then paste its next reply here." : 'To answer or try something else, press OK and change what you wrote in the box.'}</div>`;
 }
+// ---- animations inside an AI plan: each one plays, and can be edited or left out before you apply ----
+let planCand = null, planRun = 0;
+const isBrollOp = o => o && (o.op === 'add_animated_broll' || o.op === 'update_animated_broll');
+const brollOp = (e, o) => ({ op: o.op, ...(o.broll ? { broll: o.broll } : {}), template: e.template, title: e.title, word: e.word, until: e.until, ...(e.emph != null ? { emphasis_word: e.emph } : {}), mode: e.mode, position: e.box, trim: e.trim, seed: e.seed, params: e.params, ...(o.reason ? { reason: o.reason } : {}) });
+async function planCards(plan, visuals) {
+  const run = ++planRun, had = new Set((edit.visuals || []).map(v => v.id)), fresh = (visuals || []).filter(v => !had.has(v.id));
+  if (!plan.operations.some(isBrollOp)) { planCand = null; return; }
+  const adds = plan.operations.filter(o => o.op === 'add_animated_broll' || o.op === 'duplicate_animated_broll');
+  planCand = plan.operations.map(op => ({ op, on: true, entry: !isBrollOp(op) ? null : op.op === 'add_animated_broll' ? fresh[adds.indexOf(op)] : (visuals || []).find(v => v.id === op.broll) }));
+  if (plan.operations.every(isBrollOp)) $('#planSum').style.display = 'none';      // the cards say it all
+  $('#planOut').insertAdjacentHTML('beforeend', '<div class="planVis"></div>');
+  const box = document.querySelector('.planVis');
+  for (const [i, c] of planCand.entries()) if (c.entry) {
+    const e = c.entry, tm = brTime(e);
+    box.insertAdjacentHTML('beforeend', `<div class="planCard"><canvas width="110" height="${Math.round(110 * FRAMES[frameName()][1] / FRAMES[frameName()][0])}"></canvas><div>
+      <label><input type="checkbox" data-pk="${i}" checked> <b>${esc(e.title)}</b></label> · ${esc(brName(e.template))}${e.mode === 'overlay' ? ', overlay' : ''}${tm ? ` · ${fmt(tm.a)} to ${fmt(tm.b)}` : ''}<br>
+      <q>${esc(P.words.slice(e.word, e.until + 1).map(w => w.w.trim()).join(' ').slice(0, 180))}</q>${c.op.reason ? `<br>${esc(String(c.op.reason).slice(0, 240))}` : ''}<br><button type="button" data-pe="${i}" style="margin-top:6px">Edit</button></div></div>`);
+  }
+  const play = [];
+  for (const [n, c] of planCand.filter(c => c.entry).entries()) {   // small, looping, one after the other so nothing stalls
+    const cvs = box.querySelectorAll('canvas')[n], tm = brTime(c.entry); if (!tm || n > 7) continue;
+    const [w, h] = FRAMES[frameName()], k = 270 / Math.min(w, h), fps = 24, frames = Math.max(1, Math.round((tm.b - tm.a) * fps));
+    try { await brReady(); const s = await brScene(c.entry, { canvas: cvs, w: Math.round(w * k), h: Math.round(h * k), fps, frames, emph: Math.round(tm.emph * fps), ctx: P.brollCtx }); if (run !== planRun) { s.dispose(); break; } play.push([s, frames, fps]); s.drawFrame(Math.round(frames * .7)); } catch {}
+  }
+  const t0 = performance.now(); let last = -1;
+  const loop = () => { if (run !== planRun || !$('#planModal').classList.contains('show')) return play.forEach(([s]) => s.dispose()); const f = Math.floor((performance.now() - t0) / 1000 * 24); if (f !== last && !BD) { last = f; for (const [s, n] of play) try { s.drawFrame(f % (n + 12)); } catch {} } requestAnimationFrame(loop); };
+  loop();
+}
+async function planRecheck() {  // after leaving one out or editing it: check the rest again
+  const ops = planCand.filter(c => c.on).map(c => c.op); planChecked = null; $('#planApply').disabled = true;
+  $('#planSum').style.display = ''; if (!ops.length) { $('#planSum').innerHTML = 'Nothing is ticked.'; return; }
+  const plan = { ...planBase, operations: ops }, { data } = await api(`/api/plan?${q()}&dry=1`, { method: 'POST', body: JSON.stringify(plan) });
+  if (!data.ok) { $('#planSum').innerHTML = `<div class="bad">${(data.errors || []).map(esc).join('<br>')}</div>`; return; }
+  $('#planSum').innerHTML = planSummary(data); planChecked = { ...plan, base_version: data.version }; $('#planApply').disabled = false;
+}
+let planBase = null;
+const planSummary = data => `<div class="good">${data.summary.length} change${data.summary.length === 1 ? '' : 's'}:</div><ul>${data.summary.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+$('#planOut').addEventListener('change', e => { if (e.target.dataset.pk == null) return; planCand[+e.target.dataset.pk].on = e.target.checked; planRecheck(); });
+$('#planOut').addEventListener('click', e => { if (e.target.dataset.pe == null) return; const c = planCand[+e.target.dataset.pe];
+  openBroll(null, c.entry, async v => { c.op = brollOp(v, c.op); const ops = planCand.filter(x => x.on).map(x => x.op), off = planCand.filter(x => !x.on).map(x => x.op); planBase = { ...planBase, operations: planCand.map(x => x.op) }; $('#planIn').value = JSON.stringify(planBase, null, 1); if (off.length) { planBase = { ...planBase, operations: ops }; $('#planIn').value = JSON.stringify(planBase, null, 1); } $('#planCheck').click(); }); });
 function openPlan(reply, source, assistant) {   // a plan from the AI assistant on this PC: check it straight away
   planChecked = null; planSource = source; $('#planOut').innerHTML = ''; $('#planApply').disabled = true;
   $('#planHint').textContent = 'The studio checked every change. Nothing is applied until you click Apply, and you can undo it afterwards.';
@@ -3382,10 +3655,10 @@ $('#planCheck').onclick = async () => {
   }
   const desc = plan.description ? `<div><b>${esc(plan.description)}</b></div>` : '';
   const stale = data.stale ? `<div class="bad">The video was edited after this request was copied (now version ${data.version}). Applying it anyway keeps your edits and adds these changes on top; check the result.</div>` : '';
-  $('#planOut').innerHTML = `${desc}<div class="good">${data.summary.length} change${data.summary.length === 1 ? '' : 's'}:</div><ul>${data.summary.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${stale}`;
+  $('#planOut').innerHTML = `${desc}<div id="planSum">${planSummary(data)}</div>${stale}`;
   planChecked = { ...plan, base_version: data.version };   // approved against the edit as it is now
   $('#planApply').disabled = false; $('#planApply').focus();
-  planVisuals(plan);
+  planBase = plan; planCards(plan, data.visuals);
 };
 $('#planApply').onclick = async () => {
   if (!planChecked) return;
@@ -3420,7 +3693,7 @@ async function loadAiActivity() {
 // ================= polling: AI assistant changes + render progress =================
 setInterval(async () => {
   if (!P) return;
-  const { data } = await api(`/api/status?${q()}`);
+  let data; try { ({ data } = await api(`/api/status?${q()}`)); } catch { return; }   // a missed one: the next asks again
   if (data.version > edit.version && !dirty && !saving) {
     await loadProject(P.name, false);
     loadAiActivity();

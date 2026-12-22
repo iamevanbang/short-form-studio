@@ -1,17 +1,12 @@
-"""Visuals: motion graphics that cover the picture for a stretch of the video (the 🎞 Visuals row) while the voice
-keeps playing. edit["visuals"] = [{"title", "word", "until", "scene"}], anchored to words like everything else.
+"""Custom scenes for ✨ Animated B-roll (scripts/broll.py): drawings composed from simple layers, for what the ready-made
+templates don't cover.
 
 A scene is a plain description (JSON): a background and layers with positions, looks and movement. Claude, a template
 or a person writes it; this file checks it (check_scene) and draws it (Scene.frame). Nothing in a scene is ever run
-as code, and it can't load files or web pages. The live draft and the render play the same drawn clip."""
-import hashlib
-import json
+as code, and it can't load files or web pages."""
 import math
 import os
 import re
-import subprocess
-import threading
-import time
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from pathlib import Path
@@ -19,14 +14,10 @@ from pathlib import Path
 import numpy as np
 
 import graphics
-import settings
-import timeline
 
 ENGINE = 1          # raise it when the drawing changes, so old clips are drawn again
-FPS = 30
 MAX_SEC = 30
 MAX_LAYERS = 24
-_draw_lock = threading.Lock()
 NO_WINDOW = {"creationflags": 0x08000000} if os.name == "nt" else {}
 
 
@@ -234,41 +225,6 @@ def check_scene(scene, size):
         cam = {"t": _N(0, MAX_SEC), "zoom": _N(0.3, 4), "x": COMMON["x"], "y": COMMON["y"]}
         out["camera"] = sorted(_rows(scene["camera"], 12, cam, "camera"), key=lambda r: r.get("t", 0))
     return out
-
-
-# ================= ready-made scenes (work without an AI; Claude can start from them too) =================
-def templates(size):
-    W, H = size
-    cx, tall = W / 2, H >= W
-    ph = min(1450, H * 0.9)
-    k = ph / 1400
-    bg = {"color": "paper", "color2": "panel", "pattern": "glow"}
-    big = 1.0 if tall else 0.8
-    out = [
-        {"id": "scroll", "name": "Phone scrolling", "layers": [
-            {"type": "phone", "h": ph, "x": cx - 30 * k, "y": H / 2, "enter": "slide_up", "float": 8,
-             "screen": {"type": "feed", "every": 1.1, "items": [
-                 {"kind": "video", "name": "daily.clips", "title": "Wait for it"}, {"kind": "photo", "name": "weekend", "title": "Take me back"},
-                 {"kind": "text", "name": "trending", "title": "Everyone is talking about this"},
-                 {"kind": "video", "name": "quick.tips", "title": "Three things to try"}]}},
-            {"type": "hand", "x": cx + 130 * k, "y": H / 2 + 230 * k, "size": 760 * k, "gesture": "scroll", "every": 1.1, "at": 0.25, "enter": "slide_up"}]},
-        {"id": "chat", "name": "Text messages", "layers": [
-            {"type": "phone", "h": ph, "x": cx, "y": H / 2, "enter": "slide_up", "float": 6, "screen": {"type": "chat", "name": "Sam", "messages": [
-                {"from": "them", "text": "Did you see this?", "at": 0.5}, {"from": "me", "text": "Not yet, send it", "at": 1.4},
-                {"from": "them", "text": "You need to watch it", "at": 2.3}]}}]},
-        {"id": "alerts", "name": "Notifications", "layers": [
-            {"type": "phone", "h": ph, "x": cx, "y": H / 2, "enter": "slide_up", "float": 6, "screen": {"type": "notifications", "clock": "9:41", "messages": [
-                {"name": "Messages", "text": "Are you there?", "at": 0.5}, {"name": "Calendar", "text": "Meeting in 5 minutes", "at": 1.1},
-                {"name": "Email", "text": "You have 12 new emails", "at": 1.7}, {"name": "Social", "text": "Someone liked your post", "at": 2.3}]}}]},
-        {"id": "counter", "name": "Counting number", "layers": [
-            {"type": "ring", "r": 330 * big, "width": 34, "value": 0.8, "seconds": 1.8, "x": cx, "y": H * 0.45},
-            {"type": "counter", "from": 0, "to": 80, "suffix": "%", "seconds": 1.8, "size": 230 * big, "x": cx, "y": H * 0.45},
-            {"type": "text", "text": "Your label here", "size": 64, "font": "body", "x": cx, "y": H * 0.45 + 440 * big, "at": 0.6, "enter": "slide_up"}]},
-        {"id": "bars", "name": "Bar chart", "layers": [
-            {"type": "bars", "w": W * 0.8, "h": H * 0.42, "x": cx, "y": H * 0.47, "highlight": 3, "items": [
-                {"label": "Mon", "value": 20}, {"label": "Tue", "value": 35}, {"label": "Wed", "value": 50}, {"label": "Thu", "value": 90}]}]},
-    ]
-    return [{"id": t["id"], "name": t["name"], "scene": check_scene({"background": bg, "layers": t["layers"]}, size)} for t in out]
 
 
 # ================= colors, shapes, text =================
@@ -639,6 +595,13 @@ class Scene:
                     cam[f] = q[0][1] if n == 0 else q[-1][1] if n == len(q) else (
                         q[n - 1][1] + (q[n][1] - q[n - 1][1]) * in_out((t - q[n - 1][0]) / max(1e-6, q[n][0] - q[n - 1][0])))
         return cam
+
+    def frames(self, n, fps):
+        """Frames 0 to n-1 as BGR bytes, in order, drawn on a few cores."""
+        self.frame(MAX_SEC * 0.99)      # draws what the frames share, once
+        with ThreadPoolExecutor(max_workers=max(1, min(4, (os.cpu_count() or 2) // 2))) as pool:
+            for start in range(0, n, 12):
+                yield from pool.map(lambda j: self.frame(j / fps).tobytes(), range(start, min(n, start + 12)))
 
     # ---- one frame: BGR bytes ----
     def frame(self, t):
@@ -1023,99 +986,3 @@ def paste(img, px, ax, ay, x, y, scale, rot, opacity):
     roi = img[y0:y1, x0:x1]
     roi *= 1 - o[..., 3:]
     roi += o[..., :3]
-
-
-# ================= clips =================
-def folder():
-    d = settings.data_dir() / "cuts" / "visuals"
-    d.mkdir(parents=True, exist_ok=True)
-    return d
-
-
-def clip_key(scene, pal, size, secs):
-    return hashlib.sha1(json.dumps([ENGINE, scene, pal, size, round(secs, 2)], sort_keys=True).encode()).hexdigest()[:20]
-
-
-def clip(scene, style, size, secs, quality=16, progress=None):
-    """The scene as an mp4 of that size and length (kept, so it's only drawn once). Returns the file."""
-    size = [int(size[0]) // 2 * 2, int(size[1]) // 2 * 2]
-    secs = max(0.1, min(MAX_SEC, secs))
-    pal = palette(style)
-    out = folder() / f"{clip_key(scene, pal, size, secs)}.mp4"
-    with _draw_lock:
-        if out.exists():
-            os.utime(out)
-            return out
-        for old in out.parent.glob("*.mp4"):     # clips nobody has used for a month
-            if time.time() - old.stat().st_mtime > 30 * 86400:
-                old.unlink(missing_ok=True)
-        tmp = out.with_suffix(".part.mp4")
-        proc = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{size[0]}x{size[1]}", "-r", str(FPS), "-i", "pipe:0",
-                                 "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", "veryfast", "-crf", str(quality), "-g", "10",
-                                 "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart", str(tmp)],
-                                stdin=subprocess.PIPE, stderr=subprocess.PIPE, **NO_WINDOW)
-        try:
-            sc, n = Scene(scene, pal, size), max(1, math.ceil(secs * FPS) + 1)
-            sc.frame(MAX_SEC * 0.99)            # draws what the frames share, once
-            with ThreadPoolExecutor(max_workers=max(1, min(4, (os.cpu_count() or 2) // 2))) as pool:
-                for start in range(0, n, 12):
-                    for f in pool.map(lambda j: sc.frame(j / FPS).tobytes(), range(start, min(n, start + 12))):
-                        proc.stdin.write(f)
-                    if progress:
-                        progress(min(1.0, (start + 12) / n))
-            err = proc.communicate()[1]
-        except BaseException:
-            proc.kill()
-            proc.wait()
-            tmp.unlink(missing_ok=True)
-            raise
-        if proc.returncode:
-            tmp.unlink(missing_ok=True)
-            raise RuntimeError(err.decode(errors="replace")[-600:])
-        tmp.replace(out)
-        return out
-
-
-def still(scene, style, size, t, out):
-    """One moment of a scene, as a picture file."""
-    import cv2
-    ok, data = cv2.imencode(".png", Scene(scene, palette(style), size).frame(t))
-    Path(out).write_bytes(data.tobytes())
-
-
-def stored(scene):
-    """True for a scene saved in an edit that can be drawn (someone may have changed the file by hand)."""
-    try:
-        w, h = scene["size"]
-        return 100 <= w <= 4000 and 100 <= h <= 4000 and check_scene(scene, (w, h)) == scene
-    except (SceneError, TypeError, KeyError, ValueError):
-        return False
-
-
-def spans(words_data, edit, segs):
-    """[(index, start, end, visual)] in output seconds, for the ones that show."""
-    words, tl = words_data["words"], graphics.Timeline(segs)
-    out = []
-    for n, v in enumerate(edit.get("visuals") or []):
-        w, u = v.get("word"), v.get("until")
-        if not isinstance(w, int) or not 0 <= w < len(words) or not stored(v.get("scene")):
-            continue
-        u = max(w, min(u if isinstance(u, int) else w, len(words) - 1))
-        if not any(i in tl.kept for i in range(w, u + 1)):
-            continue
-        a = tl.out(words[w]["start"])
-        b = min(max(tl.out(words[u]["end"]), a + 0.5), tl.total, a + MAX_SEC)
-        if b - a >= 0.1:
-            out.append((n, round(a, 3), round(b, 3), v))
-    return out
-
-
-def payload(words_data, edit, segs, style):
-    """What the page needs to play them in the live draft."""
-    W, H = graphics.FRAMES[graphics.frame_of(edit)]
-    pal = palette(style)
-    return [{"n": n, "a": a, "b": b, "key": clip_key(v["scene"], pal, live_size((W, H)), b - a)} for n, a, b, v in spans(words_data, edit, segs)]
-
-
-def live_size(size):
-    return [int(size[0] * 0.5) // 2 * 2, int(size[1] * 0.5) // 2 * 2]
