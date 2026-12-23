@@ -74,14 +74,44 @@ class Asking(Base):
         for k, s in lab.STYLES.items():
             text, base, sheet = self.ask(style=k)
             self.assertTrue(sheet.is_file(), k)
-            self.assertTrue((fixture.APP / "editor" / "lab" / "styles" / f"{k}.webp").is_file(), k)
             self.assertEqual((base["style"], base["colors"], base["fonts"]), (k, s["colors"], s["fonts"]))
             self.assertIn(s["guide"][0], text)
+            self.assertEqual(set(s["parts"]), {t["id"] for t in lab.TYPES}, k)
+            for x, y, w, h in [*s["parts"].values(), *(m["box"] for m in s["moves"])]:
+                self.assertTrue(x >= 0 and y >= 0 and w > 20 and h > 20 and x + w <= 1670 and y + h <= 941, (k, x, y, w, h))
+            for t in s["tones"]:
+                self.assertTrue(all(len(a) == len(b) == 7 for a, b in t["map"].items()))
             for f in s["fonts"].values():
                 self.assertTrue((fixture.APP / "fonts" / f).is_file(), f)
             lab.check(clips.clip(style=k, colors=s["colors"], fonts=s["fonts"]))
         text, base, sheet = self.ask(style="made-up")
         self.assertEqual((sheet, base["style"]), (None, ""))
+
+    def test_type_color_and_animation(self):
+        text, base, _ = self.ask(request="", type="stat", fields={"number": " 68% ", "label": "quit", "code": "x"}, style="particle-energy", tone="fire", move="orbit-reveal")
+        for part in ("WHAT TO MAKE: a big stat", "Number: 68%. Label: quit", "HOW IT ANIMATES: Orbit Reveal", "COLOR VARIATION: Fire"):
+            self.assertIn(part, text)
+        self.assertEqual((base["type"], base["tone"], base["move"], base["colors"]["accent"]), ("stat", "fire", "orbit-reveal", "#ff4d1f"))
+        self.assertNotIn("electric violet #a640ff", text)
+        kept = lab.save({**clips.clip(), **base, "code": clips.CODE}, clips.PIC)
+        self.assertEqual([lab.load(kept["id"])[k] for k in ("type", "tone", "move")], ["stat", "fire", "orbit-reveal"])
+        for t in lab.TYPES:                                                     # every type works with its own examples, in every style
+            fields = {f["id"]: (f.get("options") or [f["hint"]])[0] for f in t["fields"]}
+            for st in ("", *lab.STYLES):
+                self.assertIn(t["guide"], self.ask(request="", type=t["id"], fields=fields, style=st)[0])
+        with self.assertRaisesRegex(lab.LabError, "Number"):
+            self.ask(type="stat", fields={"label": "x"})
+        _, base, _ = self.ask(type="nope", tone="nope", move="nope", style="liquid-glass")
+        self.assertEqual((base["type"], base["tone"], base["move"]), ("", "", ""))
+        _, base, _ = self.ask(style="neo-brutalism", tone="video")
+        self.assertEqual(base["colors"]["accent"], graphics.style_for(self.edit)["captions"]["highlight"])
+        # an edit may only change choices
+        old = {"from": kept["id"], "request": "", "type": "quote", "style": "particle-energy", "tone": "ice", "move": "orbit-reveal", "seconds": 5, "sound": True}
+        text, base, _ = self.ask(**old)
+        self.assertIn("different now, follow THIS CLIP and the notes above for them: the colors", text)
+        self.assertEqual((base["type"], base["colors"]["accent"]), ("stat", "#8fb4ff"))
+        with self.assertRaises(lab.LabError):
+            self.ask(**{**old, "tone": "fire"})
 
     def test_choices_reach_the_ai(self):
         text, base, _ = self.ask(seconds=7, clear=True, sound=False, shape="16:9")

@@ -124,16 +124,28 @@
   #visWait { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: #111318; color: var(--dim); font-size: 13px; pointer-events: none; text-align: center; padding: 12px; } #visWait.over { background: none; }
   #stage.rendered #visCan, #stage.rendered #visWait, #stage.styleMode #visCan, #stage.styleMode #visWait { display: none !important; }
   .clip.t.b.off { opacity: .45; border-style: dashed; }
-  #lab .card { width: min(1240px, 97vw); height: 94vh; max-height: 94vh; display: flex; flex-direction: column; padding: 16px 20px; box-sizing: border-box; } #lab h3 { margin: 0 0 6px; font-size: 14px; } #lab > .card > h3 { margin-top: 12px; }
+  #lab .card { width: min(1400px, 97vw); height: 94vh; max-height: 94vh; display: flex; flex-direction: column; padding: 16px 20px; box-sizing: border-box; } #lab h3 { margin: 0 0 6px; font-size: 14px; } #lab > .card > h3 { margin-top: 12px; }
   #labTop { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; } #labTop h2 { margin: 0; white-space: nowrap; } #labX { margin-left: auto; }
-  #labBody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 450px) 1fr; gap: 24px; } #labForm { overflow-y: auto; min-height: 0; padding-right: 8px; } #labAsk { width: 100%; box-sizing: border-box; min-height: 70px; }
+  #labBody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(320px, 2.1fr) minmax(300px, 1fr); gap: 24px; } #labForm { overflow-y: auto; min-height: 0; padding-right: 8px; } #labAsk { width: 100%; box-sizing: border-box; min-height: 70px; }
   .labRow { display: grid; grid-template-columns: 76px 1fr; gap: 8px; margin-top: 9px; font-size: 13px; align-items: start; } .labRow > b { font-weight: 500; color: var(--dim); padding-top: 6px; } .labPick { display: flex; flex-wrap: wrap; gap: 6px; }
-  #labStyles { display: grid; grid-template-columns: 1fr 1fr; } #labStyles span { width: 100%; box-sizing: border-box; white-space: nowrap; padding-right: 4px; gap: 6px; } .labPick label { cursor: pointer; min-width: 0; } .labPick input { position: absolute; opacity: 0; width: 0; height: 0; } .labPick span { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px 5px 8px; border: 1px solid var(--line); border-radius: 7px; background: #24272b; } .labPick span::before { content: ""; flex: none; width: 13px; height: 13px; border: 1px solid #6b7078; border-radius: 3px; font: 700 11px/13px sans-serif; text-align: center; }
+  #labStyles { display: grid; grid-template-columns: 1fr 1fr; } #labStyles span { font-size: 12.5px; width: 100%; box-sizing: border-box; white-space: nowrap; padding-right: 4px; gap: 6px; } .labPick label { cursor: pointer; min-width: 0; } .labPick input { position: absolute; opacity: 0; width: 0; height: 0; } .labPick span { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px 5px 8px; border: 1px solid var(--line); border-radius: 7px; background: #24272b; } .labPick span::before { content: ""; flex: none; width: 13px; height: 13px; border: 1px solid #6b7078; border-radius: 3px; font: 700 11px/13px sans-serif; text-align: center; }
   .labPick input:checked + span { border-color: var(--accent); background: #2a2516; } .labPick input:checked + span::before { content: "✓"; background: var(--accent); border-color: var(--accent); color: #1a1408; } .labPick input:focus-visible + span { outline: 2px solid #fff; outline-offset: 1px; } .labPick i { flex: none; width: 18px; height: 13px; border-radius: 3px; border: 1px solid #ffffff30; }
-  #labLook { margin: 14px 0 6px; } #labLook figcaption { margin-top: 6px; } .labPic { aspect-ratio: 1671 / 941; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #0b0c0e; container-type: inline-size; } .labPic img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .labPic .own { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4cqw; text-align: center; } .labPic .own b { font-size: 11cqw; line-height: 1; font-weight: 400; } .labPic .own span { font-size: 6cqw; line-height: 1; }
-  #labEmpty { text-align: center; width: min(100%, 560px); } #labEmpty .labPic { display: none; margin-bottom: 10px; } @media (max-height: 1000px) and (min-width: 761px) { #labEmpty .labPic { display: block; } #labForm:has(~ #labView.none) #labLook { display: none; } }
-  .labTick { display: inline-flex; gap: 7px; align-items: center; padding-top: 5px; cursor: pointer; } .labGo { display: flex; gap: 8px; margin-top: 12px; } #labMsg { min-height: 22px; margin: 10px 0 2px; font-size: 13px; line-height: 1.5; } #labMsg a { color: var(--accent); } #labClock { font-variant-numeric: tabular-nums; }
+  #labLeft { display: flex; flex-direction: column; min-height: 0; } #labFoot { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 22px; padding-top: 10px; margin-top: 8px; border-top: 1px solid var(--line); align-items: start; } #labLook { margin: 0; } #labLook figcaption { margin-top: 5px; font-size: 12px; line-height: 1.35; }
+  .labPic { height: clamp(120px, 21vh, 235px); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #0b0c0e; container-type: size; display: grid; place-items: center; position: relative; }
+  .labMv { position: relative; overflow: hidden; line-height: 0; max-width: 100%; max-height: 100%; } .labPic.move .labMv { overflow: visible; } .labMv canvas { display: block; } .labMv::after { content: ""; position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+  .labMv .own { width: 92cqw; height: 88cqh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7cqh; text-align: center; } .labMv .own b { font-size: min(11cqw, 24cqh); line-height: 1; font-weight: 400; } .labMv .own span { font-size: min(6cqw, 13cqh); line-height: 1; }
+  @keyframes lSlide { 0% { transform: translateX(-130%); } 22%, 88% { transform: none; opacity: 1; } 100% { opacity: 0; } } @keyframes lPop { 0% { transform: scale(0); } 14% { transform: scale(1.15); } 22%, 88% { transform: none; opacity: 1; } 100% { opacity: 0; } } @keyframes lScale { 0% { transform: scale(.15); opacity: 0; } 30%, 88% { transform: none; opacity: 1; } 100% { opacity: 0; } }
+  @keyframes lBounce { 0% { transform: translateY(-160%); } 14% { transform: none; } 22% { transform: translateY(-26%); } 30% { transform: none; } 36% { transform: translateY(-8%); } 41%, 88% { transform: none; opacity: 1; } 100% { opacity: 0; } } @keyframes lReveal { 0% { clip-path: polygon(0 0, 0 0, -30% 100%, -30% 100%); } 34%, 88% { clip-path: polygon(0 0, 130% 0, 100% 100%, -30% 100%); opacity: 1; } 100% { clip-path: polygon(0 0, 130% 0, 100% 100%, -30% 100%); opacity: 0; } }
+  @keyframes lFade { 0% { opacity: 0; transform: scale(.94); } 36%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; } } @keyframes lBuild { 0% { filter: blur(16px) brightness(2.4); opacity: 0; transform: scale(1.35); } 38%, 88% { filter: none; opacity: 1; transform: none; } 100% { opacity: 0; } } @keyframes lDissolve { 0% { opacity: 0; transform: scale(.8); } 10%, 62% { opacity: 1; filter: none; transform: none; } 100% { opacity: 0; filter: blur(14px) brightness(2); transform: scale(1.3); } }
+  @keyframes lPulse { 0% { filter: brightness(6) blur(6px); opacity: 0; } 8% { opacity: 1; } 30%, 70% { filter: none; opacity: 1; } 50% { filter: brightness(1.45); opacity: 1; } 90% { opacity: 1; filter: none; } 100% { opacity: 0; } } @keyframes lOrbit { 0% { transform: rotate(-200deg) scale(.1); filter: blur(8px) brightness(2); opacity: 0; } 40%, 88% { transform: none; filter: none; opacity: 1; } 100% { opacity: 0; } } @keyframes lRotate { 0% { transform: perspective(600px) rotateY(-270deg); opacity: 1; } 55%, 88% { transform: perspective(600px); opacity: 1; } 100% { opacity: 0; } }
+  @keyframes lZoom { 0% { transform: scale(4); opacity: 0; } 14% { transform: none; opacity: 1; } 17% { transform: translate(-2%, 2%); } 20% { transform: translate(2%, -1%); } 24%, 88% { transform: none; opacity: 1; } 100% { opacity: 0; } } @keyframes lGlitch { 0% { opacity: 0; transform: translateX(-9%) skewX(20deg); } 5% { opacity: 1; } 9% { transform: translateX(7%) skewX(-16deg); opacity: .4; } 14% { transform: translateX(-4%); opacity: 1; } 18% { opacity: .2; transform: translateX(5%) skewX(9deg); } 24%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+  @keyframes lScan { 0% { clip-path: inset(0 0 100% 0); } 40%, 88% { clip-path: inset(0); opacity: 1; } 100% { clip-path: inset(0); opacity: 0; } } @keyframes lLoad { 0% { clip-path: inset(0 100% 0 0); } 44%, 88% { clip-path: inset(0); opacity: 1; } 100% { clip-path: inset(0); opacity: 0; } } @keyframes lDark { 0% { filter: brightness(.12); } 45%, 88% { filter: none; opacity: 1; } 100% { opacity: 0; } } @keyframes lBand { 0% { background-position: 160% 0; opacity: 1; } 50% { background-position: -60% 0; opacity: 1; } 51%, 100% { opacity: 0; } } @keyframes lRadar { from { mask-image: conic-gradient(#000 0deg, #0000 0deg); } }
+  @property --lr { syntax: "<angle>"; inherits: false; initial-value: 0deg; } @keyframes lTurn { 0% { --lr: 0deg; } 45%, 88% { --lr: 360deg; opacity: 1; } 100% { --lr: 360deg; opacity: 0; } }
+  .labMv.slide { animation: lSlide 3s cubic-bezier(.2, .9, .3, 1) infinite; } .labMv.pop { animation: lPop 3s ease-out infinite; } .labMv.scale { animation: lScale 3s ease-out infinite; } .labMv.bounce { animation: lBounce 3s ease-in-out infinite; } .labMv.reveal, .labMv.wipe { animation: lReveal 3s ease-in-out infinite; } .labMv.fade { animation: lFade 3s ease-out infinite; } .labMv.build { animation: lBuild 3s ease-out infinite; } .labMv.dissolve { animation: lDissolve 3s ease-in infinite; } .labMv.pulse { animation: lPulse 3s ease-in-out infinite; } .labMv.orbit { animation: lOrbit 3s ease-out infinite; } .labMv.rotate { animation: lRotate 3.4s ease-out infinite; } .labMv.zoom { animation: lZoom 3s ease-in infinite; } .labMv.glitch { animation: lGlitch 3s linear infinite; } .labMv.scan { animation: lScan 3s linear infinite; } .labMv.load { animation: lLoad 3s steps(9) infinite; } .labMv.radar { animation: lTurn 3.2s linear infinite; mask-image: conic-gradient(#000 var(--lr), #0000 var(--lr)); }
+  .labPic .labMv.sweep { animation: lDark 3s ease-out infinite; overflow: hidden; } .labMv.sweep::after { background: linear-gradient(105deg, #fff0 42%, #fffc 50%, #fff0 58%) 160% 0 / 250% 100% no-repeat; mix-blend-mode: screen; animation: lBand 3s ease-in-out infinite; } @media (prefers-reduced-motion: reduce) { .labMv, .labMv::after { animation: none !important; mask-image: none !important; } }
+  .labTiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 6px; } .labTiles label { cursor: pointer; min-width: 0; } .labTiles input { position: absolute; opacity: 0; width: 0; height: 0; } .labTiles label > span { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 3px 5px; border: 1px solid var(--line); border-radius: 7px; background: #24272b; font-size: 11.5px; line-height: 1.15; text-align: center; height: 100%; box-sizing: border-box; } .labTiles i { width: 100%; height: 36px; border-radius: 4px; display: grid; place-items: center; overflow: hidden; background: #0b0c0e; font: 400 18px sans-serif; } .labTiles canvas { display: block; } .labTiles input:checked + span { border-color: var(--accent); background: #2a2516; box-shadow: inset 0 0 0 1px var(--accent); } .labTiles input:focus-visible + span { outline: 2px solid #fff; outline-offset: 1px; }
+  #labFields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; margin: 10px 0 8px; } #labFields:empty { display: none; } #labFields label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--dim); min-width: 0; } #labFields label.wide { grid-column: 1 / -1; } #labFields input, #labFields select, #labFields textarea { width: 100%; box-sizing: border-box; font-size: 14px; } #labHow > .labRow { grid-template-columns: 76px minmax(0, 1fr); }
+  .labTick { display: inline-flex; gap: 7px; align-items: center; padding-top: 5px; cursor: pointer; } .labGo { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } #labFoot .labRow:first-child { margin-top: 0; } #labWhat { min-width: 0; } #labHow { min-width: 0; margin-top: 12px; } @media (min-width: 1100px) { #labForm { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; align-content: start; } #labHow { margin-top: 0; } #labForm > .hint { grid-column: 1 / -1; } } #labMsg { min-height: 22px; margin: 10px 0 2px; font-size: 13px; line-height: 1.5; } #labMsg a { color: var(--accent); } #labClock { font-variant-numeric: tabular-nums; }
   #labView { min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; container-type: size; } #labStage { position: relative; flex: none; height: calc(100cqh - 124px); max-width: 100%; border-radius: 10px; overflow: hidden; background: #0b0c0e; } #labStage:not(.tall) { height: auto; width: min(100%, calc((100cqh - 124px) * 1.7778)); } #labStage.clear { background: repeating-conic-gradient(#3a3d43 0 25%, #2b2e33 0 50%) 0 0 / 26px 26px; } #labCan { width: 100%; height: 100%; display: block; }
   #labCtl { display: flex; gap: 8px; width: min(100%, 460px); align-items: center; } #labCtl input { flex: 1; } #labActs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; } #labInfo { text-align: center; } #labView.none { justify-content: center; } #labView.none > :not(#labEmpty) { display: none; } #labView:not(.none) #labEmpty { display: none; }
   #labStrip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; flex: none; min-height: 40px; } .labCard { position: relative; flex: none; width: 104px; } .labCard > button:first-child { width: 100%; padding: 4px; display: flex; flex-direction: column; gap: 3px; text-align: left; font-size: 11.5px; line-height: 1.25; } .labCard img { width: 100%; height: 84px; object-fit: contain; background: #0b0c0e; border-radius: 5px; } .labCard span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .labCard small { color: var(--dim); } .labCard.on > button:first-child { border-color: var(--accent); } .labCard .x { position: absolute; top: 6px; right: 6px; padding: 0 5px; font-size: 11px; line-height: 18px; min-height: 0; background: #000a; border: 0; opacity: 0; } .labCard:hover .x, .labCard .x:focus-visible { opacity: 1; }
@@ -142,7 +154,7 @@
   #rnBar { display: none; flex-wrap: wrap; align-items: center; gap: 6px 14px; width: 100%; max-width: 780px; box-sizing: border-box; font-size: 13px; color: var(--dim); background: #17191c; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; } #rnBar.on { display: flex; } #rnBar label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; } #rnBar input { width: 96px; } #rnBar output { width: 38px; font-variant-numeric: tabular-nums; } #rnBar button { font-size: 12px; padding: 3px 8px; } #rnName { color: var(--text); max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .clip.t.b.cur { outline: 2px solid #ffb84d; outline-offset: -1px; } .clip.s.r { pointer-events: none; opacity: .75; }
   #brPrep { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 90; display: none; align-items: center; gap: 10px; background: #1c1f26; border: 1px solid var(--line, #333); border-radius: 10px; padding: 10px 14px; box-shadow: 0 8px 30px rgba(0,0,0,.5); font-size: 14px; }
-  @media (max-width: 760px) { #labBody { grid-template-columns: 1fr; overflow-y: auto; } #labForm { overflow: visible; } #labView { min-height: 420px; } }
+  @media (max-width: 760px) { #labBody { grid-template-columns: 1fr; overflow-y: auto; } #labForm { overflow: visible; } #labFoot { grid-template-columns: 1fr; } #labView { min-height: 420px; } }
   #gapVeil { position: absolute; inset: 0; background: #000; display: none; pointer-events: none; } #stage.inGap:not(.rendered) #gapVeil { display: block; }
   #tlZoomBox { display: flex; gap: 6px; align-items: center; justify-content: flex-end; padding: 2px 12px 6px; }
   #tlZoomBox input { width: 120px; }
@@ -722,21 +734,27 @@
 <div class="modal" id="lab" role="dialog" aria-modal="true" aria-labelledby="labTitle"><div class="card">
   <div id="labTop"><h2 id="labTitle">🧪 Render Lab</h2><span class="hint">Describe a clip and your own AI makes it for you in 3D, on this computer.</span><button type="button" id="labX" class="icon" title="Close (Esc)" aria-label="Close Render Lab">✕</button></div>
   <div id="labBody">
-    <div id="labForm">
-      <h3 id="labHead">Describe your clip</h3>
-      <textarea id="labAsk" rows="3" maxlength="2000" aria-label="What the clip should show"></textarea>
+    <div id="labLeft"><div id="labForm">
+      <div id="labWhat"><h3 id="labHead">What do you want to make?</h3>
+      <div id="labTypes" class="labTiles" role="radiogroup" aria-label="What to make"></div>
+      <div id="labFields"></div>
+      <textarea id="labAsk" rows="2" maxlength="2000" aria-label="What the clip should show"></textarea></div>
+      <div id="labHow"><h3>How should it look?</h3>
       <div class="labRow"><b>Style</b><div id="labStyles" class="labPick" role="radiogroup" aria-label="Style"></div></div>
-      <div class="labRow"><b>Length</b><div class="labPick" role="radiogroup" aria-label="Length"><label><input type="radio" name="labSecs" value="3"><span>3s</span></label><label><input type="radio" name="labSecs" value="5" checked><span>5s</span></label><label><input type="radio" name="labSecs" value="7"><span>7s</span></label></div></div>
-      <div class="labRow"><b>Background</b><div class="labPick" role="radiogroup" aria-label="Background"><label title="Covers your video while it plays"><input type="radio" name="labBack" value="full" checked><span>Full</span></label><label title="Floats over your video, which stays visible around it"><input type="radio" name="labBack" value="clear"><span>See-through</span></label></div></div>
-      <div class="labRow"><b>Sound</b><label class="labTick" title="Sound effects timed to the motion. Your own voice is never changed."><input type="checkbox" id="labSound" checked> With sound effects</label></div>
-      <div class="labGo"><button type="button" class="primary" id="labGo"></button><button type="button" id="labNew" style="display:none">Make a new one instead</button></div>
-      <div id="labMsg" role="status"></div>
+      <div class="labRow" id="labToneRow"><b>Color</b><div id="labTones" class="labPick" role="radiogroup" aria-label="Color variation"></div></div>
+      <div class="labRow"><b>Animation</b><div id="labMoves" class="labTiles" role="radiogroup" aria-label="Animation"></div></div></div>
       <p class="hint">Only what you write here, your choices and the studio's notes and picture for the style go to your AI. Your video and sound stay on this computer. It counts toward your plan's usage.</p>
-      <figure id="labLook"><div class="labPic"></div><figcaption class="hint"></figcaption></figure>
     </div>
+    <div id="labFoot">
+      <figure id="labLook"><div class="labPic"></div><figcaption class="hint"></figcaption></figure>
+      <div><div class="labRow"><b>Length</b><div class="labPick" role="radiogroup" aria-label="Length"><label><input type="radio" name="labSecs" value="3"><span>3s</span></label><label><input type="radio" name="labSecs" value="5" checked><span>5s</span></label><label><input type="radio" name="labSecs" value="7"><span>7s</span></label></div></div>
+      <div class="labRow"><b>Background</b><div class="labPick" role="radiogroup" aria-label="Background"><label title="Covers your video while it plays"><input type="radio" name="labBack" value="full" checked><span>Full</span></label><label title="Floats over your video, which stays visible around it"><input type="radio" name="labBack" value="clear"><span>See-through</span></label></div></div>
+      <div class="labRow"><b>Sound</b><label class="labTick" title="Sound effects timed to the motion. Your own voice is never changed."><input type="checkbox" id="labSound" checked> With sound effects</label></div><div class="labRow" id="labSpeedRow"><b>Speed</b><div class="labPick" role="radiogroup" aria-label="Speed"><label title="The model your Claude normally uses"><input type="radio" name="labSpeed" value="" checked><span>Normal</span></label><label title="Claude's lighter model, Sonnet. Took about half as long in our tests."><input type="radio" name="labSpeed" value="quick"><span>⚡ Faster</span></label></div></div>
+      <div class="labGo"><button type="button" class="primary" id="labGo"></button><button type="button" id="labNew" style="display:none">Make a new one instead</button></div><div id="labMsg" role="status"></div></div>
+    </div></div>
     <div id="labView" class="none">
       <div id="labStage"><canvas id="labCan"></canvas></div>
-      <div id="labEmpty" class="hint"><div class="labPic"></div>Your render plays here when it's ready.</div>
+      <div id="labEmpty" class="hint">Your render plays here when it's ready.</div>
       <div id="labCtl"><button type="button" id="labPlay" aria-label="Play or pause">▶</button><input type="range" id="labScrub" min="0" max="1000" value="0" aria-label="Move through the clip"></div>
       <div id="labInfo" class="hint"></div>
       <div id="labActs"><button type="button" class="primary" id="labSwap" style="display:none" title="Puts this version where the old one is, same place and size">⇄ Replace on the timeline</button><button type="button" class="primary" id="labIn">＋ Insert on new video lane</button><button type="button" id="labEdit" title="Say what should change. You get a new version and keep this one.">✎ Edit render</button></div>
@@ -3487,13 +3505,14 @@ async function prepareAnimations(mode, flat = false) {  // true when every clip 
 }
 addEventListener('pagehide', () => { if (brJob?.token) navigator.sendBeacon(`/api/clips/cancel?job=${brJob.token}`); });
 // ---- the lab itself: describe, create, preview, then insert it or edit it ----
-let LB = { list: [], styles: [], cur: null, form: 'new', swap: null, busy: null, scene: null, playing: false, t: 0, run: 0 };
+let LB = { list: [], styles: [], types: [], moves: [], cur: null, form: 'new', swap: null, busy: null, scene: null, playing: false, t: 0, run: 0 };
 const labPicked = n => document.querySelector(`#lab input[name="${n}"]:checked`)?.value;
 const labSet = (n, v) => { const i = document.querySelector(`#lab input[name="${n}"][value="${v}"]`); if (i) i.checked = true; };
 async function openLab() {
   video.pause(); $('#lab').classList.add('show'); labMsg(LB.busy ? null : '');
   const { ok, data } = await api('/api/lab/list'); if (!ok) return labMsg(`<span class="bad">${esc(data.error || "Render Lab didn't load.")}</span>`);
-  LB.list = data.clips; if (!LB.styles.length) { LB.styles = data.styles; labStyles(); }
+  LB.list = data.clips; if (!LB.styles.length) { Object.assign(LB, { styles: data.styles, types: data.types, moves: data.moves }); labStyles(); }
+  $('#labSpeedRow').style.display = AI?.active === 'claude' ? '' : 'none'; labSet('labSpeed', localStorage.labSpeed || '');
   labStrip(); labStage(); labLook(); if (!LB.busy) { labForm(LB.form); setTimeout(() => $('#labAsk').focus(), 50); }
   try { await labReady(); if (brFlat) labMsg(`<span class="bad">${esc(NO_GPU)}</span>`); } catch { labMsg('<span class="bad">The Render Lab player didn\'t load. Reload the page.</span>'); }
 }
@@ -3501,21 +3520,68 @@ function closeLab() { $('#lab').classList.remove('show'); labPlay(false); }
 function labStyles() {
   $('#labStyles').innerHTML = [...LB.styles, { id: '', name: 'My video\'s look', about: 'The colors and fonts of this video\'s style' }].map(s => `<label title="${esc(s.about)}"><input type="radio" name="labStyle" value="${s.id}"><span><i style="background:${s.colors ? `linear-gradient(135deg, ${s.colors.paper} 38%, ${s.colors.accent} 38% 70%, ${s.colors.accent2} 70%)` : 'linear-gradient(135deg, #3a3f47, #8a9099)'}"></i>${esc(s.name)}</span></label>`).join('');
   labSet('labStyle', localStorage.labStyle ?? LB.styles[0]?.id ?? '');
+  $('#labTypes').innerHTML = [{ id: '', name: 'Anything else', about: 'Describe it in your own words' }, ...LB.types].map(t => `<label title="${esc(t.about)}"><input type="radio" name="labType" value="${t.id}"${t.id ? '' : ' checked'}><span><i data-part="${t.id}">${t.id ? '' : '✎'}</i>${esc(t.name)}</span></label>`).join('');
+  labChoices(); labFields();
 }
-function labLook() {   // a picture of the picked style, so people know roughly what they'll get
-  const s = LB.styles.find(x => x.id === labPicked('labStyle')), S = stl(); let html;
-  if (s) html = `<img alt="Examples of the ${esc(s.name)} style" src="/lab/styles/${s.id}.webp">`;
-  else if (S) { const c = S.captions, edge = k => `color:${esc(k.color)};-webkit-text-stroke:.14em ${esc(k.edge || '#000000')};paint-order:stroke fill`; html = `<div class="own"><b style="font-family:${fontFam(S.hook.font)};${edge({ ...c, ...S.hook })}">YOUR TITLE</b><span style="font-family:${fontFam(c.font)};${edge(c)}">your words <em style="font-style:normal;color:${esc(c.highlight)}">like this</em></span></div>`; }
-  else html = '<div class="own"><span>Open a video to see its look</span></div>';
-  document.querySelectorAll('#lab .labPic').forEach(p => { if (p.dataset.is !== html) { p.dataset.is = html; p.innerHTML = html; } });
-  $('#labLook figcaption').textContent = s ? `${s.name}: ${s.about}. Examples of the look; yours shows what you describe.` : "The colors and fonts of this video's own style.";
+const labStyle = () => LB.styles.find(x => x.id === labPicked('labStyle')), labType = () => LB.types.find(t => t.id === labPicked('labType'));
+function labChoices(tone = '', move = labPicked('labMove') || '') {   // the colors and animations of the picked style
+  const s = labStyle(), sw = m => { const c = s.colors, g = k => m[c[k]] || c[k]; return `linear-gradient(135deg, ${g('paper')} 38%, ${g('accent')} 38% 70%, ${g('accent2')} 70%)`; };
+  $('#labToneRow').style.display = s ? '' : 'none';
+  $('#labTones').innerHTML = s ? [...s.tones, { id: 'video', name: "My video's colors", map: labMap(s, 'video') }].map(t => `<label><input type="radio" name="labTone" value="${t.id}"><span><i style="background:${sw(t.map)}"></i>${esc(t.name)}</span></label>`).join('') : '';
+  $('#labMoves').innerHTML = [{ id: '', name: 'Auto' }, ...(s ? s.moves : LB.moves)].map(m => `<label title="${m.id ? esc(m.name) : 'Your AI picks what suits the clip'}"><input type="radio" name="labMove" value="${m.id}"><span><i data-move="${m.id}">${m.id ? (s ? '' : '▭') : '✨'}</i>${esc(m.name)}</span></label>`).join('');
+  labSet('labTone', tone); if (!labPicked('labTone')) labSet('labTone', ''); labSet('labMove', move); if (!labPicked('labMove')) labSet('labMove', '');
+  labTiles();
 }
-$('#labStyles').addEventListener('change', labLook);
+function labMap(s, id) {   // what each of the style's colors turns into (recolor() in scripts/lab.py)
+  if (id !== 'video') return s.tones.find(t => t.id === id)?.map || {};
+  const c = stl()?.captions; if (!c) return {}; const m = { [s.colors.accent]: c.highlight }; if (s.id !== 'neo-brutalism') m[s.colors.accent2] = c.emphasis || c.highlight; return m;
+}
+const labSheets = new Map();
+function labSheet(id) { if (!labSheets.has(id)) labSheets.set(id, new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { labSheets.delete(id); no(new Error('no picture')); }; i.src = `/lab/styles/${id}.webp`; })); return labSheets.get(id); }
+const hexRgb = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)), rgbHue = ([r, g, b]) => { const x = Math.max(r, g, b), m = x - Math.min(r, g, b); return m ? ((x === r ? (g - b) / m + 6 : x === g ? (b - r) / m + 2 : (r - g) / m + 4) * 60) % 360 : 0; };
+function labTint(c, w, h, map) {   // recolor a picture: colors near one of the style's own turn into the new one; greys, greens and reds that mean something stay
+  const A = Object.entries(map).filter(([a, b]) => a !== b).map(([a, b]) => { const f = hexRgb(a), lo = Math.min(...f), m = Math.max(...f) - lo; return { hue: rgbHue(f), to: hexRgb(b).map(v => (v - lo) / m) }; }); if (!A.length) return;
+  A.push({ hue: 140 }, { hue: 0 }); const lut = new Float32Array(1083);
+  for (let q = 0; q <= 360; q++) { const own = [0, 8, 4].map(n => { const k = (n + q / 30) % 12; return .5 - .5 * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }); let sum = 0; const v = [0, 0, 0]; for (const a of A) { const d = Math.abs((q - a.hue + 540) % 360 - 180), wt = 1 / (d ** 3 + 20); sum += wt; for (let k = 0; k < 3; k++) v[k] += wt * (a.to || own)[k]; } for (let k = 0; k < 3; k++) lut[q * 3 + k] = v[k] / sum; }
+  const im = c.getImageData(0, 0, w, h), D = im.data;
+  for (let i = 0; i < D.length; i += 4) { const r = D[i], g = D[i + 1], b = D[i + 2], lo = Math.min(r, g, b), x = Math.max(r, g, b), m = x - lo; if (m < 6) continue; const q = Math.round(((x === r ? (g - b) / m + 6 : x === g ? (b - r) / m + 2 : (r - g) / m + 4) * 60) % 360) * 3; D[i] = lo + m * lut[q]; D[i + 1] = lo + m * lut[q + 1]; D[i + 2] = lo + m * lut[q + 2]; }
+  c.putImageData(im, 0, 0);
+}
+function labCut(img, [x, y, w, h], W, H, map, clean) {   // one part of a sheet as a small picture that fits W x H on the page
+  const k = Math.min(W / w, H / h), cv = document.createElement('canvas'), d = Math.min(2, devicePixelRatio || 1), cw = Math.max(1, Math.round(w * k * d)), ch = Math.max(1, Math.round(h * k * d)), sx = img.naturalWidth / 1670, sy = img.naturalHeight / 941;
+  cv.width = cw; cv.height = ch; cv.style.width = w * k + 'px'; cv.style.height = h * k + 'px'; const c = cv.getContext('2d', { willReadFrequently: true }); c.imageSmoothingQuality = 'high'; c.drawImage(img, x * sx, y * sy, w * sx, h * sy, 0, 0, cw, ch); if (clean) { const [X, Y, B, G] = clean.box; c.fillStyle = clean.color; c.fillRect((X - x) * k * d, (Y - y) * k * d, B * k * d, G * k * d); } labTint(c, cw, ch, map); return cv;
+}
+let labRun = 0;
+async function labTiles() {   // the small pictures on the type and animation buttons
+  const s = labStyle(), run = ++labRun, map = s ? labMap(s, labPicked('labTone')) : {}; let img = null; if (s) try { img = await labSheet(s.id); } catch { return; } if (run !== labRun) return;
+  const paper = s ? map[s.colors.paper] || s.colors.paper : '';
+  document.querySelectorAll('#labTypes i[data-part]').forEach(i => { if (!i.dataset.part) return; i.style.background = paper; if (img) i.replaceChildren(labCut(img, s.parts[i.dataset.part], 84, 34, map, s.clean[i.dataset.part])); else i.textContent = LB.types.find(t => t.id === i.dataset.part).sample[0].split(' ')[0].slice(0, 5); });
+  if (img) document.querySelectorAll('#labMoves i[data-move]').forEach(i => { const m = s.moves.find(m => m.id === i.dataset.move); if (m) i.replaceChildren(labCut(img, m.box, 84, 36, map)); });
+}
+let labLookRun = 0;
+async function labLook() {   // a sketch of the choices together: that part of the style's sheet, in that color, moving that way
+  const s = labStyle(), t = labType() || LB.types.find(t => LB.form === 'edit' && t.id === LB.cur?.type), S = stl(), mv = (s ? s.moves : LB.moves).find(m => m.id === labPicked('labMove')), pic = $('#labLook .labPic'), run = ++labLookRun, map = s ? labMap(s, labPicked('labTone')) : {};
+  const box = document.createElement('div'); box.className = `labMv ${mv ? mv.css : ''}`;
+  if (s) { let img; try { img = await labSheet(s.id); } catch { return; } if (run !== labLookRun) return; const r = pic.getBoundingClientRect(), pad = t || mv ? .9 : 1; box.append(labCut(img, t ? s.parts[t.id] : mv ? s.parts.title : [0, 0, 1670, 941], (r.width || 300) * pad, (r.height || 160) * pad, map, t && s.clean[t.id])); pic.style.background = map[s.colors.paper] || s.colors.paper; }
+  else { pic.style.background = ''; const c = S?.captions, edge = k => `color:${esc(k.color)};-webkit-text-stroke:.14em ${esc(k.edge || '#000000')};paint-order:stroke fill`, w = t ? t.sample : ['YOUR TITLE', 'your words']; box.innerHTML = c ? `<div class="own"><b style="font-family:${fontFam(S.hook.font)};${edge({ ...c, ...S.hook })}">${esc(w[0])}</b><span style="font-family:${fontFam(c.font)};${edge({ ...c, color: c.highlight })}">${esc(w[1])}</span></div>` : '<div class="own"><span>Open a video to see its look</span></div>'; }
+  pic.classList.toggle('move', !!mv); pic.replaceChildren(box); pic.setAttribute('role', 'img'); const tone = s && [...s.tones, { id: 'video', name: "My video's colors" }].find(x => x.id === labPicked('labTone')), name = [t?.name, s ? s.name : "My video's look", tone?.name, mv?.name].filter(Boolean).join(' · ');
+  pic.setAttribute('aria-label', 'Sketch: ' + name); $('#labLook figcaption').innerHTML = `<b>${esc(name)}</b><br>A rough sketch. Yours is made in 3D, with your words.`;
+}
+function labFields() {   // the few boxes the picked type needs
+  const t = LB.form === 'edit' ? null : labType(), had = Object.fromEntries([...document.querySelectorAll('#labFields [data-f]')].map(e => [e.dataset.f, e.value]));
+  $('#labFields').innerHTML = !t ? '' : t.fields.map((f, n) => { const w = f.lines || (n === 0 && t.fields.length % 2) ? ' class="wide"' : '', at = `data-f="${f.id}" maxlength="${f.max}"`; return `<label${w}>${esc(f.label)}${f.options ? `<select ${at}>${f.options.map(o => `<option>${esc(o)}</option>`).join('')}</select>` : f.lines ? `<textarea ${at} rows="3" placeholder="${esc(f.hint)}"></textarea>` : `<input type="text" ${at} placeholder="${esc(f.hint)}">`}</label>`; }).join('');
+  document.querySelectorAll('#labFields [data-f]').forEach(e => { const v = had[e.dataset.f]; if (v && (e.tagName !== 'SELECT' || [...e.options].some(o => o.value === v))) e.value = v; });
+  if (LB.form !== 'edit') $('#labAsk').placeholder = t ? 'Anything to add? e.g. make it shake a little when it lands (optional)' : 'Describe it, e.g. a phone that keeps buzzing, then the words put it away';
+}
+$('#labStyles').addEventListener('change', () => { labChoices(); labLook(); });
+$('#labTones').addEventListener('change', () => { labTiles(); labLook(); });
+$('#labMoves').addEventListener('change', labLook);
+$('#labTypes').addEventListener('change', () => { const t = labType(); labFields(); labSet('labBack', t?.clear ? 'clear' : 'full'); labLook(); });
 function labForm(mode) {   // 'new' or 'edit' (the clip in the preview)
   LB.form = mode === 'edit' && LB.cur ? 'edit' : 'new'; const c = LB.form === 'edit' ? LB.cur : null;
-  $('#labHead').textContent = c ? `✎ Edit “${c.title}”` : 'Describe your clip'; $('#labAsk').placeholder = c ? 'What should change? e.g. make the number bigger and let it land harder' : 'e.g. the number 68% growing out of a bar chart, then the words quit in week one';
+  $('#labHead').textContent = c ? `✎ Edit “${c.title}”` : 'What do you want to make?'; $('#labAsk').placeholder = 'What should change? e.g. make the number bigger and let it land harder. Or just change a choice below.'; $('#labTypes').style.display = c ? 'none' : ''; labFields();
   $('#labGo').textContent = c ? '✨ Update render' : '✨ Create render'; $('#labNew').style.display = c ? '' : 'none';
-  if (c) { labSet('labSecs', c.seconds); labSet('labBack', c.clear ? 'clear' : 'full'); labSet('labStyle', c.style); $('#labSound').checked = c.sounds.length > 0; $('#labAsk').value = ''; $('#labAsk').focus(); }
+  if (c) { labSet('labSecs', c.seconds); labSet('labBack', c.clear ? 'clear' : 'full'); labSet('labStyle', c.style); labChoices(c.tone, c.move); $('#labSound').checked = c.sounds.length > 0; $('#labAsk').value = ''; $('#labAsk').focus(); }
   labLook();
 }
 let labTick = 0;
@@ -3528,9 +3594,9 @@ function labBusy(text) {
 }
 const labShapes = () => { const f = frameName(); return [FRAMES[f], ...Object.keys(FRAMES).filter(k => k !== f).map(k => FRAMES[k])]; };
 $('#labGo').onclick = async () => {
-  const request = $('#labAsk').value.trim(); if (!request) { $('#labAsk').focus(); return labMsg('Write what you\'d like to see first.'); } if (LB.busy) return;
+  const request = $('#labAsk').value.trim(); if (!request && LB.form !== 'edit' && !labType()) { $('#labAsk').focus(); return labMsg('Write what you\'d like to see first.'); } if (LB.busy) return;
   const from = LB.form === 'edit' ? LB.cur : null, swap = from ? LB.swap : null, job = LB.busy = { t0: Date.now(), stop: false }, who = AI_SHORT[AI?.active] || 'Your AI';
-  const body = { request, name: P?.name, style: labPicked('labStyle'), seconds: +labPicked('labSecs'), clear: labPicked('labBack') === 'clear', sound: $('#labSound').checked, shape: frameName(), from: from?.id }; localStorage.labStyle = body.style;
+  const body = { request, name: P?.name, type: LB.form === 'edit' ? undefined : labPicked('labType'), fields: Object.fromEntries([...document.querySelectorAll('#labFields [data-f]')].map(e => [e.dataset.f, e.value])), style: labPicked('labStyle'), tone: labPicked('labTone') || '', move: labPicked('labMove') || '', seconds: +labPicked('labSecs'), clear: labPicked('labBack') === 'clear', sound: $('#labSound').checked, quick: AI?.active === 'claude' && labPicked('labSpeed') === 'quick', shape: frameName(), from: from?.id }; localStorage.labStyle = body.style; localStorage.labSpeed = labPicked('labSpeed') || '';
   const end = html => { LB.busy = null; labBusy(''); labMsg(html); };
   try {
     await labReady(); if (brFlat) return end(`<span class="bad">${esc(NO_GPU)}</span>`);
@@ -3547,7 +3613,7 @@ $('#labGo').onclick = async () => {
       if (job.stop) return end('Stopped. Nothing was made.');
       if (problem) { console.info('Render Lab check:', problem.error); continue; }
       const r = await api('/api/lab/save', { method: 'POST', body: JSON.stringify({ clip: data.clip, thumb, parent: from?.id, by: data.assistant }) }); if (!r.ok) return end(`<span class="bad">${esc(r.data.error)}</span>`);
-      const c = r.data.clip; labClips.set(c.id, Promise.resolve(c)); labGot.set(c.id, c); LB.list.unshift(c); end(`<span class="good">Ready. Insert it, or edit it.</span>`); labLoad(c, swap); labForm('new'); $('#labAsk').value = ''; labStrip();
+      const c = r.data.clip; labClips.set(c.id, Promise.resolve(c)); labGot.set(c.id, c); LB.list.unshift(c); end(`<span class="good">Ready. Insert it, or edit it.</span>`); labLoad(c, swap); labForm('new'); $('#labAsk').value = ''; document.querySelectorAll('#labFields input, #labFields textarea').forEach(e => e.value = ''); labStrip();
       if (!$('#lab').classList.contains('show')) { labPlay(false); toast(`🧪 “${c.title}” is ready in Render Lab.`, 8000); }
       return;
     }
@@ -3564,7 +3630,7 @@ async function labLoad(c, swap = null) {   // into the preview, and play it
 }
 function labStage() {
   const c = LB.cur, [W, H] = FRAMES[frameName()]; $('#labStage').style.aspectRatio = `${W} / ${H}`; $('#labStage').classList.toggle('tall', H > W); $('#labView').classList.toggle('none', !c); if (!c) return;
-  $('#labStage').classList.toggle('clear', c.clear); $('#labInfo').textContent = [c.title, `${c.seconds}s`, LB.styles.find(s => s.id === c.style)?.name || 'My video\'s look', c.clear ? 'see-through' : 'full background', c.sounds.length ? 'with sound' : 'no sound'].join(' · ');
+  $('#labStage').classList.toggle('clear', c.clear); $('#labInfo').textContent = [c.title, `${c.seconds}s`, LB.styles.find(s => s.id === c.style)?.name || 'My video\'s look', LB.types.find(t => t.id === c.type)?.name, c.clear ? 'see-through' : 'full background', c.sounds.length ? 'with sound' : 'no sound'].join(' · ');
   $('#labIn').disabled = !P; $('#labIn').title = P ? 'Puts it above your video at the playhead. Your own sound keeps playing.' : 'Open a video first'; $('#labSwap').style.display = LB.swap && P && (edit.visuals || []).some(v => v.id === LB.swap && v.clip !== c.id) ? '' : 'none';
 }
 function labPlay(on) {

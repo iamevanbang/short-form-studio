@@ -133,7 +133,7 @@ We checked the studio against these guides and changed it where it fell short. E
 
 The glue scripts in `scripts/` and the studio in `editor/` (the guided steps, word menu, Clean up, undo and history,
 drag-to-place text, the timeline, 🧪 Render Lab with its player and style notes (`editor/lab/`, `scripts/lab.py`, `scripts/renders.py`), style-from-a-reference-video, final transcript check, and the glue that puts
-ContentSkills' themes and effects into it) were written for this project with Claude. The six Render Lab reference sheets (`scripts/lab_styles/`, small copies in `editor/lab/styles/`) were supplied by Evan Bang.
+ContentSkills' themes and effects into it) were written for this project with Claude. The six Render Lab reference sheets (`scripts/lab_styles/`) were supplied by Evan Bang.
 
 The welcome video (`editor/welcome.mp4`) was made the same way: real screenshots of the studio, animated with
 OpenCV and captioned with libass in Poppins. The clip shown in it and the voice are the maintainer's own.

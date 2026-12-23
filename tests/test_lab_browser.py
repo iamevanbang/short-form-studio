@@ -123,8 +123,17 @@ class Phone(Smoke):
         self.assertEqual(got["styles"][:6], ["Particle Energy", "The Throwback", "Neo Brutalism", "Cinematic Metallic", "Holographic HUD", "Liquid Glass"])
         self.shot("lab-empty.png")
         for k in ("liquid-glass", "the-throwback"):
-            self.assertTrue(b.js(f"document.querySelector('#lab input[value={k}]').click(); const i = $('#labLook img'); await until(() => i.naturalWidth); i.src.endsWith('/{k}.webp')"), k)
-        self.assertIn("YOUR TITLE", b.js("document.querySelector('#lab input[name=labStyle][value=\"\"]').click(); $('#labLook').textContent"))
+            self.assertTrue(b.js(f"document.querySelector('#lab input[value={k}]').click(); await until(() => $('#labLook figcaption').textContent.includes(labStyle().name) && $('#labLook canvas')); labStyle().id === '{k}'"), k)
+        self.assertIn("YOUR TITLE", b.js("document.querySelector('#lab input[name=labStyle][value=\"\"]').click(); await until(() => $('#labLook .own')); $('#labLook').textContent"))
+        # a part, a color and an animation, all in the sketch
+        got = b.js("""const pick = (n, v) => document.querySelector(`#lab input[name=${n}][value="${v}"]`).click(), mean = () => { const c = $('#labLook canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let r = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; b += d[i + 2]; } return r / b; };
+            pick('labStyle', 'particle-energy'); pick('labType', 'name'); await until(() => $('#labLook figcaption').textContent.startsWith('Name Tag')); const was = mean(); pick('labTone', 'fire'); pick('labMove', 'orbit-reveal'); await until(() => $('#labLook .orbit'));
+            ({was, now: mean(), back: labPicked('labBack'), fields: [...document.querySelectorAll('#labFields [data-f]')].map(e => e.dataset.f), cap: $('#labLook figcaption').textContent})""")
+        self.assertTrue(got["was"] < 1 < got["now"], got)                            # blue and violet, then fire
+        self.assertEqual((got["back"], got["fields"]), ("clear", ["name", "role"]))
+        self.assertIn("Name Tag · Particle Energy · Fire · Orbit Reveal", got["cap"])
+        self.shot("lab-choices.png")
+        b.js("document.querySelector('#lab input[name=labType][value=\"\"]').click(); 0")
         # the first answer doesn't draw: it's sent back with the reason, and the fixed one is kept
         bad = clips.clip(code=clips.CODE.replace("scene.add(card);", "scene.add(nothing);"))
         msg = self.lab({"clip": bad}, {"clip": clips.clip()}, request="a card with a number", labSecs="3", labStyle="neo-brutalism")

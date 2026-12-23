@@ -57,6 +57,16 @@ class Status(unittest.TestCase):
         blocked = claude[claude.index("--disallowedTools") + 1].split()
         for tool in ("Bash", "Edit", "Write", "WebFetch", "Read"):
             self.assertIn(tool, blocked)
+        quick = assistants._command("claude", "claude", Path("w"), Path("o"), [], True)
+        self.assertEqual(quick[quick.index("--model") + 1], "sonnet")
+        self.assertEqual([x for x in quick if x not in ("--model", "sonnet")], claude)
+
+    def test_running_out_of_usage_is_an_error_not_an_answer(self):
+        proc = mock.Mock(returncode=0, cancelled=False)
+        proc.communicate.return_value = (b"API Error: Usage credits ran out before the response was finished.", b"")
+        with self.found("claude", None), mock.patch.object(assistants.subprocess, "Popen", return_value=proc):
+            with self.assertRaisesRegex(RuntimeError, "usage has run out"):
+                assistants.ask("p", "claude", "hi")
 
 
 if __name__ == "__main__":

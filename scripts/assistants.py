@@ -142,7 +142,7 @@ def status(choice):
             "signedIn": signed}
 
 
-def _command(kind, exe, work, out_file, images):
+def _command(kind, exe, work, out_file, images, quick=False):
     if kind == "codex":
         cmd = [exe, "exec", "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral", "--color", "never",
                "-C", str(work), "-o", str(out_file)]
@@ -152,7 +152,7 @@ def _command(kind, exe, work, out_file, images):
     # Claude Code: print mode, no tools that could touch files, the web or commands. It only answers.
     # Pictures come with the question itself, so it needs no way to open files for them either.
     how = ["--input-format", "stream-json", "--output-format", "stream-json", "--verbose"] if images else ["--output-format", "text"]
-    return [exe, "-p", *how, "--max-turns", "3", "--disallowedTools",
+    return [exe, "-p", *(["--model", "sonnet"] if quick else []), *how, "--max-turns", "3", "--disallowedTools",
             "Bash Edit Write MultiEdit NotebookEdit WebFetch WebSearch Task Read Glob Grep"]
 
 
@@ -179,9 +179,10 @@ def _answer(out, kind, images):
     return ""
 
 
-def ask(project, kind, prompt, images=()):
+def ask(project, kind, prompt, images=(), quick=False):
     """Run the assistant once with the prompt on stdin. Returns its reply text. Raises RuntimeError with a
-    plain-language reason if it isn't installed, isn't signed in, times out or fails."""
+    plain-language reason if it isn't installed, isn't signed in, times out or fails. quick: Claude's lighter, faster model
+    (Codex has no such switch here and ignores it)."""
     exe = find(kind)
     if not exe:
         raise RuntimeError(f"{NAMES[kind]} isn't installed on this PC (or isn't on PATH). Pick another assistant in ⚙ Settings.")
@@ -191,7 +192,7 @@ def ask(project, kind, prompt, images=()):
     with tempfile.TemporaryDirectory(prefix="sfs-ai-") as tmp:   # an empty folder: nothing of yours to read
         work, out_file = Path(tmp), Path(tmp) / "reply.txt"
         flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
-        p = subprocess.Popen(_command(kind, exe, work, out_file, images), cwd=work, stdin=subprocess.PIPE,
+        p = subprocess.Popen(_command(kind, exe, work, out_file, images, quick), cwd=work, stdin=subprocess.PIPE,
                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=flags, env=_env(kind))
         with _lock:
             _running[project] = p
@@ -209,6 +210,10 @@ def ask(project, kind, prompt, images=()):
         reply = out_file.read_text(encoding="utf-8", errors="replace") if out_file.exists() else ""
         reply = reply or _answer(out.decode("utf-8", errors="replace"), kind, images)
         low = reply.lower()
+        if kind == "claude" and low.startswith("api error"):     # it stopped part way and says so where the answer goes
+            if any(k in low for k in ("usage", "credit", "limit")):
+                raise RuntimeError("Your Claude plan's usage has run out for now, so it stopped before finishing. Try again when it resets.")
+            raise RuntimeError(f"{NAMES[kind]} stopped before finishing. {reply.strip()[:300]}")
         if p.returncode != 0 and (not reply.strip() or "not logged in" in low or "/login" in low):
             why = (err.decode("utf-8", errors="replace") + out.decode("utf-8", errors="replace")).strip() or reply
             low = why.lower()

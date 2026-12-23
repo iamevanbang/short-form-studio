@@ -19,7 +19,102 @@
     "fonts": {
       "title": "Poppins-Black.ttf",
       "body": "Poppins-SemiBold.ttf"
-    }
+    },
+    "parts": {
+      "title": [455, 78, 810, 270],
+      "bar": [435, 350, 840, 105],
+      "name": [28, 365, 385, 145],
+      "checklist": [18, 96, 422, 252],
+      "quote": [533, 525, 392, 152],
+      "stat": [1155, 535, 500, 135],
+      "countdown": [942, 520, 200, 172],
+      "progress": [18, 690, 550, 62],
+      "rating": [578, 690, 448, 62],
+      "status": [1038, 688, 620, 68],
+      "notification": [1278, 435, 382, 92],
+      "button": [468, 455, 394, 64],
+      "callout": [40, 804, 775, 78]
+    },
+    "tones": [
+      {
+        "id": "",
+        "name": "Violet & Blue",
+        "map": {}
+      },
+      {
+        "id": "fire",
+        "name": "Fire",
+        "map": {
+          "#a640ff": "#ff4d1f",
+          "#1fb6ff": "#ffb01f",
+          "#e04dff": "#ff7a2e"
+        }
+      },
+      {
+        "id": "aurora",
+        "name": "Aurora",
+        "map": {
+          "#a640ff": "#12d98a",
+          "#1fb6ff": "#19e0d0",
+          "#e04dff": "#8dff5a"
+        }
+      },
+      {
+        "id": "pink-gold",
+        "name": "Pink & Gold",
+        "map": {
+          "#a640ff": "#ff3d9a",
+          "#1fb6ff": "#ffc04d",
+          "#e04dff": "#ff7ac4"
+        }
+      },
+      {
+        "id": "ice",
+        "name": "Ice",
+        "map": {
+          "#a640ff": "#8fb4ff",
+          "#1fb6ff": "#e2f5ff",
+          "#e04dff": "#c3d4ff"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "id": "energy-sweep",
+        "name": "Energy Sweep",
+        "css": "sweep",
+        "box": [860, 806, 150, 76],
+        "guide": "long streaks of light rush across from one side and leave the subject standing behind them"
+      },
+      {
+        "id": "particle-build",
+        "name": "Particle Build",
+        "css": "build",
+        "box": [1024, 806, 146, 76],
+        "guide": "thousands of loose particles fly together and become the subject"
+      },
+      {
+        "id": "orbit-reveal",
+        "name": "Orbit Reveal",
+        "css": "orbit",
+        "box": [1184, 806, 146, 76],
+        "guide": "a glowing particle ring spins around the center, tilts, and the subject appears inside it"
+      },
+      {
+        "id": "disintegrate",
+        "name": "Disintegrate",
+        "css": "dissolve",
+        "box": [1342, 806, 146, 76],
+        "guide": "the subject arrives quickly, holds, and in the last second breaks up into sparks that drift away"
+      },
+      {
+        "id": "energy-pulse",
+        "name": "Energy Pulse",
+        "css": "pulse",
+        "box": [1500, 806, 146, 76],
+        "guide": "a bright burst of light goes off and the subject is there as it fades, then it pulses softly"
+      }
+    ]
   },
   "the-throwback": {
     "name": "The Throwback",
@@ -41,6 +136,118 @@
     "fonts": {
       "title": "Poppins-Black.ttf",
       "body": "Poppins-SemiBold.ttf"
+    },
+    "parts": {
+      "title": [450, 85, 780, 275],
+      "bar": [425, 358, 805, 120],
+      "name": [18, 440, 410, 132],
+      "checklist": [20, 95, 425, 322],
+      "quote": [512, 568, 405, 158],
+      "stat": [1138, 583, 520, 138],
+      "countdown": [915, 562, 235, 165],
+      "progress": [18, 726, 558, 64],
+      "rating": [597, 726, 412, 64],
+      "status": [1045, 722, 610, 66],
+      "notification": [1275, 446, 390, 118],
+      "button": [452, 482, 430, 90],
+      "callout": [55, 828, 710, 74]
+    },
+    "tones": [
+      {
+        "id": "",
+        "name": "Purple Pop",
+        "map": {}
+      },
+      {
+        "id": "arcade-blue",
+        "name": "Arcade Blue",
+        "map": {
+          "#8a3df5": "#2563ff",
+          "#fff200": "#fff200",
+          "#ff1fb4": "#ff5a1f",
+          "#16e4ee": "#7df9ff"
+        }
+      },
+      {
+        "id": "sunset",
+        "name": "Sunset",
+        "map": {
+          "#8a3df5": "#ff6a2b",
+          "#fff200": "#ffe14a",
+          "#ff1fb4": "#e6178f",
+          "#16e4ee": "#ffc2e2"
+        }
+      },
+      {
+        "id": "mint",
+        "name": "Mint",
+        "map": {
+          "#8a3df5": "#12c99b",
+          "#fff200": "#fff36b",
+          "#ff1fb4": "#ff4f81",
+          "#16e4ee": "#c4fff2"
+        }
+      },
+      {
+        "id": "bubblegum",
+        "name": "Bubblegum",
+        "map": {
+          "#8a3df5": "#ff6fc4",
+          "#fff200": "#fff200",
+          "#ff1fb4": "#7a3cff",
+          "#16e4ee": "#45e6ff"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "id": "pop-in",
+        "name": "Pop In",
+        "css": "pop",
+        "box": [842, 830, 100, 72],
+        "guide": "each piece pops up from nothing past its size and snaps back"
+      },
+      {
+        "id": "slide-in",
+        "name": "Slide In",
+        "css": "slide",
+        "box": [966, 830, 126, 72],
+        "guide": "pieces shoot in from the side with speed lines and overshoot a little"
+      },
+      {
+        "id": "scale-up",
+        "name": "Scale Up",
+        "css": "scale",
+        "box": [1118, 830, 108, 72],
+        "guide": "pieces grow from small to full size in quick steps, each leaving a colored copy behind it"
+      },
+      {
+        "id": "bounce",
+        "name": "Bounce",
+        "css": "bounce",
+        "box": [1253, 830, 112, 72],
+        "guide": "pieces drop in and bounce two or three times, squashing a little"
+      },
+      {
+        "id": "reveal",
+        "name": "Reveal",
+        "css": "reveal",
+        "box": [1386, 830, 106, 72],
+        "guide": "broad diagonal color bands wipe across and uncover the subject"
+      },
+      {
+        "id": "disintegrate",
+        "name": "Disintegrate",
+        "css": "dissolve",
+        "box": [1514, 830, 108, 72],
+        "guide": "the subject arrives quickly, holds, and in the last second breaks up into a checkerboard of square pixels"
+      }
+    ],
+    "clean": {
+      "name": {
+        "box": [290, 436, 64, 36],
+        "color": "#8a3df5"
+      }
     }
   },
   "neo-brutalism": {
@@ -63,7 +270,108 @@
     "fonts": {
       "title": "Poppins-Black.ttf",
       "body": "Poppins-SemiBold.ttf"
-    }
+    },
+    "parts": {
+      "title": [495, 85, 720, 270],
+      "bar": [435, 352, 780, 120],
+      "name": [50, 425, 390, 130],
+      "checklist": [15, 98, 460, 300],
+      "quote": [540, 558, 405, 158],
+      "stat": [1150, 570, 510, 148],
+      "countdown": [942, 558, 210, 160],
+      "progress": [18, 724, 558, 64],
+      "rating": [583, 722, 402, 64],
+      "status": [1003, 722, 655, 64],
+      "notification": [1275, 440, 380, 112],
+      "button": [455, 468, 430, 90],
+      "callout": [50, 832, 725, 66]
+    },
+    "tones": [
+      {
+        "id": "",
+        "name": "Yellow",
+        "map": {}
+      },
+      {
+        "id": "orange",
+        "name": "Orange",
+        "map": {
+          "#fff000": "#ff7a1a"
+        }
+      },
+      {
+        "id": "pink",
+        "name": "Pink",
+        "map": {
+          "#fff000": "#ff5fae"
+        }
+      },
+      {
+        "id": "blue",
+        "name": "Blue",
+        "map": {
+          "#fff000": "#4a9bff"
+        }
+      },
+      {
+        "id": "lime",
+        "name": "Lime",
+        "map": {
+          "#fff000": "#8dff3d"
+        }
+      },
+      {
+        "id": "red",
+        "name": "Red",
+        "map": {
+          "#fff000": "#ff4136"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "id": "pop-in",
+        "name": "Pop In",
+        "css": "pop",
+        "box": [860, 832, 104, 66],
+        "guide": "each slab pops up from nothing and snaps to its size"
+      },
+      {
+        "id": "slide-in",
+        "name": "Slide In",
+        "css": "slide",
+        "box": [988, 832, 126, 66],
+        "guide": "slabs shoot in along the diagonal with speed lines and stop dead"
+      },
+      {
+        "id": "scale-up",
+        "name": "Scale Up",
+        "css": "scale",
+        "box": [1143, 832, 110, 66],
+        "guide": "slabs grow from small to full size, stacking on top of each other"
+      },
+      {
+        "id": "bounce",
+        "name": "Bounce",
+        "css": "bounce",
+        "box": [1276, 832, 112, 66],
+        "guide": "slabs drop in and bounce hard once or twice"
+      },
+      {
+        "id": "reveal",
+        "name": "Reveal",
+        "css": "reveal",
+        "box": [1400, 832, 106, 66],
+        "guide": "diagonal stripes open and uncover the subject"
+      },
+      {
+        "id": "wipe",
+        "name": "Wipe",
+        "css": "wipe",
+        "box": [1524, 832, 96, 66],
+        "guide": "thick black slashes sweep across and leave the subject behind them"
+      }
+    ]
   },
   "cinematic-metallic": {
     "name": "Cinematic Metallic",
@@ -85,7 +393,113 @@
     "fonts": {
       "title": "Poppins-Black.ttf",
       "body": "Poppins-SemiBold.ttf"
-    }
+    },
+    "parts": {
+      "title": [430, 85, 825, 265],
+      "bar": [405, 352, 855, 115],
+      "name": [38, 432, 398, 125],
+      "checklist": [15, 98, 420, 292],
+      "quote": [533, 550, 408, 152],
+      "stat": [1148, 560, 507, 128],
+      "countdown": [958, 542, 178, 166],
+      "progress": [15, 708, 578, 62],
+      "rating": [606, 708, 428, 62],
+      "status": [1052, 708, 604, 62],
+      "notification": [1285, 450, 365, 95],
+      "button": [470, 473, 402, 72],
+      "callout": [25, 818, 780, 64]
+    },
+    "tones": [
+      {
+        "id": "",
+        "name": "Steel & Gold",
+        "map": {}
+      },
+      {
+        "id": "copper",
+        "name": "Copper",
+        "map": {
+          "#ffb52e": "#e8743b",
+          "#ffe2a0": "#ffc9a3"
+        }
+      },
+      {
+        "id": "rose-gold",
+        "name": "Rose Gold",
+        "map": {
+          "#ffb52e": "#f08a8f",
+          "#ffe2a0": "#ffd6d2"
+        }
+      },
+      {
+        "id": "ice-blue",
+        "name": "Ice Blue",
+        "map": {
+          "#ffb52e": "#3fa9ff",
+          "#ffe2a0": "#cfe9ff"
+        }
+      },
+      {
+        "id": "crimson",
+        "name": "Crimson",
+        "map": {
+          "#ffb52e": "#ff3a3a",
+          "#ffe2a0": "#ffc0b8"
+        }
+      },
+      {
+        "id": "silver",
+        "name": "Silver",
+        "map": {
+          "#ffb52e": "#cfd6de",
+          "#ffe2a0": "#ffffff"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "id": "light-sweep",
+        "name": "Light Sweep",
+        "css": "sweep",
+        "box": [845, 820, 126, 62],
+        "guide": "the subject waits in the dark until a narrow bright light travels across the metal and reveals it"
+      },
+      {
+        "id": "assemble",
+        "name": "Assemble",
+        "css": "build",
+        "box": [984, 820, 124, 62],
+        "guide": "separate metal bars and plates slide in from several sides and lock together with weight"
+      },
+      {
+        "id": "3d-rotate",
+        "name": "3D Rotate",
+        "css": "rotate",
+        "box": [1120, 816, 124, 68],
+        "guide": "the subject turns a full slow turn in 3D and settles facing the viewer"
+      },
+      {
+        "id": "impact-zoom",
+        "name": "Impact Zoom",
+        "css": "zoom",
+        "box": [1254, 820, 126, 62],
+        "guide": "the subject rushes toward the viewer and slams to a stop with a small shake"
+      },
+      {
+        "id": "reveal",
+        "name": "Reveal",
+        "css": "reveal",
+        "box": [1393, 820, 118, 62],
+        "guide": "diagonal metal shutters slide open and uncover the subject"
+      },
+      {
+        "id": "slide-in",
+        "name": "Slide In",
+        "css": "slide",
+        "box": [1524, 820, 122, 62],
+        "guide": "the plate glides in from the side with motion streaks and a heavy, slow stop"
+      }
+    ]
   },
   "holographic-hud": {
     "name": "Holographic HUD",
@@ -107,7 +521,106 @@
     "fonts": {
       "title": "Rajdhani-Bold.ttf",
       "body": "Rajdhani-Bold.ttf"
-    }
+    },
+    "parts": {
+      "title": [435, 75, 800, 265],
+      "bar": [433, 345, 812, 92],
+      "name": [18, 360, 392, 150],
+      "checklist": [25, 98, 398, 250],
+      "quote": [540, 525, 385, 148],
+      "stat": [1170, 528, 490, 145],
+      "countdown": [948, 518, 205, 170],
+      "progress": [22, 684, 520, 72],
+      "rating": [566, 684, 462, 72],
+      "status": [1050, 684, 606, 72],
+      "notification": [1303, 436, 350, 80],
+      "button": [446, 448, 415, 64],
+      "callout": [38, 808, 776, 76]
+    },
+    "tones": [
+      {
+        "id": "",
+        "name": "Cyan",
+        "map": {}
+      },
+      {
+        "id": "amber",
+        "name": "Amber",
+        "map": {
+          "#19e3ff": "#ffb01f",
+          "#1f7bff": "#ff6a1f"
+        }
+      },
+      {
+        "id": "matrix-green",
+        "name": "Matrix Green",
+        "map": {
+          "#19e3ff": "#35f07a",
+          "#1f7bff": "#0fae5a"
+        }
+      },
+      {
+        "id": "alert-red",
+        "name": "Alert Red",
+        "map": {
+          "#19e3ff": "#ff4545",
+          "#1f7bff": "#b3152e"
+        }
+      },
+      {
+        "id": "violet",
+        "name": "Violet",
+        "map": {
+          "#19e3ff": "#c07bff",
+          "#1f7bff": "#6a3dff"
+        }
+      },
+      {
+        "id": "white",
+        "name": "White",
+        "map": {
+          "#19e3ff": "#f2f8ff",
+          "#1f7bff": "#8ea3b8"
+        }
+      }
+    ],
+    "moves": [
+      {
+        "id": "scan-line",
+        "name": "Scan Line",
+        "css": "scan",
+        "box": [863, 810, 144, 76],
+        "guide": "a bright horizontal scan line passes over and draws the subject as it goes"
+      },
+      {
+        "id": "build-in",
+        "name": "Build In",
+        "css": "build",
+        "box": [1024, 810, 144, 76],
+        "guide": "corner brackets appear first, then the frame draws itself on, then the content"
+      },
+      {
+        "id": "data-load",
+        "name": "Data Load",
+        "css": "load",
+        "box": [1184, 810, 140, 76],
+        "guide": "the subject loads up in blocks from left to right like bars filling"
+      },
+      {
+        "id": "radar-sweep",
+        "name": "Radar Sweep",
+        "css": "radar",
+        "box": [1338, 810, 140, 76],
+        "guide": "a radar beam turns once around the center and the subject appears where it has passed"
+      },
+      {
+        "id": "glitch-reveal",
+        "name": "Glitch Reveal",
+        "css": "glitch",
+        "box": [1492, 810, 144, 76],
+        "guide": "the subject flickers in with short horizontal glitch slices, then locks steady"
+      }
+    ]
   },
   "liquid-glass": {
     "name": "Liquid Glass",
@@ -129,6 +642,120 @@
     "fonts": {
       "title": "Poppins-Black.ttf",
       "body": "Poppins-SemiBold.ttf"
-    }
+    },
+    "parts": {
+      "title": [400, 98, 868, 218],
+      "bar": [410, 318, 855, 100],
+      "name": [40, 400, 362, 122],
+      "checklist": [18, 98, 368, 292],
+      "quote": [558, 518, 378, 152],
+      "stat": [1160, 530, 490, 126],
+      "countdown": [960, 508, 176, 172],
+      "progress": [28, 680, 530, 76],
+      "rating": [584, 680, 462, 76],
+      "status": [1070, 680, 572, 76],
+      "notification": [1288, 415, 345, 95],
+      "button": [434, 424, 436, 82],
+      "callout": [38, 812, 758, 76]
+    },
+    "tones": [
+      {
+        "id": "",
+        "name": "Standard",
+        "map": {},
+        "note": "clear glass"
+      },
+      {
+        "id": "frosted",
+        "name": "Frosted",
+        "map": {
+          "#19d9ff": "#dfe9f2",
+          "#c65cff": "#a9bccf"
+        },
+        "note": "frosted glass: milky and matte, roughness about .5, what is behind it blurs away"
+      },
+      {
+        "id": "tinted",
+        "name": "Tinted",
+        "map": {
+          "#19d9ff": "#2f8dff",
+          "#c65cff": "#1f5dff"
+        },
+        "note": "glass tinted a deep, even blue"
+      },
+      {
+        "id": "colored",
+        "name": "Colored",
+        "map": {
+          "#19d9ff": "#d06bff",
+          "#c65cff": "#8a3dff"
+        },
+        "note": "strongly colored violet glass"
+      },
+      {
+        "id": "dark-glass",
+        "name": "Dark Glass",
+        "map": {
+          "#19d9ff": "#8fa3b8",
+          "#c65cff": "#4a5666"
+        },
+        "note": "dark smoked glass, nearly black, with a thin bright rim"
+      },
+      {
+        "id": "light-glass",
+        "name": "Light Glass",
+        "map": {
+          "#19d9ff": "#ffffff",
+          "#c65cff": "#cfe6ff"
+        },
+        "note": "light, almost white glass with a bright inner glow; use dark text on it if white would not read"
+      },
+      {
+        "id": "sunset-glass",
+        "name": "Sunset Glass",
+        "map": {
+          "#19d9ff": "#ff9a4d",
+          "#c65cff": "#ff5ca8"
+        },
+        "note": "clear glass with warm orange to pink edges and light"
+      }
+    ],
+    "moves": [
+      {
+        "id": "fade-in",
+        "name": "Fade In",
+        "css": "fade",
+        "box": [840, 814, 122, 72],
+        "guide": "the glass fades in while drifting gently toward the viewer"
+      },
+      {
+        "id": "slide-in",
+        "name": "Slide In",
+        "css": "slide",
+        "box": [1000, 818, 118, 66],
+        "guide": "the glass glides in from the side and settles softly"
+      },
+      {
+        "id": "scale-up",
+        "name": "Scale Up",
+        "css": "scale",
+        "box": [1150, 812, 138, 72],
+        "guide": "the glass grows smoothly from small to full size"
+      },
+      {
+        "id": "glow-pulse",
+        "name": "Glow Pulse",
+        "css": "pulse",
+        "box": [1323, 814, 134, 72],
+        "guide": "the glass appears as a wave of glow runs around its edge, then the glow breathes slowly"
+      },
+      {
+        "id": "refraction-sweep",
+        "name": "Refraction Sweep",
+        "css": "sweep",
+        "box": [1488, 814, 150, 72],
+        "guide": "a diagonal band of bent light sweeps across the glass and brings it into view"
+      }
+    ]
   }
 }

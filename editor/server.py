@@ -475,7 +475,7 @@ def lab_ask(body):
     edit = cut.load(name)[1] if name in cut.list_projects() else cut.DEFAULT_EDIT
     text, base, sheet = lab.prompt(body, graphics.style_for(edit))
     try:
-        reply = assistants.ask(LAB_JOB, kind, text, [sheet] if sheet else [])
+        reply = assistants.ask(LAB_JOB, kind, text, [sheet] if sheet else [], quick=body.get("quick") is True)
     except assistants.SignInNeeded as e:
         return 401, {"ok": False, "error": str(e), "needsSignIn": kind}
     except RuntimeError as e:
@@ -879,7 +879,7 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/lab/player.html":
             return self.send_file(HERE / "lab" / "player.html", [("Content-Security-Policy", LAB_POLICY)])
         if u.path == "/api/lab/list":
-            return self.send_json({"clips": lab.listing(), "styles": lab.styles()})
+            return self.send_json({"clips": lab.listing(), "styles": lab.styles(), **lab.types()})
         if u.path in ("/api/lab/clip", "/api/lab/thumb"):
             c = lab.load(q.get("id", [""])[0])
             pic = c and lab.folder() / f"{c['id']}.jpg"
@@ -890,9 +890,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_file(HERE / "logo.png")
         if u.path == "/welcome.mp4" and (HERE / "welcome.mp4").exists():
             return self.send_file(HERE / "welcome.mp4")
-        m = re.fullmatch(r"/(vendor/three|lab|lab/styles)/([\w.-]+\.(js|html|webp))", u.path)   # Three.js, Render Lab's player and style pictures, from this PC
+        m = re.fullmatch(r"/(vendor/three|lab)/([\w.-]+\.(js|html))", u.path)   # Three.js, Render Lab's player from this PC
         if m and (HERE / m[1] / m[2]).is_file():
             return self.send_file(HERE / m[1] / m[2])
+        m = re.fullmatch(r"/lab/styles/([a-z-]+)\.webp", u.path)
+        if m and m[1] in lab.STYLES:
+            return self.send_file(lab.SHEETS / f"{m[1]}.webp")
         if u.path.startswith("/fonts/"):
             f = HERE.parent / "fonts" / Path(u.path).name
             if f.suffix == ".ttf" and f.exists():

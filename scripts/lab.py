@@ -23,10 +23,16 @@ import settings
 
 SECONDS = (3, 5, 7)
 # The looks a clip can be made in. Each has a reference sheet (a picture) and written notes in scripts/lab_styles. They go to the AI
-# with a request; the page gets the names, one line about each and a small copy of the sheet
-# (editor/lab/styles) to show what a style looks like.
+# with a request; the page shows the sheet, or the part of it that was picked, to say
+# what a choice looks like: "parts" and "moves" in styles.json say where on the sheet (1670 x 941) each one is.
 SHEETS = Path(__file__).resolve().parent / "lab_styles"
 STYLES = json.loads((SHEETS / "styles.json").read_text(encoding="utf-8"))
+TYPES = json.loads((SHEETS / "types.json").read_text(encoding="utf-8"))      # what a clip can be: a title, a name tag, a big number...
+# With "My video's look" there is no sheet, so these are its animations.
+MOVES = [{"id": i, "name": n, "css": i, "guide": g} for i, n, g in (
+    ("slide", "Slide In", "it moves in from the side, eases out and settles"), ("pop", "Pop In", "each piece pops up from nothing past its size and settles"),
+    ("scale", "Scale Up", "it grows smoothly from small to full size"), ("bounce", "Bounce", "it drops in and bounces two or three times"),
+    ("reveal", "Reveal", "a moving edge wipes across and uncovers it"), ("fade", "Fade In", "it fades in while drifting gently toward the viewer"))]
 MAX_CODE = 80_000
 MAX_SOUNDS = 24
 MAX_REQUEST = 2000
@@ -72,7 +78,51 @@ def mark(clip):
 
 
 def styles():
-    return [{"id": k, "name": s["name"], "about": s["about"], "colors": {c: s["colors"][c] for c in ("paper", "accent", "accent2")}} for k, s in STYLES.items()]
+    """What the page needs to offer the choices and sketch them. "colors" of a tone: what each of the style's own colors turns into."""
+    return [{"id": k, "name": s["name"], "about": s["about"], "colors": {c: s["colors"][c] for c in ("paper", "accent", "accent2")}, "parts": s["parts"], "clean": s.get("clean", {}),
+             "tones": [{"id": t["id"], "name": t["name"], "map": t["map"]} for t in s["tones"]], "moves": [{x: m[x] for x in ("id", "name", "css", "box")} for m in s["moves"]]}
+            for k, s in STYLES.items()]
+
+
+def types():
+    return {"types": [{k: v for k, v in t.items() if k != "guide"} for t in TYPES], "moves": [{k: m[k] for k in ("id", "name", "css")} for m in MOVES]}
+
+
+def _pick(things, i):
+    return next((x for x in things if x["id"] == i), None)
+
+
+def picks(style, c):
+    """The type, color variation and animation chosen for a clip, or "" for each that isn't one we know."""
+    s = STYLES.get(style)
+    return {"type": c.get("type") if _pick(TYPES, c.get("type")) else "",
+            "tone": c.get("tone") if s and (c.get("tone") == "video" or _pick(s["tones"], c.get("tone"))) else "",
+            "move": c.get("move") if _pick(s["moves"] if s else MOVES, c.get("move")) else ""}
+
+
+def recolor(style, tone, video):
+    """{one of the style's colors: what it becomes} for a color variation. "video" takes the video's own two main colors."""
+    s = STYLES[style]
+    if tone == "video":
+        v = look(video)["colors"]
+        return {s["colors"]["accent"]: v["accent"], s["colors"]["accent2"]: v["accent2"]} if style != "neo-brutalism" else {s["colors"]["accent"]: v["accent"]}
+    return (_pick(s["tones"], tone) or {"map": {}})["map"]
+
+
+def filled(t, fields):
+    """The words typed into a type's boxes, as [(label, words)], or LabError when a needed one is empty."""
+    out, fields = [], fields if isinstance(fields, dict) else {}
+    for f in t["fields"]:
+        v = str(fields.get(f["id"]) or "").strip()[:f["max"]]
+        if not f.get("lines"):
+            v = re.sub(r"\s+", " ", v)
+        if f.get("options") and v not in f["options"]:
+            v = f["options"][0]
+        if f.get("need") and not v:
+            raise LabError(f"Fill in “{f['label']}” first.")
+        if v:
+            out.append((f["label"], "; ".join(x.strip() for x in v.splitlines() if x.strip())))
+    return out
 
 
 def public(c, code=False):
@@ -106,7 +156,7 @@ def check(c):
     if not all(re.fullmatch(r"[\w-]+\.ttf", str(fonts.get(k))) for k in ("title", "body")):
         raise LabError("The clip's fonts aren't right.")
     return {"title": re.sub(r"\s+", " ", str(c.get("title") or "")).strip()[:60] or "Untitled render", "request": str(c.get("request") or "")[:MAX_REQUEST],
-            "seconds": c["seconds"], "clear": c.get("clear") is True, "style": c.get("style") if c.get("style") in STYLES else "", "sounds": sounds(c.get("sounds"), c["seconds"]), "code": code,
+            "seconds": c["seconds"], "clear": c.get("clear") is True, "style": c.get("style") if c.get("style") in STYLES else "", **picks(c.get("style"), c), "sounds": sounds(c.get("sounds"), c["seconds"]), "code": code,
             "seed": 1, "colors": {k: colors[k] for k in COLORS}, "fonts": {k: fonts[k] for k in ("title", "body")}}
 
 
@@ -176,6 +226,10 @@ def _mix(a, b, f):
     return "#%02x%02x%02x" % tuple(round(x + (y - x) * f) for x, y in zip(_rgb(a), _rgb(b)))
 
 
+def _swap(s, new):
+    return re.sub(r"#[0-9a-f]{6}", lambda m: new.get(m[0], m[0]), s)
+
+
 GUIDE = """You write one short 3D motion clip in Three.js (r170) for a video editor. Do not run commands, open files or browse. The clip
 runs in a sealed player: no page, no DOM, no network, no files, no imports, no loaders, no eval. Everything you need is handed to you.
 
@@ -215,6 +269,8 @@ HOW IT SHOULD LOOK
 - Real 3D with depth: thickness, light, shadow, perspective, layers in front of and behind each other. Not flat shapes facing the camera.
 - Polished motion design: one clear idea, a strong first half second, eased moves with overlap and small settles, something always alive, a
   composed final second that holds. Big, readable, high contrast; it's watched on a phone. Few words, large.
+- Readable on a phone: the main words at least 0.9 units high, usually much more, second lines at least 0.45. A bar, tag, badge, button or card in a vertical
+  video is about 9 units wide in its final pose; if words don't fit at that size, make the piece taller and break the line rather than shrinking them.
 - It has to draw fast: at most about 150 meshes and 6000 particles (use InstancedMesh or Points for many copies), lights with shadows: one, no postprocessing, no shaders over 100 steps.
 - Show only what the person asked for. No real brand names or logos, no invented facts or figures, no realistic people.
 - If they ask for something this can't do (filmed footage, a real person's likeness), don't make something else: reply with one or two plain
@@ -223,22 +279,33 @@ HOW IT SHOULD LOOK
 
 def prompt(body, video):
     """(text for the AI, the clip's fixed parts, its style's reference sheet or None). video: the edit's caption style.
-    body: {request, style, seconds, clear, sound, shape, from, problem}."""
+    body: {request, type, fields, style, tone, move, seconds, clear, sound, shape, from, problem}."""
     want = str(body.get("request") or "").strip()[:MAX_REQUEST]
-    if not want:
-        raise LabError("Describe the clip you want first.")
     if body.get("seconds") not in SECONDS:
         raise LabError("Pick 3, 5 or 7 seconds.")
     old = load(body.get("from")) if body.get("from") else None
     if body.get("from") and not old:
         raise LabError("The render you're editing isn't on this computer any more.")
-    base = {"seconds": body["seconds"], "clear": body.get("clear") is True, "request": want, **look(video)}
     st = body.get("style") if body.get("style") in STYLES else ""
-    base["style"] = st
-    if old and old["style"] == st:
+    pick = picks(st, {**body, "type": old["type"]} if old else body)
+    kind = _pick(TYPES, pick["type"])
+    words = filled(kind, body.get("fields")) if kind and not old else []
+    changed = [n for n, x, y in (("the style", old["style"], st), ("the colors", old["tone"], pick["tone"]), ("the animation", old["move"], pick["move"]), ("the length", old["seconds"], body["seconds"]),
+                                 ("the background", old["clear"], body.get("clear") is True), ("the sound", bool(old["sounds"]), body.get("sound") is True)) if x != y] if old else []
+    if not want and not words:
+        if not changed:
+            raise LabError("Say what should change, or change one of the choices." if old else "Describe the clip you want first.")
+        want = f"Change {', '.join(changed)} as set above. Nothing else."
+    if words:
+        want = f"{kind['name']}. " + ". ".join(f"{a}: {b}" for a, b in words) + (f". {want}" if want else "")
+        want = want[:MAX_REQUEST]
+    base = {"seconds": body["seconds"], "clear": body.get("clear") is True, "request": want, **look(video)}
+    base.update(style=st, **pick)
+    new = recolor(st, pick["tone"], video) if st else {}
+    if old and old["style"] == st and old["tone"] == pick["tone"]:
         base.update({k: old[k] for k in ("colors", "fonts")})
     elif st:
-        base.update(colors=dict(STYLES[st]["colors"]), fonts=dict(STYLES[st]["fonts"]))
+        base.update(colors={k: new.get(v, v) for k, v in STYLES[st]["colors"].items()}, fonts=dict(STYLES[st]["fonts"]))
     fw, fh = graphics.FRAMES.get(body.get("shape"), graphics.FRAMES["9:16"])
     out = [GUIDE, "", "THIS CLIP", f"- Length: {base['seconds']} seconds.", f"- Mainly for a {fw}x{fh} video.",
            "- Background: see-through. It floats over a person talking, so leave scene.background empty, add no backdrop, floor or fog that fills the picture, and keep to a compact subject with clear edges."
@@ -248,7 +315,19 @@ def prompt(body, video):
         out += ["", f"THE STYLE: {STYLES[st]['name']}", "The attached picture is this style's reference sheet (if you can't see one, go by these notes). Take its look from it: colors, "
                 "shapes, materials, edges, light, lettering, depth. Match it closely enough that the clip clearly belongs to that sheet. Never copy the sheet's "
                 "layout, its words, names, numbers or logo, or show several of its pieces at once: build only what the request asks for.",
-                *(f"- {g}" for g in STYLES[st]["guide"]), "If the request names other colors, use those in this style.", ""]
+                *(f"- {_swap(g, new)}" for g in STYLES[st]["guide"])]
+        if new:
+            tone = _pick(STYLES[st]["tones"], pick["tone"])
+            out += [f"- COLOR VARIATION{': ' + tone['name'] if tone else ''}. This clip is not in the sheet's own colors: " + ", ".join(f"{a} on the sheet becomes {b}" for a, b in new.items())
+                    + ". The color values above are already changed. Where the notes or the sheet show an old color by name or picture, use the new one, for glows, gradients and light too."]
+            if tone and tone.get("note"):
+                out.append(f"- Material: {tone['note']}.")
+        out += ["If the request names other colors, use those in this style.", ""]
+    if kind:
+        out += ["", f"WHAT TO MAKE: a {kind['name'].lower()}, and only that. {kind['guide']}", "Show exactly the words and numbers given in the request, spelled the same, and no others."]
+    move = _pick(STYLES[st]["moves"] if st else MOVES, pick["move"])
+    if move:
+        out += ["", f"HOW IT ANIMATES: {move['name']}. " + move["guide"][0].upper() + move["guide"][1:] + ". This is the main move of the clip and must be easy to recognise; build the rest of the motion around it.", ""]
     if body.get("sound"):
         out += ["- Sound: yes. List a few sounds (usually 2 to 8), each timed to the moment something lands, appears or moves. gain is extra loudness in dB (-18 to 6, usually 0). Only these names:",
                 *(f"  {s['id']}: {s['description']} ({s['seconds']}s)" for s in contentskills.sfx_catalog())]
@@ -256,6 +335,7 @@ def prompt(body, video):
         out.append('- Sound: none. "sounds" must be [].')
     if old:
         out += ["", "You made this clip before. Change it as asked and keep everything else as it is. Send the whole clip again, not only the changes.",
+                *([f"These choices are different now, follow THIS CLIP and the notes above for them: {', '.join(changed)}."] if changed else []),
                 f"It was made for this request: {json.dumps(old['request'], ensure_ascii=False)}", f"Its length was {old['seconds']} seconds. Its sounds: {json.dumps(old['sounds'])}",
                 "```js", old["code"], "```"]
     p = body.get("problem")

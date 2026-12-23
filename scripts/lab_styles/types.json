@@ -1,0 +1,373 @@
+[
+ {
+  "id": "title",
+  "name": "Big Title",
+  "about": "The hero words of a scene",
+  "clear": false,
+  "sample": [
+   "YOUR TITLE",
+   "small line"
+  ],
+  "fields": [
+   {
+    "id": "title",
+    "label": "Title",
+    "hint": "AI changes everything",
+    "max": 60,
+    "need": true
+   },
+   {
+    "id": "line",
+    "label": "Small line",
+    "hint": "optional",
+    "max": 60
+   }
+  ],
+  "guide": "One very large title fills most of the picture's width, on one to three short lines. A small line, if given, sits under it on its own strip or in light spaced capitals."
+ },
+ {
+  "id": "bar",
+  "name": "Title Bar",
+  "about": "A wide bar with a title and a second line",
+  "clear": true,
+  "sample": [
+   "YOUR TITLE",
+   "subtitle"
+  ],
+  "fields": [
+   {
+    "id": "title",
+    "label": "Title",
+    "hint": "The 3 second rule",
+    "max": 50,
+    "need": true
+   },
+   {
+    "id": "line",
+    "label": "Subtitle",
+    "hint": "optional",
+    "max": 60
+   }
+  ],
+  "guide": "One wide, low bar: a small icon tile at its left end (chevrons or an icon that suits the words), the title large, the subtitle small under it. In the lower third of a vertical picture, clear of the bottom fifth."
+ },
+ {
+  "id": "name",
+  "name": "Name Tag",
+  "about": "Who's talking",
+  "clear": true,
+  "sample": [
+   "NAME HERE",
+   "role"
+  ],
+  "fields": [
+   {
+    "id": "name",
+    "label": "Name",
+    "hint": "Jordan Lee",
+    "max": 40,
+    "need": true
+   },
+   {
+    "id": "role",
+    "label": "Role",
+    "hint": "Founder",
+    "max": 50
+   }
+  ],
+  "guide": "A compact name tag: a round or framed icon of a simple neutral person shape (never a likeness), the name large, the role small beside or under it. In the lower third, clear of the bottom fifth."
+ },
+ {
+  "id": "checklist",
+  "name": "Checklist",
+  "about": "A heading with points ticked off one by one",
+  "clear": false,
+  "sample": [
+   "✓ point one",
+   "✓ point two"
+  ],
+  "fields": [
+   {
+    "id": "title",
+    "label": "Heading",
+    "hint": "What you need",
+    "max": 40
+   },
+   {
+    "id": "points",
+    "label": "Points, one per line",
+    "hint": "Good light\nA quiet room\nOne clear idea",
+    "max": 300,
+    "need": true,
+    "lines": 5
+   }
+  ],
+  "guide": "A panel with a heading strip and the points under each other, each with a check mark. Points arrive one after another, spread over the first two thirds of the clip, each check landing with its own small accent. Big enough to read on a phone."
+ },
+ {
+  "id": "quote",
+  "name": "Quote Card",
+  "about": "A line worth remembering",
+  "clear": false,
+  "sample": [
+   "“ quote ”",
+   "who said it"
+  ],
+  "fields": [
+   {
+    "id": "quote",
+    "label": "Quote",
+    "hint": "Done is better than perfect.",
+    "max": 180,
+    "need": true
+   },
+   {
+    "id": "who",
+    "label": "Who said it",
+    "hint": "optional",
+    "max": 50
+   }
+  ],
+  "guide": "A card with one oversized opening quote mark and the quote set large over two to five lines. If a source is given it goes small underneath. Words can arrive line by line; leave time to read all of it."
+ },
+ {
+  "id": "stat",
+  "name": "Big Stat",
+  "about": "A number that counts up",
+  "clear": false,
+  "sample": [
+   "68%",
+   "growth"
+  ],
+  "fields": [
+   {
+    "id": "number",
+    "label": "Number",
+    "hint": "68%",
+    "max": 16,
+    "need": true
+   },
+   {
+    "id": "label",
+    "label": "Label",
+    "hint": "quit in week one",
+    "max": 50
+   },
+   {
+    "id": "change",
+    "label": "Change",
+    "hint": "+24% (optional)",
+    "max": 20
+   }
+  ],
+  "guide": "The number is the hero, by far the largest thing, and counts up from zero to exactly the value given in its own format. A small bar chart icon may sit beside it; the label is small. Show a change with an up or down arrow, green or red, only if one is given."
+ },
+ {
+  "id": "countdown",
+  "name": "Countdown",
+  "about": "A ring or tile that counts down to zero",
+  "clear": false,
+  "sample": [
+   "10",
+   "seconds"
+  ],
+  "fields": [
+   {
+    "id": "start",
+    "label": "Count down from",
+    "hint": "10",
+    "max": 4,
+    "need": true
+   },
+   {
+    "id": "label",
+    "label": "Label",
+    "hint": "seconds",
+    "max": 24
+   }
+  ],
+  "guide": "A large ring or tile with the number in the middle; the ring empties as it counts. If the start number is no larger than the clip's length in seconds, count in real seconds; otherwise spread the numbers evenly over the clip. Each change has a small tick of motion, and zero is a clear finish."
+ },
+ {
+  "id": "progress",
+  "name": "Progress Bar",
+  "about": "A bar that fills up",
+  "clear": true,
+  "sample": [
+   "72%",
+   "progress"
+  ],
+  "fields": [
+   {
+    "id": "label",
+    "label": "Label",
+    "hint": "Progress",
+    "max": 40
+   },
+   {
+    "id": "percent",
+    "label": "Percent",
+    "hint": "72%",
+    "max": 6,
+    "need": true
+   }
+  ],
+  "guide": "One wide bar with its label and a percentage that counts along as the bar fills to exactly the value given, then settles. The empty part stays visible."
+ },
+ {
+  "id": "rating",
+  "name": "Star Rating",
+  "about": "Stars that light up, with a score",
+  "clear": true,
+  "sample": [
+   "★★★★☆",
+   "4.0 / 5"
+  ],
+  "fields": [
+   {
+    "id": "score",
+    "label": "Score out of 5",
+    "hint": "4.5",
+    "max": 4,
+    "need": true
+   },
+   {
+    "id": "label",
+    "label": "Label",
+    "hint": "optional",
+    "max": 40
+   }
+  ],
+  "guide": "Five real 3D stars in a row that light up one after another to exactly the score given (part of a star for a decimal), with the score as text beside or under them."
+ },
+ {
+  "id": "status",
+  "name": "Status Badge",
+  "about": "Complete, in progress or blocked",
+  "clear": true,
+  "sample": [
+   "✓ COMPLETE",
+   ""
+  ],
+  "fields": [
+   {
+    "id": "state",
+    "label": "Status",
+    "hint": "",
+    "max": 20,
+    "need": true,
+    "options": [
+     "Complete",
+     "In progress",
+     "Blocked"
+    ]
+   },
+   {
+    "id": "text",
+    "label": "Your words instead",
+    "hint": "optional",
+    "max": 30
+   }
+  ],
+  "guide": "One badge: a check mark on green for Complete, a clock on blue for In progress, a cross on red for Blocked, with the word beside it (the person's own words if given). State colors stay the same in every color variation."
+ },
+ {
+  "id": "notification",
+  "name": "Notification",
+  "about": "A phone style alert with a bell",
+  "clear": true,
+  "sample": [
+   "🔔 NEW",
+   "message"
+  ],
+  "fields": [
+   {
+    "id": "title",
+    "label": "Title",
+    "hint": "New message",
+    "max": 40,
+    "need": true
+   },
+   {
+    "id": "text",
+    "label": "Message",
+    "hint": "optional",
+    "max": 80
+   },
+   {
+    "id": "count",
+    "label": "Number on the bell",
+    "hint": "3",
+    "max": 3
+   }
+  ],
+  "guide": "One alert card with a bell that swings when it lands, a small round counter on the bell if a number is given, the title large and the message small. No real app's look or logo. In the upper half of the picture."
+ },
+ {
+  "id": "button",
+  "name": "Button",
+  "about": "A call to action",
+  "clear": true,
+  "sample": [
+   "▶ WATCH NOW",
+   ""
+  ],
+  "fields": [
+   {
+    "id": "text",
+    "label": "Button text",
+    "hint": "Watch now",
+    "max": 30,
+    "need": true
+   },
+   {
+    "id": "icon",
+    "label": "Icon",
+    "hint": "",
+    "max": 20,
+    "options": [
+     "Play",
+     "Calendar",
+     "Arrow",
+     "Heart",
+     "Bell",
+     "None"
+    ]
+   }
+  ],
+  "guide": "One chunky button with an icon tile and its words. After it lands, it gets pressed once (it sinks and springs back, with a small ring or flash) around the middle of the clip. No mouse pointer unless asked."
+ },
+ {
+  "id": "callout",
+  "name": "Callout",
+  "about": "A tag, arrow, badge or ribbon that points something out",
+  "clear": true,
+  "sample": [
+   "LOOK HERE",
+   "➜"
+  ],
+  "fields": [
+   {
+    "id": "text",
+    "label": "Words",
+    "hint": "Look here",
+    "max": 40,
+    "need": true
+   },
+   {
+    "id": "shape",
+    "label": "Shape",
+    "hint": "",
+    "max": 20,
+    "options": [
+     "Tag",
+     "Arrow",
+     "Badge",
+     "Ribbon",
+     "Frame"
+    ]
+   }
+  ],
+  "guide": "One callout in the chosen shape: Tag is a leaning label, Arrow is a thick arrow with the words on or beside it, Badge is a round or shield emblem, Ribbon is a folded banner, Frame is an empty frame with the words on its edge. Compact and bold."
+ }
+]
