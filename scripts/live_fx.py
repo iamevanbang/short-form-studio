@@ -93,7 +93,7 @@ def plan(words_data, edit, segs, anims=()):
                     break
                 k = max(f0, a)
                 pieces.append([round(sg["start"], 3), round(sg["end"], 3), k - a, min(f1, b) - k, sg["zoom"], bool(sg.get("gap"))])
-            over = [{"key": i["key"], "overlay": i["entry"]["mode"] == "overlay", "from": max(f0, i["f0"]) - i["f0"], "at": max(f0, i["f0"]) - f0,
+            over = [{"key": i["key"], "overlay": i["entry"]["mode"] == "overlay", "from": max(f0, i["f0"]) - i["f0"] + i.get("skip", 0), "at": max(f0, i["f0"]) - f0,
                      "n": min(f1, i["f1"]) - max(f0, i["f0"])} for i in anims if i["f0"] < f1 and i["f1"] > f0]
             base = {**look, "pieces": pieces, "over": over}
             fx = [s for s in spans if s[0] < f1 / fps and s[1] > f0 / fps]

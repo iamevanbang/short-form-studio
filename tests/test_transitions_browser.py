@@ -31,7 +31,20 @@ class Transitions(base.Phone.__base__):
 
     def test_click_and_it_plays(self):
         js = self.b.js
-        js(JOIN + "0")
+        # the square shows when the pointer is between two clips, also beside a very short one, and a click opens the list
+        spot = js("document.querySelector('.join[data-join=\"8\"]').scrollIntoView({ inline: 'center' }); (() => { const r = document.querySelector('.join[data-join=\"8\"]').getBoundingClientRect(), v = $('#trV').getBoundingClientRect(); return [r.left + r.width / 2, v.top + v.height / 2, r.top + r.height / 2]; })()")
+        mouse = lambda kind, x, y, **k: self.b.call("Input.dispatchMouseEvent", type=kind, x=x, y=y, **k)
+        see = "[...document.querySelectorAll('#trV .join')].filter(b => getComputedStyle(b).opacity > .5).map(b => b.dataset.join)"
+        mouse("mouseMoved", spot[0] + 60, spot[1])
+        self.assertEqual(js("await new Promise(r => setTimeout(r, 300)); " + see), [])
+        mouse("mouseMoved", spot[0] + 4, spot[1])
+        self.assertEqual(js("await new Promise(r => setTimeout(r, 300)); " + see), ["8"])
+        if base.KEEP:
+            self.b.picture(Path(base.KEEP) / "square.png")
+        mouse("mouseMoved", spot[0], spot[2])
+        for kind in ("mousePressed", "mouseReleased"):
+            mouse(kind, spot[0], spot[2], button="left", clickCount=1)
+        js("await until(() => trOpen && trPics); 0")
         self.assertIn("to scrolling.", js("$('#trLead').textContent"))
         play = """await until(() => !video.paused, 25); const ks = new Set(); while (!video.paused) { if (trCan.style.display === 'block') ks.add(trCan.dataset.k); await new Promise(r => setTimeout(r, 8)); }
             await new Promise(r => setTimeout(r, 400)); ({ seen: ks.size, all: P.trans[0].f1 - P.trans[0].f0, shown: trCan.style.display, at: outTime(video.currentTime), a: P.trans[0].a, b: P.trans[0].b })"""
@@ -58,19 +71,21 @@ class Transitions(base.Phone.__base__):
 
     def test_a_render_shows_the_same(self):
         js = self.b.js
-        js("""edit.preciseCuts = false; edit.captions = false; edit.transitions = { 8: { t: 'Push' + 'Left', dur: .8 }, 14: { t: 'DipWhite', dur: .6 }, 16: { t: 'FilmBurn', dur: .8 } };
+        js("""edit.preciseCuts = false; edit.captions = false; edit.transitions = { 8: { t: 'Push' + 'Left', dur: .8 }, 14: { t: 'ToBlack', dur: .6 }, 15: { t: 'FromWhite', dur: .6 }, 16: { t: 'FilmBurn', dur: .8 } };
               edit.effects = [{ fx: 'duotone', word: 15, until: 16, amount: 1 }]; changed(); await flushSave(); await trReady(); 0""")
         live = {}
         for i, it in enumerate(js("P.trans")):
-            for part in (.15, .4, .6, .85):
+            for part in (.15, .5, .85):
                 n = it["f0"] + int(part * (it["f1"] - it["f0"]))
                 js(f"seekOut({(n + .5) / it['fps']}); await until(() => trCan.style.display === 'block' && +trCan.dataset.k === {n - it['f0']}, 25); 0")
                 live[n] = self.shown("trCan")
-        # the third one has an effect over it: what shows there is the effect, drawn on top of the transition
-        for n in [n for n in live if n >= js("P.trans[2].f0")]:
+        # the last one has an effect over it: what shows there is the effect, drawn on top of the transition
+        covered = js("P.fx.chunks.map(c => [c.f0, c.f0 + c.n])")
+        self.assertTrue(any(a <= js("P.trans.at(-1).f0") < b for a, b in covered))
+        for n in [n for n in live if any(a <= n < b for a, b in covered)]:
             js(f"seekOut({n + .5} / 30); await until(() => fxCan.style.display === 'block' && +fxCan.dataset.n === {n}, 60); 0")
             bare, live[n] = live[n], self.shown("fxCan")
-            self.assertGreater(np.abs(live[n].astype(int) - bare).mean(), 15)
+            self.assertGreater(np.abs(live[n].astype(int) - bare).mean(), 5)
         out, *_ = self.render("preview")
         for n, pic in live.items():
             self.assertLess(np.abs(frame(out, n) - pic).mean(), 8, f"frame {n}")

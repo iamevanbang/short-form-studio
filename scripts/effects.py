@@ -80,7 +80,8 @@ def catalog():
 
 
 def spans(words_data, edit, segs):
-    """Each effect's time in the output video: [(start_sec, end_sec, fx, amount, kind, seed)]."""
+    """Each effect's time in the output video: [(start_sec, end_sec, fx, amount, kind, seed)], plus the whole
+    effect's [start, end] when this is one piece of a sliced one."""
     words = words_data["words"]
     tl = graphics.Timeline(segs)
     phrase_end = {i: ph["words"][-1] for ph in words_data["phrases"] for i in ph["words"]}
@@ -101,10 +102,16 @@ def spans(words_data, edit, segs):
             b = a + MOMENT_SEC
         else:
             b = tl.out(words[phrase_end.get(w, w)]["end"])
-        b = min(max(b, a + 0.2), tl.total)
+        part, whole = timeline.part_of(e), []
+        if part and part[1] < len(words):      # one piece of a sliced effect: it shows here, but runs on the whole one's clock
+            fa, fb = tl.out(words[part[0]]["start"]), tl.out(words[part[1]]["end"])
+            whole = [[fa, min(max(fb, fa + 0.2), tl.total)]]
+            a, b = fa if w == part[0] else a, whole[0][1] if e["until"] == part[1] else tl.out(words[e["until"] + 1]["start"])
+        else:
+            b = min(max(b, a + 0.2), tl.total)
         if b - a < 0.05:
             continue
-        out.append((a, b, fx, max(0.0, min(1.0, float(e.get("amount", 1)))), kind, n + 1))
+        out.append((a, b, fx, max(0.0, min(1.0, float(e.get("amount", 1)))), kind, int(e.get("seed") or n + 1), *whole))
     return out
 
 
@@ -119,9 +126,11 @@ def strength(t, a, b, kind):
 def apply(img, t, frame, fps, active):
     """Run one BGR frame (output time t) through every effect playing at t."""
     E = engine()
-    for a, b, fx, amount, kind, seed in active:
+    for a, b, fx, amount, kind, seed, *whole in active:
         if not a <= t < b:
             continue
+        if whole:
+            a, b = whole[0]
         p = (t - a) / max(1e-6, b - a)
         amt = amount * strength(t, a, b, kind)
         if amt <= 0.002:

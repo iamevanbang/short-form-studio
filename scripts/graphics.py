@@ -22,6 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 import settings as studio_settings  # noqa: E402  (graphics.settings() below is the style settings)
+import timeline
 STYLES = None
 
 
@@ -491,11 +492,16 @@ def build_events(words_data, edit, segs, style=None):
         first = gfx_first_word(g)
         if first not in tl.kept and not any(i in tl.kept for i in range(first, g.get("until", first) + 1)):
             continue
-        g_end = end_of({**g, "word": first})
+        g_end, part = end_of({**g, "word": first}), timeline.part_of(g)
+        if part and g["until"] < min(part[1], len(words) - 1):
+            g_end = start_of(g["until"] + 1)       # sliced: up to where the next piece starts
         ox, oy = int(W * g.get("dx", 0)), int(H * g.get("dy", 0))
         own = {"look": drawn_as(with_look(style, gfx_part(g), g["look"]), gfx_part(g))} if clean_look(g.get("look"), gfx_part(g)) else {}
         for n, el in enumerate(layout(g, style)):
-            items.append({**own, "kind": "gfx", "type": g.get("type"), "g": gi, "el": n, "a": round(start_of(el["word"]), 3),
+            if part and start_of(el["word"]) >= g_end:
+                continue            # this line only comes in later, on another piece
+            still = {"still": True} if part and first > part[0] and el["word"] == first else {}      # already up: no entrance
+            items.append({**own, **still, "kind": "gfx", "type": g.get("type"), "g": gi, "el": n, "a": round(start_of(el["word"]), 3),
                           "b": round(g_end, 3), "x": el["x"] + ox, "y": el["y"] + oy, "fs": el["fs"],
                           "style": el["style"], "align": el["align"], "text": el["text"]})
         if g.get("type") in ("hook", "stat"):
@@ -593,6 +599,8 @@ def events_to_ass(items, style):
                 tags, name, layer = rf"\an4\move({x - 30},{y},{x},{y},0,160)\fs{fs}\fad(120,0)", "List", 3
             else:
                 tags, name, layer = rf"\an5\pos({x},{y})\fs{fs}\fad(120,0)", "List", 3
+            if it.get("still"):
+                tags = rf"\an{4 if it['align'] == 'left' and it['style'] != 'hook' else 5}\pos({x},{y})\fs{fs}"
             if own:
                 tags = look_tags(own, fs) + tags
             events.append((layer, it["a"], it["b"], name, "{" + tags + "}" + clean(it["text"])))

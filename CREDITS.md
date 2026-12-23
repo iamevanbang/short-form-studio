@@ -83,7 +83,7 @@ community as small graphics-card programs.
   - **rectalogic**: CrossZoom
   - **Sergey Kosarevsky**: DefocusBlur, Swirl
   - **Zeh Fernando**: DreamyZoom
-- Ours: which ones the studio offers, their labels, lengths and settings, and the code that finds the cuts, reads both
+- Ours: Fade to black, Fade from black, Fade to white and Fade from white; which of theirs the studio offers, their labels, lengths and settings, and the code that finds the cuts, reads both
   clips' frames and runs the transitions (`scripts/transitions.py`, `editor/transitions.js`).
 - This project isn't made, endorsed or supported by the GL Transitions project.
 

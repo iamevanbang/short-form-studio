@@ -460,7 +460,8 @@ def render(name, mode="preview", progress=None, frame=None, flat=False, text=Fal
         cmd += ["-i", str(clip)]
         # frame numbers, not seconds: f0 is the first frame it covers, f1 the first it doesn't. The quarter frame makes
         # sure frame k of the clip is there when frame f0 + k of the video is drawn, whatever the rounding.
-        chains.append(f"[{first + n}:v]{drawn_colors(info)}"
+        piece = f"trim=start_frame={it['skip']}:end_frame={it['skip'] + it['f1'] - it['f0']}," if "skip" in it else ""     # sliced
+        chains.append(f"[{first + n}:v]{piece}{drawn_colors(info)}"
                       f"format={'yuva420p' if it['entry']['mode'] == 'overlay' else 'yuv420p'},setsar=1,settb=1/90000,setpts=(N+{it['f0']}-0.25)/{info['fps']}/TB[mg{n}]")
         top = "vc" if n == len(shown) - 1 else f"vj{n}"
         chains.append(f"[{under}][mg{n}]overlay=eof_action=pass:enable='between(n,{it['f0']},{it['f1'] - 1})'[{top}]")

@@ -81,8 +81,9 @@
   #fxCan { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; }
   #stage.rendered #fxCan, #stage.styleMode #fxCan, #stage.styleMode #fxBadge { display: none !important; }
   #trCan { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; } #stage.rendered #trCan, #stage.styleMode #trCan { display: none !important; }
-  .join { position: absolute; top: -3px; z-index: 4; width: 15px; height: 15px; margin-left: -8px; padding: 0; min-height: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; line-height: 1; font-style: normal; border-radius: 4px; border: 1px solid #0008; background: #d9dde3; color: #16181b; cursor: pointer; opacity: .55; }
-  .join:hover, .join.on { opacity: 1; box-shadow: 0 0 0 2px #fff; } .join.has { background: var(--accent); opacity: 1; }
+  .join { position: absolute; top: -8px; z-index: 4; width: 19px; height: 19px; margin-left: -10px; padding: 0; min-height: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; line-height: 1; border-radius: 4px; border: 1px solid #0008; background: #fff; color: #16181b; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .12s; }
+  .join.near, .join.has, .join.on, .join:focus-visible { opacity: 1; pointer-events: auto; } .join.has { background: var(--accent); } .join:hover, .join.on { box-shadow: 0 0 0 2px #fff; z-index: 5; }
+  @media (hover: none) { .join { opacity: .85; pointer-events: auto; } }
   .fxc canvas { display: block; width: 100%; background: #222; }
   .pickPanel { display: none; flex: 1; min-height: 0; flex-direction: column; gap: 10px; padding: 12px 16px; }
   #right.fxOpen > :not(#fxPanel), #right.trOpen > :not(#trPanel) { display: none !important; } #right.fxOpen #fxPanel, #right.trOpen #trPanel { display: flex; }
@@ -112,8 +113,11 @@
   #areaL { margin-left: -21px; border-radius: 5px 0 0 5px; } #areaR { margin-left: 8px; border-radius: 0 5px 5px 0; }
   .hasArea #areaL { margin-left: -13px; } .hasArea #areaR { margin-left: 0; }
   #tlPick { display: flex; gap: 8px; align-items: center; color: var(--text, #eee); } #tlPick:empty { display: none; } #tlBar.busy .hint { display: none; } #tlBar.busy .spacer { flex: 1; }
-  #tlPick button, #gapsBtn { padding: 0 9px; font-size: 12px; line-height: 18px; min-height: 0; }
-  #footEnd { display: flex; gap: 8px; white-space: nowrap; margin-left: auto; } @media (max-width: 1250px) { #sliceBtn span { display: none; } }
+  #sliceBtn { white-space: nowrap; color: var(--accent); border: 1px solid var(--accent); font-weight: 600; } #sliceBtn:hover { background: var(--accent); color: #1a1408; }
+  #sliceMenu { position: fixed; z-index: 60; min-width: 210px; max-width: 340px; padding: 6px; background: #23262b; border: 1px solid #4a4f57; border-radius: 9px; box-shadow: 0 8px 30px #000a; display: flex; flex-direction: column; gap: 2px; }
+  #sliceMenu b { font-size: 12px; color: var(--dim); padding: 4px 8px; font-weight: 500; } #sliceMenu button { text-align: left; background: none; border: 0; padding: 7px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #sliceMenu button:hover, #sliceMenu button:focus-visible { background: #3a3f47; }
+  #sliceBtn, #tlPick button, #gapsBtn { padding: 0 9px; font-size: 12px; line-height: 18px; min-height: 0; }
+  #footEnd { display: flex; gap: 8px; white-space: nowrap; margin-left: auto; }
   body.noVideo .areaH { display: none; }
   .clip.t.b { background: #6b4b1f; color: #ffe9c2; }
   #visCan { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; }
@@ -511,7 +515,7 @@
     <div class="sliderRow" id="cropRow" title="Slide to move the frame across your video"><span>Framing</span><input type="range" id="cropX" min="0" max="1" step="0.01"><span id="cropVal"></span></div>
   </section>
   <section id="dock">
-    <div id="tlBar"><span id="tlTime"></span><span id="tlPick"></span><button id="gapsBtn" style="display:none" title="Close every gap: all the clips, text, effects, captions and sounds move left to line up"></button><span class="spacer"></span><span class="hint">Drag the playhead or the ruler to scrub · drag a box around blocks to select them, Delete removes them · drag the red [ ] beside the playhead to select an area to remove · drag a block's handles to trim it</span><button class="icon" id="tlOut" aria-label="Zoom out" title="Zoom out">−</button><input type="range" id="tlZoom" min="1" max="6" step="0.25" value="1" style="width:110px" title="Zoom the timeline"><button class="icon" id="tlIn" aria-label="Zoom in" title="Zoom in">＋</button></div>
+    <div id="tlBar"><span id="tlTime"></span><button id="sliceBtn" aria-haspopup="menu" title="Slice at the playhead (S): the video clip, or a text, effect or animation there. Then click a piece and drag it, change it or press Delete">✂ Slice</button><span id="tlPick"></span><button id="gapsBtn" style="display:none" title="Close every gap: all the clips, text, effects, captions and sounds move left to line up"></button><span class="spacer"></span><span class="hint">Drag the playhead or the ruler to scrub · drag a box around blocks to select them, Delete removes them · drag the red [ ] beside the playhead to select an area to remove · drag a block's handles to trim it</span><button class="icon" id="tlOut" aria-label="Zoom out" title="Zoom out">−</button><input type="range" id="tlZoom" min="1" max="6" step="0.25" value="1" style="width:110px" title="Zoom the timeline"><button class="icon" id="tlIn" aria-label="Zoom in" title="Zoom in">＋</button></div>
     <div id="tlNames"><div class="rh"></div><div>🎬 Video</div><div>🎞 B-roll</div><div>T Text</div><div>✨ Effects</div><div>💬 Captions</div><div>🔊 Sounds</div></div>
     <div id="tlScroll"><div id="tlInner"><div id="ruler"></div>
       <div class="track" id="trV"></div><div class="track" id="trB"></div><div class="track" id="trT"></div><div class="track" id="trF"></div><div class="track" id="trC"></div><div class="track" id="trS"></div>
@@ -541,7 +545,7 @@
         <button class="gfx" id="addBroll" title="Cover the picture with an animation while you keep talking: a 3D phone, a clock, a chart… timed to your words">✨ Animated B-roll</button>
         <button class="gfx" id="suggestBroll" title="Your AI reads the words (not the video) and suggests where an animation would help. You choose which to keep.">💡 Suggest B-roll</button>
         <button class="gfx" id="addFx" title="Glitch, flash, VHS, light leaks, lighting looks… (ContentSkills effects by Blotato)">✨ Effect</button>
-        <button class="gfx" id="addTr" title="Crossfade, whip pan, zoom, film burn, glitch… between two clips (gl-transitions)">⧓ Transition</button>
+        <button class="gfx" id="addTr" title="Cross dissolve, fade to black, whip pan, zoom, film burn, glitch… between two clips (gl-transitions)">⧓ Transition</button>
         <label title="Word-by-word captions with the spoken word in yellow"><input type="checkbox" id="capOn"> Captions</label>
         <label title="A pop, whoosh or hit when each title, stat and list item appears (change it per graphic in its dialog)"><input type="checkbox" id="sfxOn"> 🔊 Sound effects</label>
       </span>
@@ -561,7 +565,7 @@
       <div class="fxHead"><b>⧓ Transitions</b><button id="trDone" class="primary" title="Back to your words and titles (Esc)">Done</button></div>
       <div id="trLead" class="pickLead"></div>
       <div id="trTabs" class="pickTabs"></div>
-      <div id="trBar" class="pickBar"><label title="How long it takes. Short clips on either side make it shorter">Length <input type="range" id="trDur" min="0.2" max="2" step="0.1"><output id="trDurV"></output></label>
+      <div id="trBar" class="pickBar"><label title="How long the transition lasts. Set it before or after choosing one. Short clips on either side make it shorter">Duration <input type="range" id="trDur" min="0.2" max="2" step="0.1"><output id="trDurV"></output></label>
         <button id="trAgain" title="Play this transition again">▶ Again</button><button id="trDel" title="Take this transition off">🗑 Remove</button></div>
       <div id="trGrid" class="pickGrid"></div>
     </div>
@@ -607,8 +611,7 @@
       <button id="askBtn" title="Write a note for your AI assistant on the selected phrases">✎ Ask AI</button>
       <a href="#" id="keysLink" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">⌨</a>
       <span class="spacer"></span>
-      <span id="footEnd"><button id="sliceBtn" title="Cut the clip in two at the playhead (S, or Ctrl+T when the studio runs in its own window). Then select a piece and press Delete">✂ Slice<span> at playhead</span></button>
-      <button id="fNext"></button></span>
+      <span id="footEnd"><button id="fNext"></button></span>
     </div>
   </section>
 </main>
@@ -760,7 +763,7 @@
     <tr><td><kbd>Click</kbd> a phrase</td><td>Select it · <kbd>Shift</kbd>+click selects a range · <kbd>Ctrl</kbd>+click adds one</td></tr>
     <tr><td><kbd>Click</kbd> a word</td><td>Word menu: play, cut, fix spelling, emphasize, big stat…</td></tr>
     <tr><td><kbd>X</kbd> / <kbd>K</kbd></td><td>Cut / keep the selected phrases (Choose your words)</td></tr>
-    <tr><td><kbd>S</kbd></td><td>Slice at the playhead. <kbd>Ctrl+T</kbd> does too, except in a browser tab, where the browser keeps it for “new tab”</td></tr>
+    <tr><td><kbd>S</kbd></td><td>Slice at the playhead: the clip, or a text, effect or animation there. <kbd>Ctrl+T</kbd> does too, except in a browser tab, where the browser keeps it for “new tab”</td></tr>
     <tr><td><kbd>Drag</kbd> on the timeline</td><td>Draw a box to select blocks · <kbd>Ctrl</kbd>+click adds or removes one</td></tr>
     <tr><td><kbd>Delete</kbd></td><td>Remove the selected blocks, or the selected area</td></tr>
     <tr><td><kbd>Ctrl+Z</kbd></td><td>Undo · <kbd>Ctrl+Shift+Z</kbd> or <kbd>Ctrl+Y</kbd> redo</td></tr>
@@ -824,13 +827,13 @@ const GUIDE = {
       'Said a line twice? <b>Keep the last good take</b> and cut the earlier ones.',
       'Press <b>Space</b> to play. The live view skips cuts instantly, so you hear the edit right away. <b>▶ Play selection</b> checks one spot.',
       '<b>Zoom punch-ins</b> add energy. Switch between 1× and 1.15× every 2–3 phrases, and use 1.3× on your biggest line.',
-      'On the timeline: <b>✂ Slice at playhead</b> (or <b>S</b>) cuts a clip in two, dragging a box selects blocks and <b>Delete</b> removes them. The space stays open until you click <b>⇤ Close gap</b>.',
+      'On the timeline: <b>✂ Slice</b> (or <b>S</b>) cuts a clip, text, effect or animation in two at the playhead, dragging a box selects blocks and <b>Delete</b> removes them. The space stays open until you click <b>⇤ Close gap</b>.',
       'To drop a stretch in one go, drag the red <b>[ ]</b> beside the playhead around it, then click <b>✂ Remove selected area</b>. The rest moves left by itself.',
       'Drag <b>Framing</b> under the video if you aren\'t centered.',
       'Aim for <b>under 60 seconds</b>. The total length is under the video.',
     ], next: 'Words look good: add text →' },
   3: { title: 'Text & graphics', sub: 'Step 4 of 6: hook, stats, lists, captions',
-    do: '<b>Select the phrase(s)</b> where you want a graphic, then click <b>＋ Hook title</b>, <b>＋ Big stat</b>, <b>＋ List</b> or <b>✨ Effect</b>. For the cut between two clips, click <b>⧓</b> on the timeline. Captions are added automatically.',
+    do: '<b>Select the phrase(s)</b> where you want a graphic, then click <b>＋ Hook title</b>, <b>＋ Big stat</b>, <b>＋ List</b> or <b>✨ Effect</b>. For the cut between two clips, point at the gap on the timeline and click the square <b>⧓</b>. Captions are added automatically.',
     tips: [
       '<b>Hook title:</b> select your first sentence. Use 1–3 punchy words; the first line is huge and the next lines are smaller. Each line pops in when you <i>say</i> its first word.',
       '<b>Big stat:</b> select the phrase with the number ("5X", "ZERO", "$10K"). It pops in mid-screen on that word. Use at most one every 10 seconds or it loses punch.',
@@ -840,7 +843,7 @@ const GUIDE = {
       'Want something custom? Open <b>✎ Ask AI</b> at the bottom, write a note on the selected phrases, add a <b>📸 Screenshot</b> of the frame, then click <b>📋 Copy notes for AI</b> and paste them to your AI assistant. It works through them all at once.',
       'Click a purple tag to <b>edit</b> a graphic, or ✕ to remove it.',
       '<b>✨ Effect:</b> click a clip on the timeline (or a phrase), then click an effect. It\'s on right away and plays by itself; click another to swap it. <b>Moments</b> (flash, glitch, whip…) are a quick hit as the clip starts; <b>looks</b> (VHS, grain, lighting…) cover all of it. On the ✨ Effects row of the timeline, drag one to move it, drag either end to make it shorter or longer, click it to change it. Use them sparingly.',
-      '<b>⧓ Transition:</b> click the ⧓ between two clips on the timeline, then click a transition. It plays right away. Your voice and captions don\'t move. Point at one in the list to see it on your own clips. A whip or a zoom suits a new point; a crossfade or dip suits a pause.',
+      '<b>⧓ Transition:</b> point between two clips on the timeline, click the square that appears, then click a transition. It plays right away. <b>Duration</b> sets how long it lasts. Your voice and captions don\'t move. Point at one in the list to see it on your own clips. A whip or a zoom suits a new point; a dissolve or fade suits a pause.',
       '<b>Click any word</b> for quick actions: <b>★ Emphasize</b> (bigger, in your emphasis color), <b>fix spelling</b>, <b>＋ Big stat</b> on that word, or hide captions for that phrase.',
       'Your text is live on the video: <b>click</b> it to change its font, size and colors right under the video, <b>drag</b> it to move it, <b>double-click</b> it to change the words. It\'s only added to the file when you export.',
     ], next: 'Watch it through →' },
@@ -1351,7 +1354,7 @@ const TOURS = {
     { el: '#phrases', t: 'Your script', x: 'Every phrase you said. <b>Untick</b> a phrase to cut it. <b>Click a word</b> to cut just that word or fix its spelling.' },
     { el: '#tClean', t: 'Let it find the flubs', x: '<b>✨ Clean up</b> finds ums, repeats and restarted lines. You approve each one.' },
     { el: '#dock', t: 'The timeline', x: 'Drag the playhead (or along the ruler) to scrub through the video. Each block has a handle at the front and back: drag one to make it shorter or longer. Drag a box around blocks and press <b>Delete</b> to remove them.' },
-    { el: '#sliceBtn', t: 'Slice', x: 'Cuts the clip in two at the playhead (or press <b>S</b>). To remove a stretch in one go, drag the red <b>[ ]</b> beside the playhead around it.' },
+    { el: '#sliceBtn', t: 'Slice', x: 'Cuts the clip in two at the playhead (or press <b>S</b>). Texts, effects and animations can be sliced too. To remove a stretch in one go, drag the red <b>[ ]</b> beside the playhead around it.' },
     { el: '#fNext', t: 'Sounds right?', x: 'When it plays the way you want, add your text.', go: 'Click <b>Words look good</b>' },
   ],
   3: [
@@ -1999,11 +2002,15 @@ function renderTimeline() {
   $('#trS').innerHTML = (P.cues || []).map(c => `<div class="clip s" data-snd="${c.g}" style="left:${pct(c.at)};width:calc(${pct(c.dur || 0.3)} - 1px)" title="${esc(c.name)} at ${fmt(c.at)} · drag to move it earlier or later · click to change or mute it">🔊 ${esc(c.name)}</div>`).join('');
   showPicked();
 }
-function trMarks(T) {   // ⧓ on the joins: always where there's a transition, elsewhere when both clips are wide enough to leave their handles free
-  const px = $('#tlInner').offsetWidth / T, wide = j => (segs[j].end - segs[j].start) * px;
-  return trJoins().map(jn => { const cur = trOn(jn), on = trOpen && jn.after === trAt; if (!cur && !on && Math.min(wide(jn.j), wide(jn.j - 1)) < 44) return '';
-    return `<button class="join${cur ? ' has' : ''}${on ? ' on' : ''}" data-join="${jn.after}" style="left:${(jn.at / T * 100).toFixed(3)}%" title="${cur ? 'Transition: click to change or remove it' : 'Click to put a transition between these clips'}" aria-label="Transition between two clips">⧓</button>`; }).join('');
+function trMarks(T) {   // a ⧓ on every join: it stays where there's a transition; elsewhere it shows when you point between the two clips
+  return trJoins().map(jn => { const cur = trOn(jn), on = trOpen && jn.after === trAt, name = cur && trInfo(cur.t)?.label;
+    return `<button class="join${cur ? ' has' : ''}${on ? ' on' : ''}" data-join="${jn.after}" style="left:${(jn.at / T * 100).toFixed(3)}%" title="${cur ? `${esc(name || 'Transition')}: click to change it, its duration, or remove it` : 'Add a transition between these clips'}" aria-label="${cur ? 'Change the transition' : 'Add a transition'} between these two clips">⧓</button>`; }).join('');
 }
+$('#trV').addEventListener('pointermove', e => {   // only the nearest one, so clips stay easy to click and trim
+  let best = null, d = 16; if (!e.buttons) document.querySelectorAll('#trV .join').forEach(b => { const r = b.getBoundingClientRect(), x = Math.abs(e.clientX - (r.left + r.right) / 2); if (x < d) { d = x; best = b; } });
+  document.querySelectorAll('#trV .join.near').forEach(b => b !== best && b.classList.remove('near')); best?.classList.add('near');
+});
+$('#trV').addEventListener('pointerleave', () => document.querySelectorAll('#trV .join.near').forEach(b => b.classList.remove('near')));
 // A render cuts at its own (sound-aware) points, a little off the live draft's. Map through its real cut points.
 const rSegs = () => (view !== 'live' && P && P.renderSegs && P.renderSegs[view]) || null;
 function renderToOut(t) {  // render time -> timeline time
@@ -2119,11 +2126,11 @@ function planDrag(dr, d) {
     const sh = i => Math.max(0, Math.min(n - 1, i + delta));
     if (dr.vis) {  // an animation keeps its length, not its number of words
       const end = Math.max(k, nearestKept(outTime(W[k].start) + dr.endT - dr.startT, true));
-      return { label: `Starts on “${esc(W[k].w)}” at ${fmt(outTime(W[k].start))}`, any: delta !== 0, apply: () => { g.word = k; g.until = end; } };
+      return { label: `Starts on “${esc(W[k].w)}” at ${fmt(outTime(W[k].start))}`, any: delta !== 0, apply: () => { g.word = k; g.until = end; delete g.part; } };
     }
     return { label: `Starts on “${esc(W[k].w)}” at ${fmt(outTime(W[k].start))}${g.type === 'list' ? ' · each item moves with it' : ''}`, any: delta !== 0,
              apply: () => { if (g.lines) g.lines.forEach(l => l.word = sh(l.word)); if (g.word != null) g.word = sh(g.word);
-                            if (g.items) g.items.forEach(it => it.word = sh(it.word)); if (g.until != null) g.until = sh(g.until); } };
+                            if (g.items) g.items.forEach(it => it.word = sh(it.word)); if (g.until != null) g.until = sh(g.until); delete g.part; } };
   }
   const endNow = dr.endT + d, k = Math.max(first, nearestKept(endNow, true));
   return { label: `Stays on screen until “${esc(W[k].w)}” (${fmt(outTime(W[k].end))})`, any: k !== g.until, apply: () => { g.until = k; } };
@@ -2346,14 +2353,53 @@ function removeArea() {
   seekOut(Math.min(at, Math.max(0, tlTotal() - 0.05)));
   toast(`Removed ${len.toFixed(1)}s. Everything after it moved left. Ctrl+Z undoes it.`);
 }
-function sliceAtHead() {
-  if (!P) return;
-  const t = r3(srcAt(headT)), sg = segs.find(s => t >= s.start && t < s.end);
-  if (!sg || sg.gap) return toast(sg ? 'There\'s no clip under the playhead to slice.' : 'Move the playhead onto a clip first.');
-  if (t - sg.start < MIN_PIECE || sg.end - t < MIN_PIECE) return toast('There\'s already a cut here. Move the playhead a little.');
-  edit.splits = [...(edit.splits || []), t].sort((a, b) => a - b);
-  changed(); toast('Sliced at the playhead. Ctrl+Z undoes it.');
+// Pieces of a sliced text, effect or animation keep the whole one's words in "part", so they carry on instead of starting over (part_of in scripts/timeline.py)
+function partOf(x) { const p = x.part, w = x.lines ? gFirst(x) : x.word, u = x.until; return Array.isArray(p) && p.length === 2 && [...p, w, u].every(Number.isInteger) && p[0] <= w && w <= u && u <= p[1] ? p : null; }
+const SLICE = { t: 'graphics', f: 'effects', b: 'visuals' };
+function sliceable(k, n) {   // what a slice at the playhead would do to one text (t), effect (f) or animation (b); null when it isn't there
+  const x = edit[SLICE[k]]?.[n]; if (!x) return null;
+  const el = document.querySelector(`#tlInner .clip.t[data-${{ t: 'edit', f: 'fx', b: 'vis' }[k]}="${n}"]`); if (!el) return null;
+  const a = parseFloat(el.style.left) / 100 * tlTotal(), span = k === 'f' ? fxSpan(x) : k === 'b' ? brTime(x) : null;
+  const ov = k === 't' ? P.overlay.filter(i => i.kind === 'gfx' && i.g === n) : [], from = span ? span.a ?? span[0] : ov.length ? Math.min(...ov.map(i => i.a)) : a, to = span ? span.b ?? span[1] : ov.length ? Math.max(...ov.map(i => i.b)) : a;
+  if (headT < from + 0.02 || headT > to - 0.02) return null;
+  const w = k === 't' ? gFirst(x) : x.word, u = x.until ?? (P.phrases.find(p => p.words.includes(w))?.words.at(-1) ?? w);
+  const name = k === 't' ? `Text “${gLabel(x)}”` : k === 'f' ? `✨ ${fxLabel(x.fx)}` : `🎞 ${x.title || brName(x.template)}`;
+  let at = null; for (let i = w + 1; i <= u; i++) if (!isCutW(i) && P.words[i] && (at == null || Math.abs(outTime(P.words[i].start) - headT) < Math.abs(outTime(P.words[at].start) - headT))) at = i;
+  if (k === 'f' && fxInfo(x.fx)?.kind === 'pulse' && x.until == null) at = null;      // a flash or a hit: too short to cut
+  return { k, n, name, at, do() {   // it's cut before the nearest word: that's what these hang on
+    const part = partOf(x) || [w, u], one = { ...structuredClone(x), until: at - 1, part }, two = { ...structuredClone(x), word: at, until: u, part };
+    if (k === 't') { if (x.lines) { delete two.word; two.lines.forEach(l => l.word = Math.max(l.word, at)); } two.items?.forEach(i => i.word = Math.max(i.word, at)); two.sound = 'none'; delete two.soundShift; }
+    if (k === 'f') one.seed = two.seed = x.seed || n + 1;
+    if (k === 'b') two.id = null;
+    edit[SLICE[k]][n] = one; edit[SLICE[k]].push(two);
+  } };
 }
+function sliceClip(check) {   // the video clip; check: only say whether it can be
+  const t = r3(srcAt(headT)), sg = segs.find(s => t >= s.start && t < s.end);
+  const why = !sg ? 'Move the playhead onto a clip first.' : sg.gap ? 'There\'s no clip under the playhead to slice.' : t - sg.start < MIN_PIECE || sg.end - t < MIN_PIECE ? 'There\'s already a cut here. Move the playhead a little.' : '';
+  if (check || why) return why;
+  edit.splits = [...(edit.splits || []), t].sort((a, b) => a - b); return '';
+}
+function closeSlice() { $('#sliceMenu')?.remove(); }
+function doSlice(clip, list) {
+  closeSlice(); const no = list.filter(i => i.at == null), yes = list.filter(i => i.at != null), why = clip ? sliceClip() : '', n = yes.length + (clip && !why ? 1 : 0);
+  if (!n) return toast(why || `${no[0].name} can't be sliced: it's too short, or covers a single word.`);
+  yes.forEach(i => i.do()); picked.clear(); changed();
+  toast(`Sliced ${n > 1 ? n + ' items' : yes.length ? `${yes[0].name} before “${P.words[yes[0].at].w}”` : 'the clip'}.${no.length ? ` ${no.length} too short to slice.` : ''} Ctrl+Z undoes it.`);
+}
+function sliceAtHead() {   // what's selected; else the clip; else, with other things there too, ask which
+  if (!P) return; if ($('#sliceMenu')) return closeSlice();
+  video.pause(); const all = Object.keys(SLICE).flatMap(k => (edit[SLICE[k]] || []).map((_, n) => sliceable(k, n)).filter(Boolean));
+  const mine = all.filter(i => picked.has(i.k + i.n) || (i.k === 'f' && fxOn && fxCur === i.n)), t = r3(srcAt(headT)), clip = [...picked].some(p => p[0] === 'v' && segs[+p.slice(1)] && t >= segs[+p.slice(1)].start && t < segs[+p.slice(1)].end);
+  if (mine.length || clip) return doSlice(clip, mine);
+  if (!all.length) return doSlice(true, []);
+  const m = document.createElement('div'), r = $('#sliceBtn').getBoundingClientRect(); m.id = 'sliceMenu'; m.setAttribute('role', 'menu');
+  m.innerHTML = `<b>Slice at ${fmt(headT)}</b><button role="menuitem" data-s="v">🎬 Video clip</button>` + all.map((i, n) => `<button role="menuitem" data-s="${n}">${esc(i.name)}</button>`).join('') + '<button role="menuitem" data-s="all">Everything here</button>';
+  document.body.append(m); m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px'; m.style.top = Math.max(8, r.top - m.offsetHeight - 6) + 'px'; m.querySelector('button').focus();
+  m.onclick = e => { const s = e.target.closest('button')?.dataset.s; if (s === 'v') doSlice(true, []); else if (s === 'all') doSlice(true, all); else if (s) doSlice(false, [all[+s]]); };
+  m.onkeydown = e => { const b = [...m.querySelectorAll('button')], i = b.indexOf(document.activeElement); if (e.key === 'Escape') { closeSlice(); $('#sliceBtn').focus(); } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') b[(i + (e.key === 'ArrowDown' ? 1 : b.length - 1)) % b.length].focus(); else return; e.preventDefault(); e.stopPropagation(); };
+}
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#sliceMenu, #sliceBtn')) closeSlice(); });
 $('#sliceBtn').onclick = sliceAtHead;
 function gapGroups() {  // touching gaps show as one: [{ a, b (source), at, len (timeline) }]
   const out = []; let acc = 0, was = false;
@@ -2954,7 +3000,7 @@ $('#gSave').onclick = () => {
   if (!g) return toast('Add some text first.');
   if ($('#fSound') && $('#fSound').value) g.sound = $('#fSound').value;
   edit.graphics = edit.graphics || [];
-  if (gDraft.editIndex != null) { const o = edit.graphics[gDraft.editIndex]; for (const k of ['dx', 'dy', 'look']) if (o[k] != null) g[k] = o[k]; edit.graphics[gDraft.editIndex] = g; } else edit.graphics.push(g);
+  if (gDraft.editIndex != null) { const o = edit.graphics[gDraft.editIndex]; for (const k of ['dx', 'dy', 'look', 'part']) if (o[k] != null) g[k] = o[k]; edit.graphics[gDraft.editIndex] = g; } else edit.graphics.push(g);
   $('#gfxModal').classList.remove('show');
   changed();
   toast('Done. Move or restyle it right on the video.');
@@ -2968,6 +3014,8 @@ const fxLabel = id => fxInfo(id)?.label || id;
 function fxSpan(e) {  // same rule as spans() in scripts/effects.py, in output seconds
   const W = P.words, w = e.word; if (w == null || !W[w]) return null;
   const a = outTime(W[w].start), kind = fxInfo(e.fx)?.kind || 'hold', T = tlTotal();
+  const part = partOf(e); if (part && W[part[1]] && !Array.from({ length: e.until - w + 1 }, (_, k) => w + k).every(goneW)) {   // one piece of a sliced effect
+    const fa = outTime(W[part[0]].start), s = w === part[0] ? fa : a, t = e.until === part[1] ? Math.min(Math.max(outTime(W[part[1]].end), fa + 0.2), T) : outTime(W[e.until + 1].start); return t - s < 0.05 ? null : [s, t]; }
   const last = e.until ?? (kind === 'pulse' ? w : (P.phrases.find(p => p.words.includes(w))?.words.at(-1) ?? w));
   let all = true; for (let i = w; i <= Math.max(w, last) && i < W.length; i++) all = all && goneW(i);
   if (all) return null;
@@ -3216,7 +3264,7 @@ async function trScene(entry, out) {   // one transition at full size, for a ren
 }
 
 // ---- the panel: click a join, click a transition, it's on and it plays ----
-let trOpen = false, trAt = null, trTab = localStorage.getItem('trTab') || 'Smooth', trPics = null, trAnim = 0;   // trAt: the first word after the join
+let trOpen = false, trWant = null, trAt = null, trTab = localStorage.getItem('trTab') || 'Smooth', trPics = null, trAnim = 0;   // trAt: the first word after the join
 const trHere = () => trJoins().find(jn => jn.after === trAt) || trJoins().find(jn => jn.before < trAt && trAt <= jn.after) || null;
 async function openTr(word = null) {
   if (!P) return;
@@ -3227,7 +3275,7 @@ async function openTr(word = null) {
   closeFx();
   const clip = [...picked].find(k => k[0] === 'v'), j = clip && +clip.slice(1);
   trAt = word ?? (L.find(x => x.j === j) || (j != null && L.find(x => x.j > j)) || [...L].sort((a, b) => Math.abs(a.at - headT) - Math.abs(b.at - headT))[0]).after;
-  trOpen = true; $('#right').classList.add('trOpen');
+  trWant = null; trOpen = true; $('#right').classList.add('trOpen');
   const cur = trOn(trHere()); if (cur) trTab = trInfo(cur.t)?.group || trTab;
   drawTrPanel(); drawTrGrid(); renderTimeline(); trAim();
 }
@@ -3236,15 +3284,15 @@ function trAim() { const h = trHere(); if (h && video.paused && Math.abs(headT -
 function drawTrPanel() {
   if (!trOpen) return; const h = trHere(); if (!h) return closeTr();
   trAt = h.after; const cur = trOn(h), near = (i, d) => { const w = []; for (let k = i; w.length < 3 && P.words[k] && k >= 0; k += d) if (!isCutW(k)) d < 0 ? w.unshift(P.words[k].w) : w.push(P.words[k].w); return esc(w.join(' ')); };
-  $('#trLead').innerHTML = `Between “…<b>${near(h.before, -1)}</b>” and “<b>${near(h.after, 1)}</b>…”. ${cur ? 'Click another to swap it.' : 'Click one to put it here.'} For another spot, click a ⧓ between clips on the timeline.`;
+  $('#trLead').innerHTML = `Between “…<b>${near(h.before, -1)}</b>” and “<b>${near(h.after, 1)}</b>…”. ${cur ? 'Click another to swap it.' : 'Click one to put it here.'} For another spot, point between two clips on the timeline and click the square.`;
   $('#trTabs').innerHTML = TR.groups.map(g => `<button data-tab="${esc(g.name)}" class="${g.name === trTab ? 'on' : ''}" title="${esc(g.hint)}">${esc(g.name)}</button>`).join('');
-  $('#trBar').style.display = cur ? 'flex' : 'none';
-  if (cur) { const d = cur.dur || trInfo(cur.t).dur; $('#trDur').value = d; $('#trDurV').textContent = (+d).toFixed(1) + ' s'; }
+  $('#trBar').style.display = 'flex'; $('#trAgain').style.display = $('#trDel').style.display = cur ? '' : 'none';
+  { const d = cur ? cur.dur || trInfo(cur.t).dur : trWant || .5; $('#trDur').value = d; $('#trDurV').textContent = (+d).toFixed(1) + ' s'; }
   document.querySelectorAll('#trGrid .fxc').forEach(b => { const on = !!cur && b.dataset.tr === cur.t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 }
 async function drawTrGrid() {   // each transition halfway through, on your own two clips; it moves while you point at it
   const g = TR.groups.find(x => x.name === trTab) || TR.groups[0], [FW, FH] = FRAMES[frameName()], w = Math.round(200 * Math.min(1, FW / FH)), hh = Math.round(200 * Math.min(1, FH / FW));
-  $('#trGrid').innerHTML = g.items.map(t => `<button class="fxc" data-tr="${t.id}" title="${esc(t.label)} · by ${esc(t.author)} (gl-transitions)"><canvas width="${w}" height="${hh}"></canvas><span>${esc(t.label)}</span></button>`).join('');
+  $('#trGrid').innerHTML = g.items.map(t => `<button class="fxc" data-tr="${t.id}" title="${esc(t.label)} · by ${esc(t.author)}${/^Fade(Out|In)$/.test(t.file) ? '' : ' (gl-transitions)'}"><canvas width="${w}" height="${hh}"></canvas><span>${esc(t.label)}</span></button>`).join('');
   drawTrPanel(); const at = trAt, tab = trTab; trPics = null;
   await flushSave(); if (!trOpen || at !== trAt) return;
   const { ok, data } = await api(`/api/tr/join?${q()}&word=${at}`); if (!ok || !trOpen || at !== trAt) return;
@@ -3270,13 +3318,13 @@ function trPut(v) {   // one transition per join
 }
 function applyTr(id) {
   const cur = trOn(trHere());
-  if (cur?.t !== id) trPut({ t: id, dur: trInfo(id).dur });
+  if (cur?.t !== id) trPut({ t: id, dur: trWant || trInfo(id).dur });
   playTr();
 }
 function playTr() {
   const h = trHere(), cur = h && trOn(h); if (!cur) return;
-  const here = () => (P.trans || []).find(x => x.word === h.after), d = (cur.dur || .5) / 2;
-  playSpan({ from: Math.max(0, h.at - d - .7), to: Math.min(tlTotal() - .05, h.at + d + .6), peak: h.at + .001, name: trInfo(cur.t).label,
+  const here = () => (P.trans || []).find(x => x.word === h.after), s = trInfo(cur.t).side, d = (cur.dur || .5) / (s === 'both' ? 2 : 1), a = s === 'after' ? 0 : d, b = s === 'before' ? 0 : d;
+  playSpan({ from: Math.max(0, h.at - a - .7), to: Math.min(tlTotal() - .05, h.at + b + .6), peak: h.at + (b - a) / 2 + .001, name: trInfo(cur.t).label,
     ready: () => { const it = here(); if (!it) return true; trLoad(it.fkey); return !!trGot.get(it.fkey)?.from; },
     after: () => { if (!here()) toast('These clips are too short for a transition.'); } });
 }
@@ -3285,7 +3333,7 @@ $('#trDone').onclick = closeTr;
 $('#trTabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; trTab = b.dataset.tab; localStorage.setItem('trTab', trTab); drawTrGrid(); $('#trGrid').scrollTop = 0; };
 $('#trGrid').onclick = e => { const b = e.target.closest('.fxc'); if (b) applyTr(b.dataset.tr); };
 $('#trDur').oninput = () => { $('#trDurV').textContent = (+$('#trDur').value).toFixed(1) + ' s'; };
-$('#trDur').onchange = () => { const cur = trOn(trHere()); if (cur) { trPut({ ...cur, dur: +$('#trDur').value }); playTr(); } };
+$('#trDur').onchange = () => { trWant = +$('#trDur').value; const cur = trOn(trHere()); if (cur) { trPut({ ...cur, dur: +$('#trDur').value }); playTr(); } };
 $('#trAgain').onclick = playTr;
 $('#trDel').onclick = () => { fxStop(); trPut(null); toast('Transition removed. Ctrl+Z brings it back.'); };
 $('#trV').addEventListener('pointerdown', e => { if (e.target.closest('.join')) e.stopPropagation(); });
@@ -3299,6 +3347,10 @@ const brName = t => t === 'custom' ? 'Custom scene' : BRC?.templates[t]?.name ||
 const brCut = v => v && (v.mode || 'cutaway') === 'cutaway' && v.enabled !== false;
 const brClash = (one, skip) => !brCut(one) ? null : (edit.visuals || []).find((v, i) => i !== skip && v !== one && brCut(v) && v.word <= one.until && one.word <= v.until) || null;
 function brTime(v) {  // same rule as resolve() in scripts/broll.py, on the live cuts: seconds in the edited video, or null
+  const part = partOf(v); if (part) {   // one piece of a sliced one
+    const { part: _, ...rest } = v, r = brTime({ ...rest, word: part[0], until: part[1] }); if (!r || !Array.from({ length: v.until - v.word + 1 }, (_, k) => v.word + k).some(i => !isCutW(i))) return null;
+    const a = v.word === part[0] ? r.a : outTime(P.words[v.word].start), b = v.until === part[1] ? r.b : outTime(P.words[v.until + 1].start); return b > a ? { ...r, a, b } : null;
+  }
   const W = P.words, kept = []; if (!W[v.word]) return null;
   for (let i = v.word; i <= Math.min(v.until ?? v.word, W.length - 1); i++) if (!isCutW(i)) kept.push(i);
   if (!kept.length) return null;
@@ -3334,7 +3386,7 @@ function showVisual(tOut) {
   const list = tOut < 0 || !P ? [] : (P.visuals || []), on = list.filter(v => tOut >= v.a - 1e-4 && tOut < v.b && edit.visuals?.[v.n]);
   for (const v of list) if (tOut > v.a - 3 && tOut < v.b) brGet(v);   // get the next one ready early
   if (brLive.size > 8) for (const [k, s] of brLive) if (!list.some(v => v.key === k && Math.abs(v.a - tOut) < 20)) { s.scene && s.scene.dispose(); brLive.delete(k); }
-  const at = on.map(v => [v, brGet(v), Math.max(0, Math.min(v.frames - 1, Math.round(tOut * v.fps) - v.f0))]), sig = at.map(([v, s, f]) => v.key + f + !!s.scene + s.err).join();
+  const at = on.map(v => [v, brGet(v), Math.max(0, Math.min(v.frames - 1, Math.round(tOut * v.fps) - v.f0 + (v.skip || 0)))]), sig = at.map(([v, s, f]) => v.key + f + !!s.scene + s.err).join();
   if (sig === brShown) return; brShown = sig;
   visCan.style.display = on.length ? 'block' : 'none';
   const wait = at.find(([, s]) => !s.scene); $('#visWait').style.display = wait ? 'flex' : 'none'; $('#visWait').classList.toggle('over', !!wait && wait[0].entry.mode === 'overlay');

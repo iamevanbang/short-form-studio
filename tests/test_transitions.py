@@ -37,13 +37,28 @@ class Transitions(unittest.TestCase):
         credits = (fixture.APP / "CREDITS.md").read_text(encoding="utf-8")
         for g in c["groups"]:
             for t in g["items"]:
-                self.assertIn(t["author"], credits)
+                self.assertIn(t["label"] if t["file"] in tr.OURS else t["author"], credits)
         self.assertIn("gl-transitions contributors", (tr.HOME / "LICENSE").read_text(encoding="utf-8"))
 
     def test_centered_on_the_join(self):
         (it,) = self.items()
         at = next(a for a, _, s in live_fx.frames_of(self.segs, 30) if s["words"] and s["words"][0] == 8)
         self.assertEqual((it["f0"], it["f1"], it["frames"]), (at - 9, at + 9, 18))
+
+    def test_fades_keep_to_their_side(self):
+        at = self.items()[0]["f0"] + 9
+        where = lambda t: [(i["f0"] - at, i["f1"] - at) for i in self.items(transitions={"8": {"t": t, "dur": .6}})]
+        self.assertEqual((where("ToBlack"), where("FromWhite")), ([(-18, 0)], [(0, 18)]))
+        drawn = {}
+        for t in ("ToBlack", "FromWhite"):
+            it = {**self.items(transitions={"8": {"t": t, "dur": .6}})[0], "flat": True, "browser": False}
+            f = tr.draw_flat(it)
+            cap = cv2.VideoCapture(str(f))
+            drawn[t] = [cap.read()[1].mean() for _ in range(18)]
+        self.assertLess(drawn["ToBlack"][-1], 12)
+        self.assertGreater(drawn["ToBlack"][0], 80)
+        self.assertGreater(drawn["FromWhite"][0], 245)
+        self.assertLess(drawn["FromWhite"][-1], 180)
 
     def test_stays_on_its_join(self):
         self.assertEqual(self.items(cutWords=[8])[0]["word"], 9)            # the first word after it was cut

@@ -22,6 +22,7 @@ import time
 import graphics
 import settings
 import visuals
+import timeline
 
 VERSION = 1          # of the stored definition
 ENGINE = 1           # raise it when scenes.js, kit.js, phone3d.js or Three.js change what they draw: old clips are redrawn
@@ -209,7 +210,7 @@ def check_params(template, raw, frame):
     return {k: _param(d, raw[k], k) if raw.get(k) is not None else copy.deepcopy(d["default"]) for k, d in ps.items()}
 
 
-FIELDS = {"id", "v", "template", "title", "word", "until", "emph", "mode", "box", "trim", "seed", "enabled", "params"}
+FIELDS = {"part", "id", "v", "template", "title", "word", "until", "emph", "mode", "box", "trim", "seed", "enabled", "params"}
 
 
 def check(raw, n_words, frame):
@@ -231,7 +232,10 @@ def check(raw, n_words, frame):
     if u < w:
         _bad("until", "must be the same word or later than the first word")
     emph = None if raw.get("emph") is None else word("emph")
-    if emph is not None and not w <= emph <= u:
+    part = timeline.part_of(raw)
+    if part and not 0 <= part[0] <= part[1] < n_words:
+        part = None
+    if emph is not None and not (part or [w])[0] <= emph <= (part or [w, u])[1]:
         _bad("emphasis word", f"must be one of the words it covers ({w} to {u})")
     t, mode = raw.get("template"), raw.get("mode") or "cutaway"
     if mode not in MODES:
@@ -252,7 +256,7 @@ def check(raw, n_words, frame):
             "title": _text(raw.get("title") or (CUSTOM if t == "custom" else CATALOG[t])["name"], 60, "title"), "word": w, "until": u, "emph": emph, "mode": mode,
             "box": {"x": _num(box.get("x", .5), 0, 1, "position x"), "y": _num(box.get("y", .5), 0, 1, "position y"), "scale": _num(box.get("scale", .6), .2, 1.5, "position scale")},
             "trim": [_num(x, 0, MAX_SEC, "trim") for x in trim], "seed": int(_num(raw.get("seed", 1), 0, 2 ** 31 - 1, "seed")),
-            "enabled": raw.get("enabled", True), "params": params}
+            "enabled": raw.get("enabled", True), "params": params, **({"part": part} if part else {})}
 
 
 def clash(items, one, skip=None):
@@ -313,7 +317,17 @@ def accept(words, new, old, segs):
 def resolve(v, words, tl, fps, clip=True):
     """Where one animation sits in the finished video, or None when nothing of it is left.
     From the start of its first kept word to the end of its last, in edited time. {a, b (seconds), f0, f1 (frames, end
-    not included), emph (frame, counted from f0)}"""
+    not included), emph (frame, counted from f0)}. For one piece of a sliced one, also skip (frames before it) and
+    frames (of the whole one); emph is then counted from the start of the whole one."""
+    part = timeline.part_of(v)
+    if part:
+        r = resolve({**{k: x for k, x in v.items() if k != "part"}, "word": part[0], "until": part[1]}, words, tl, fps, clip)
+        if not r or not any(i in tl.kept for i in range(v["word"], v["until"] + 1)):
+            return None
+        a = r["a"] if v["word"] == part[0] else tl.out(words[v["word"]]["start"])
+        b = r["b"] if v["until"] == part[1] else tl.out(words[v["until"] + 1]["start"])
+        f0, f1 = (max(r["f0"], min(r["f1"], int(math.floor(x * fps + .5)))) for x in (a, b))
+        return {"a": a, "b": b, "f0": f0, "f1": f1, "emph": r["emph"], "skip": f0 - r["f0"], "frames": r["f1"] - r["f0"]} if f1 > f0 else None
     kept = [i for i in range(v["word"], v["until"] + 1) if i in tl.kept]
     if not kept or not v.get("enabled", True):
         return None
@@ -357,7 +371,7 @@ def items(words_data, edit, segs, fps, size, style, flat=False):
         r = resolve(v, words, tl, fps)
         if not r:
             continue
-        nf, fl = r["f1"] - r["f0"], is_flat(v, flat)
+        nf, fl = r.get("frames", r["f1"] - r["f0"]), is_flat(v, flat)
         draw = {"template": v["template"], "mode": v["mode"], "box": v["box"] if v["mode"] == "overlay" else None, "seed": v["seed"], "params": v["params"]}
         key = hashlib.sha1(json.dumps([ENGINE, visuals.ENGINE, v["v"], draw, fl, ctx, list(size), fps, nf, r["emph"]], sort_keys=True).encode()).hexdigest()[:24]
         out.append({**r, "n": n, "id": v["id"], "title": v["title"], "frames": nf, "fps": fps, "w": size[0], "h": size[1], "flat": fl,

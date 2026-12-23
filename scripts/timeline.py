@@ -2,7 +2,7 @@
 All three are kept in seconds of the original take, so text, effects, captions and sounds (which hang on words)
 stay in sync whatever is removed before them.
 
-  edit["splits"]     [t, ...]        where a clip was sliced (✂ Slice at playhead); the picture doesn't change
+  edit["splits"]     [t, ...]        where a clip was sliced (✂ Slice); the picture doesn't change
   edit["cutRanges"]  [[a, b], ...]   removed from the video
   edit["gaps"]       [[a, b], ...]   removed, but the space is still held open: black and silent until it's closed
 
@@ -10,6 +10,16 @@ editor/index.html has the same rules (applyTimeline) so the page redraws at once
 
 MIN_PIECE = 0.05    # shorter than this isn't a clip
 SLIVER = 0.15       # a leftover this short with no word in it is dropped
+
+
+def part_of(x):
+    """A text, effect or animation that was sliced keeps the words of the whole one in "part": [first, last], so its pieces
+    carry on where the one before stops instead of starting over. None when it wasn't sliced, or was moved elsewhere since."""
+    p, w, u = x.get("part"), x.get("word"), x.get("until")
+    if x.get("lines"):
+        w = min(l["word"] for l in x["lines"])
+    whole = isinstance(p, list) and len(p) == 2 and all(isinstance(i, int) and not isinstance(i, bool) for i in (*p, w, u))
+    return p if whole and p[0] <= w <= u <= p[1] else None
 
 
 def merge(ranges):

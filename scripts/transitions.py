@@ -8,6 +8,8 @@ where the take has none, the nearest frame is held).
 The page draws them with WebGL: live from small pictures of both clips, and for a render at full size, handed over as a clip
 the way animations are (scripts/broll.py). Where WebGL doesn't work, a render gets a plain crossfade instead.
 
+A fade to a color plays entirely on the first clip and ends at the cut; a fade from one starts at the cut. Those two are ours.
+
 In the edit file:  "transitions": {"12": {"t": "WhipPan", "dur": 0.5}}
   "12" = the first word after the join (it stays on that join when words beside it are cut), dur = seconds"""
 import hashlib
@@ -29,10 +31,21 @@ HOME = Path(__file__).resolve().parent.parent / "third_party" / "gl-transitions"
 VERSION = 1             # change it when the same transition would be drawn differently
 MIN_SEC, MAX_SEC = 0.2, 2.0
 
+# our own two, in the collection's format
+OURS = {
+    "FadeOut": "// Author: Short Form Studio\n// License: MIT\nuniform vec3 color; // = vec3(0.0)\nvec4 transition(vec2 uv) { return mix(getFromColor(uv), vec4(color, 1.0), progress); }\n",
+    "FadeIn": "// Author: Short Form Studio\n// License: MIT\nuniform vec3 color; // = vec3(0.0)\nvec4 transition(vec2 uv) { return mix(vec4(color, 1.0), getToColor(uv), progress); }\n",
+}
+SIDE = {"FadeOut": "before", "FadeIn": "after"}     # these play on one side of the join; the rest are centered on it
+
 # id, the collection's file, our label, usual length in seconds, settings that differ from the file's own
 GROUPS = [
     ("Smooth", "Calm changes: a new thought, a pause, time passing.", [
-        ("Crossfade", "Fade", "Crossfade", .5, {}),
+        ("Crossfade", "Fade", "Cross dissolve", .5, {}),
+        ("ToBlack", "FadeOut", "Fade to black", .5, {}),
+        ("FromBlack", "FadeIn", "Fade from black", .5, {}),
+        ("ToWhite", "FadeOut", "Fade to white", .5, {"color": [1, 1, 1]}),
+        ("FromWhite", "FadeIn", "Fade from white", .5, {"color": [1, 1, 1]}),
         ("DipBlack", "FadeColor", "Dip to black", .7, {}),
         ("DipWhite", "FadeColor", "Dip to white", .6, {"color": [1, 1, 1, 1]}),
         ("Flash", "FlashFade", "Flash", .4, {"color": [1, 1, 1]}),
@@ -82,9 +95,9 @@ def _head(src, what):
 @lru_cache(maxsize=1)
 def catalog():
     """For the page: the list, and each transition's code with the collection's own header left in."""
-    code = {f: (HOME / "transitions" / f"{f}.glsl").read_text(encoding="utf-8") for f in {i[1] for i in ALL.values()}}
+    code = {f: OURS.get(f) or (HOME / "transitions" / f"{f}.glsl").read_text(encoding="utf-8") for f in {i[1] for i in ALL.values()}}
     return {"code": code, "min": MIN_SEC, "max": MAX_SEC, "groups": [
-        {"name": n, "hint": h, "items": [{"id": i, "file": f, "label": lab, "dur": d, "params": p, "author": _head(code[f], "authors?")} for i, f, lab, d, p in items]}
+        {"name": n, "hint": h, "items": [{"id": i, "file": f, "label": lab, "dur": d, "params": p, "side": SIDE.get(f, "both"), "author": _head(code[f], "authors?")} for i, f, lab, d, p in items]}
         for n, h, items in GROUPS]}
 
 
@@ -113,19 +126,23 @@ def _sha(x):
     return hashlib.sha1(json.dumps(x, sort_keys=True).encode()).hexdigest()[:24]
 
 
-def feed(words_data, edit, segs, j, sec, fps, size, info=None):
+def feed(words_data, edit, segs, j, sec, fps, size, info=None, side="both"):
     """The footage for a transition into clip j: (first frame, end frame, what to read), or None when the clips are too short."""
     parts = live_fx.frames_of(segs, fps)
     (a0, a1, A), (b0, b1, B) = parts[j - 1], parts[j]
-    h = int(min(max(MIN_SEC, min(MAX_SEC, sec)) * fps / 2, (a1 - a0) / 2, (b1 - b0) / 2))      # half before the join, half after
-    if h < 2:
+    sec, half_a, half_b = max(MIN_SEC, min(MAX_SEC, sec)), (a1 - a0) / 2, (b1 - b0) / 2     # never past the middle of a clip: its other end may have one too
+    if side == "both":
+        before = after = int(min(sec * fps / 2, half_a, half_b))
+    else:
+        before, after = (int(min(sec * fps, half_a)), 0) if side == "before" else (0, int(min(sec * fps, half_b)))
+    if before + after < 4:
         return None
     src = words_data["video"]
     st = os.stat(src)
     piece = lambda s, k: [round(s["start"], 3), k, s["zoom"], bool(s.get("gap"))]
     f = {"src": str(src), "file": [st.st_mtime_ns, st.st_size], "end": words_data["duration"], "info": info or cut.probe(src), "edit": {k: edit.get(k) for k in ("cropX", "cropY", "fill", "frame")},
-         "w": size[0], "h": size[1], "fps": fps, "n": 2 * h, "from": piece(A, a1 - a0 - h), "to": piece(B, -h)}
-    return b0 - h, b0 + h, {**f, "key": _sha([VERSION, f])}
+         "w": size[0], "h": size[1], "fps": fps, "n": before + after, "from": piece(A, a1 - a0 - before), "to": piece(B, -before)}
+    return b0 - before, b0 + after, {**f, "key": _sha([VERSION, f])}
 
 
 def items(words_data, edit, segs, fps, size, flat=False):
@@ -141,7 +158,7 @@ def items(words_data, edit, segs, fps, size, flat=False):
         try:
             sec = float(v.get("dur") or usual)
             info = info or cut.probe(words_data["video"])
-            got = feed(words_data, edit, segs, j, sec if math.isfinite(sec) else usual, fps, size, info)
+            got = feed(words_data, edit, segs, j, sec if math.isfinite(sec) else usual, fps, size, info, SIDE.get(file, "both"))
         except (OSError, ValueError, TypeError):
             continue
         if not got:
@@ -215,13 +232,18 @@ def pictures(fd, final=False):
 
 
 def draw_flat(item):
-    """No WebGL on this computer: a crossfade, drawn here."""
+    """No WebGL on this computer: a crossfade (or the fade to or from a color), drawn here."""
     import cv2
+    import numpy as np
     job = broll.Job(item)
     try:
         n = item["frames"]
         for i, (a, b) in enumerate(zip(_frames(item["feed"], "from"), _frames(item["feed"], "to"))):
             p = (i + .5) / n
+            side = SIDE.get(item["entry"]["file"])
+            if side:
+                flat = np.full_like(a, round(255 * item["entry"]["params"].get("color", [0])[0]))      # black or white
+                a, b = (a, flat) if side == "before" else (flat, b)
             job.push_bgr(cv2.addWeighted(a, 1 - p, b, p, 0).tobytes())
         return job.finish()
     except BaseException:
