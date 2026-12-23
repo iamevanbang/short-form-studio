@@ -15,6 +15,7 @@ An effect in the edit file:  {"fx": "glitch", "word": 12, "until": 15, "amount":
 import math
 import subprocess
 import sys
+import threading
 from functools import lru_cache
 from pathlib import Path
 
@@ -151,8 +152,16 @@ def filter_frames(src_proc, dst_proc, w, h, fps, fx_spans, total_frames, progres
     return n
 
 
+_still_lock = threading.Lock()
+
+
+def _still(*a):
+    with _still_lock:       # asked for several at once: read the frame once
+        return _read_still(*a)
+
+
 @lru_cache(maxsize=4)
-def _still(video, t, crop_x, w, h):
+def _read_still(video, t, crop_x, w, h):
     """One frame of the source video, framed like the edit, as a BGR array."""
     import cv2
     import numpy as np

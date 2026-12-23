@@ -32,6 +32,7 @@ import contentskills  # noqa: E402
 import themes  # noqa: E402
 import timeline  # noqa: E402
 import broll  # noqa: E402
+import live_fx  # noqa: E402
 import visuals  # noqa: E402
 import effects  # noqa: E402
 import contact_sheet  # noqa: E402
@@ -78,7 +79,8 @@ def project_payload(name):
         "segments": segs,
         "overlay": overlay,
         "cues": cues_for(edit, overlay),
-        "visuals": broll_live(words, edit, segs, style),
+        "visuals": (vis := broll_live(words, edit, segs, style)),
+        "fx": fx_live(name, words, edit, segs, vis),
         "brollCtx": broll.context(edit, style),
         "layouts": [graphics.layout(g, style) for g in edit.get("graphics", [])],
         "style": style_payload(style),
@@ -96,6 +98,46 @@ def broll_live(words, edit, segs, style):
         return []
     w, h = graphics.FRAMES[graphics.frame_of(edit)]
     return broll.items(words, edit, segs, cut.probe(words["video"])["fps"], (w // 2, h // 2), style)
+
+
+FX_PLANS = {}   # name -> {key: chunk}: the page may only ask for effect pictures the studio planned
+
+
+def fx_live(name, words, edit, segs, visuals):
+    """Where the live view has effects on it, in chunks the page asks for (scripts/live_fx.py)."""
+    chunks = live_fx.plan(words, edit, segs, visuals)
+    FX_PLANS[name] = {c["key"]: c for c in chunks}
+    return live_fx.public(chunks)
+
+
+def fx_replan(name):
+    words, edit = cut.load(name)
+    segs = cut.build_segments(words, edit)
+    return fx_live(name, words, edit, segs, broll_live(words, edit, segs, graphics.style_for(edit)))
+
+
+def fx_want(name, keys):
+    """The page wants these chunks, most wanted first. Says which are there; the rest are drawn in the background."""
+    out = {"ok": True, "ready": [], "errors": {}, "animations": False}
+    if any(k not in FX_PLANS.get(name, {}) for k in keys):
+        out["fx"] = fx_replan(name)     # the studio restarted, or another tab changed the video
+        keys = [k for k in keys if k in FX_PLANS[name]]
+    todo = []
+    if not keys:
+        live_fx.DRAWER.wake()
+        return out
+    for k in keys:
+        c = FX_PLANS[name][k]
+        if (live_fx.folder() / f"{k}.fx").is_file():
+            out["ready"].append(k)
+        elif k in live_fx.DRAWER.errors:
+            out["errors"][k] = live_fx.DRAWER.errors[k]
+        elif any(not (broll.folder() / f"{o['key']}.mkv").is_file() for o in c["over"]):
+            out["animations"] = True    # an animation under it isn't drawn yet: the page does that first
+        else:
+            todo.append(c)
+    live_fx.DRAWER.want(todo, paused=any((j or {}).get("state") == "running" for j in [*JOBS.values()]))   # a render comes first
+    return out
 
 
 def cues_for(edit, overlay):
@@ -637,16 +679,29 @@ def extra_frames(edit):
     return [f for f in graphics.FRAMES if f in want and f != main]
 
 
+def drawn_size():
+    """What the studio keeps so it needn't draw it again: animations and live effects."""
+    a, b = broll.cache_size(), live_fx.cache_size()
+    return {"clips": a["clips"] + b["clips"], "bytes": a["bytes"] + b["bytes"]}
+
+
 MANIFESTS = {}   # name -> {key: item}: the page may only draw what the studio asked for
 
 
 def broll_manifest(name, mode, flat=False):
     """Every animation clip a render needs, each with "ready". Also remembered, so a drawing job can only be one of these."""
-    _, edit = cut.load(name)
+    words, edit = cut.load(name)
     todo = []
-    for m in ("preview", "final") if mode == "all" else (mode if mode == "final" else "preview",):
-        for fr in [None, *(extra_frames(edit) if m == "final" else [])]:
-            todo += cut.animations(name, m, fr, flat)
+    if mode == "live":      # the ones under an effect on the live view
+        fx_replan(name)
+        under = {o["key"] for c in FX_PLANS[name].values() for o in c["over"]}
+        segs = cut.build_segments(words, edit)
+        todo = [i for i in broll_live(words, edit, segs, graphics.style_for(edit)) if i["key"] in under]
+        broll.ready([i for i in todo if not i["browser"]])
+    else:
+        for m in ("preview", "final") if mode == "all" else (mode if mode == "final" else "preview",):
+            for fr in [None, *(extra_frames(edit) if m == "final" else [])]:
+                todo += cut.animations(name, m, fr, flat)
     todo = list({i["key"]: {**i, "ready": not i["browser"] or bool(broll.asset(i))} for i in todo}.values())
     MANIFESTS[name] = {i["key"]: i for i in todo}
     return todo
@@ -931,7 +986,14 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/api/broll/catalog":
             return self.send_json(broll.public_catalog())
         if u.path == "/api/broll/cache":
-            return self.send_json(broll.cache_size())
+            return self.send_json(drawn_size())
+        if u.path == "/api/fx/chunk":       # the pictures of one drawn chunk
+            key = q.get("key", [""])[0]
+            f = live_fx.folder() / f"{key}.fx"
+            if not re.fullmatch(r"[0-9a-f]{24}", key) or not f.is_file():
+                return self.send_json({"error": "not drawn yet"}, 404)
+            os.utime(f)
+            return self.send_file(f)
         if u.path == "/media/render":
             name = self.project_name(q)
             mode = q.get("mode", ["preview"])[0]
@@ -968,7 +1030,8 @@ class Handler(BaseHTTPRequestHandler):
                 restart_soon()
             return
         if u.path == "/api/broll/clear":
-            return self.send_json({"ok": True, "removed": broll.tidy(everything=True), **broll.cache_size()})
+            live_fx.tidy(everything=True)
+            return self.send_json({"ok": True, "removed": broll.tidy(everything=True), **drawn_size()})
         if u.path in ("/api/broll/frames", "/api/broll/finish", "/api/broll/cancel"):
             return self.broll_job(u.path.rsplit("/", 1)[1], q)
         if u.path == "/api/pick-folder":
@@ -1123,7 +1186,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"edit": edit, "segments": segs,
                                       "overlay": (ov := graphics.build_events(words, edit, segs, style)),
                                       "cues": cues_for(edit, ov),
-                                      "visuals": broll_live(words, edit, segs, style),
+                                      "visuals": (vis := broll_live(words, edit, segs, style)),
+                                      "fx": fx_live(name, words, edit, segs, vis),
                                       "brollCtx": broll.context(edit, style),
                                       "previewState": cut.preview_state(name, edit),
                                       "layouts": [graphics.layout(g, style) for g in edit.get("graphics", [])],
@@ -1179,6 +1243,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": True, "scene": scene, "fps": fps, "frames": [base64.b64encode(p.tobytes()).decode() for p in pics]})
             except (ValueError, TypeError, AttributeError) as e:
                 return self.send_json({"ok": False, "error": str(e)}, 400)
+        if u.path == "/api/fx/want":
+            try:
+                keys = read_body(self, 64 * 1024).get("keys") or []
+                return self.send_json(fx_want(name, [k for k in keys if isinstance(k, str)][:200]))
+            except Exception as e:
+                return self.send_json({"ok": False, "error": str(e)[-300:]}, 500)
         if u.path == "/api/broll/start":
             item = MANIFESTS.get(name, {}).get(q.get("key", [""])[0])
             if not item or not item["browser"]:

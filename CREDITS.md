@@ -52,7 +52,7 @@ Created by **Sabrina Ramonov**, founder of Blotato, who introduces it in her tut
   Instrument Serif, Kalam, Michroma, Old Standard TT, Rajdhani. Apache License 2.0: Permanent Marker, Special Elite.
   Copyright belongs to each font's authors, as named in its license file.
 - Our own glue code is `scripts/contentskills.py` (sound, cuts, safe zones), `scripts/themes.py` (themes) and
-  `scripts/effects.py` (effects). It turns our edit into their command-line options, runs their
+  `scripts/effects.py` and `scripts/live_fx.py` (effects). It turns our edit into their command-line options, runs their
   scripts unchanged, and turns the results back into our format. If we ever need to change one of their files, the
   changed copy will move out of `third_party/`, with a header saying what changed and a note here.
 - Anything else we take from ContentSkills later keeps any separate license ContentSkills lists for it (see its

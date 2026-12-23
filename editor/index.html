@@ -78,12 +78,19 @@
   .clip.t { background: #5b3e6b; color: #f1dcfb; } .clip.t.f { background: #1f5a5a; color: #c9f4ef; }
   #fxBadge { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 6; display: none; pointer-events: none;
     background: #0d2e2ecc; color: #c9f4ef; border: 1px solid #3aa; border-radius: 999px; padding: 3px 10px; font-size: 12px; white-space: nowrap; }
-  #fxGrid h4 { margin: 14px 0 2px; font-size: 13px; } #fxGrid h4 span { color: var(--dim); font-weight: 400; margin-left: 6px; }
-  #fxGrid .row { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin-top: 6px; }
+  #fxCan { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; }
+  #stage.rendered #fxCan, #stage.styleMode #fxCan, #stage.styleMode #fxBadge { display: none !important; }
+  #fxPanel { display: none; flex: 1; min-height: 0; flex-direction: column; gap: 10px; padding: 12px 16px; }
+  #right.fxOpen > :not(#fxPanel) { display: none !important; } #right.fxOpen #fxPanel { display: flex; }
+  .fxHead { display: flex; align-items: center; justify-content: space-between; font-size: 17px; } #fxLead { font-size: 13px; color: var(--dim); min-height: 34px; } #fxLead b { color: var(--text); }
+  #fxTabs { display: flex; gap: 6px; flex-wrap: wrap; } #fxTabs .on { border-color: var(--accent); color: var(--accent); }
+  #fxBar { display: none; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; } #fxBar label { display: flex; gap: 8px; align-items: center; } #fxBar input { width: 84px; } #fxAmtV { min-width: 36px; }
+  #fxGrid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; align-content: start; grid-auto-rows: max-content; }
+  #fxBar button { padding: 4px 9px; font-size: 13px; }
   .fxc { padding: 0; border: 2px solid transparent; border-radius: 8px; background: #15171a; overflow: hidden; cursor: pointer; text-align: center; font-size: 12px; }
   .fxc img { display: block; width: 100%; aspect-ratio: 9/16; object-fit: cover; background: #222; }
   .fxc span { display: block; padding: 4px 2px 5px; } .fxc:hover { border-color: #3aa8; } .fxc.on { border-color: var(--accent); }
-  #fxOpts { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-top: 12px; font-size: 13px; } .clip.c { background: #2d3a4d; color: #b9cbe3; }
+  .clip.c { background: #2d3a4d; color: #b9cbe3; }
   .cue { position: absolute; top: 6px; width: 12px; height: 12px; margin-left: -6px; transform: rotate(45deg); background: var(--accent); border-radius: 3px; }
   #tlHead { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; pointer-events: none; box-shadow: 0 0 4px #000; z-index: 4; }
   #tlHead::after { content: ""; position: absolute; top: 0; height: 22px; left: -8px; width: 18px; pointer-events: auto; cursor: ew-resize; }
@@ -456,7 +463,7 @@
     <div class="step" data-step="1" title="Bring in the take you filmed"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 17v3h16v-3"/></svg><span class="lab">Import</span><span class="num">2</span></div>
     <div class="step" data-step="2" title="Choose your words: approve the script"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1 20 20M8.1 15.9 20 4"/></svg><span class="lab">Words</span><span class="num">3</span></div>
     <div class="step" data-step="3" title="Hook titles, big stats, lists and captions"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7V4h14v3M12 4v16M9 20h6"/></svg><span class="lab">Text</span><span class="num">4</span></div>
-    <div class="step" data-step="4" title="Render and watch the real thing"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/></svg><span class="lab">Preview</span><span class="num">5</span></div>
+    <div class="step" data-step="4" title="Watch the whole video before you export"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/></svg><span class="lab">Preview</span><span class="num">5</span></div>
     <div class="step" data-step="5" title="Full-quality export, checked automatically"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg><span class="lab">Export</span><span class="num">6</span></div>
   </nav>
   <section id="left">
@@ -464,7 +471,7 @@
       <video id="bgVid" muted playsinline preload="auto" aria-hidden="true"></video>
       <video id="video" preload="auto" playsinline></video>
       <div id="gapVeil"></div>
-      <canvas id="visCan" aria-hidden="true"></canvas><div id="visWait"></div>
+      <canvas id="visCan" aria-hidden="true"></canvas><div id="visWait"></div><canvas id="fxCan" aria-hidden="true"></canvas>
       <img id="sampleImg" alt="Style sample">
       <div id="safe"></div>
       <div class="snapG v" id="snapV"></div><div class="snapG h" id="snapH"></div>
@@ -480,7 +487,7 @@
       <span class="tgl"><label id="safeLbl" title="Shade the parts of the screen that the Reels/TikTok app covers with buttons and text" style="margin-left:0"><input type="checkbox" id="safeOn"> Safe zones</label></span>
       <span class="seg" id="views">
         <button data-view="live" class="on" title="Plays your take, skipping cuts instantly, with your text on it. Change anything right here.">Live edit</button>
-        <button data-view="preview" title="A low-res render with the real effects and sound. Your text stays live on top.">Preview</button>
+        <button data-view="preview" title="The last low-res file you made with 🔊 Hear the final sound. Your text stays live on top.">Preview</button>
         <button data-view="final" title="The full-quality export">Final</button>
       </span>
     </div>
@@ -545,6 +552,14 @@
     </div>
     <div id="phrases"></div>
     <div id="stylePanel"></div>
+    <div id="fxPanel" aria-label="Effects">
+      <div class="fxHead"><b>✨ Effects</b><button id="fxDone" class="primary" title="Back to your words and titles (Esc)">Done</button></div>
+      <div id="fxLead"></div>
+      <div id="fxTabs"></div>
+      <div id="fxBar"><label title="How strong the effect is">Strength <input type="range" id="fxAmt" min="0.1" max="1" step="0.05"><output id="fxAmtV"></output></label>
+        <button id="fxAgain" title="Play this effect again">▶ Again</button><button id="fxMore" title="Keep this one and put another effect on the same clip">＋ Add another</button><button id="fxDel" title="Take this effect off">🗑 Remove</button></div>
+      <div id="fxGrid"></div>
+    </div>
     <input type="file" id="refIn" accept="video/*,.mov,.mp4,.m4v" hidden>
     <div id="notebox">
       <details id="noteDetails">
@@ -663,7 +678,7 @@
     <div class="hint">Who edits your video when you click ✨ Ask. The studio uses the AI app already on this PC, signed in with your own account: no extra subscription or API key.</div>
     <div class="aiPick" id="setAi"></div>
   </div>
-  <div class="setRow" id="setBrRow" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span id="setBrMsg"></span><button id="setBrClear" title="They are drawn again when a preview or export needs them. Your videos, edits and history are not touched.">Clear drawn animations</button></div>
+  <div class="setRow" id="setBrRow" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span id="setBrMsg"></span><button id="setBrClear" title="They are drawn again when a preview or export needs them. Your videos, edits and history are not touched.">Clear drawn animations and effects</button></div>
   <label class="setRow" style="display:flex;gap:8px;align-items:center;cursor:pointer" id="setTipsRow"><input type="checkbox" id="setTips"> Pop up tips on each step (？ Tour always shows them)</label>
   <div class="setRow" id="setUpdRow" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
     <label style="display:flex;gap:8px;align-items:center;cursor:pointer" title="Checks GitHub for a newer version when the studio opens. Nothing about you or your videos is sent."><input type="checkbox" id="setUpd"> Tell me when an update is out</label>
@@ -682,17 +697,6 @@
 </div></div>
 <div class="modal" id="delModal" role="dialog" aria-modal="true"><div class="card"><div id="delBody"></div></div></div>
 <div id="tourRing"></div><div id="tourBubble" role="dialog" aria-live="polite"></div>
-<div class="modal" id="fxModal"><div class="card" style="width:min(900px,96vw)">
-  <h2 id="fxTitle">Add an effect</h2>
-  <p class="lead" id="fxLead"></p>
-  <div id="fxGrid" style="max-height:52vh;overflow:auto;padding-right:4px"></div>
-  <div id="fxOpts">
-    <label>Strength <input type="range" id="fxAmt" min="0.1" max="1" step="0.05" value="0.8"> <output id="fxAmtV">80%</output></label>
-    <label><input type="checkbox" id="fxLong"> Last until the end of the selection</label>
-  </div>
-  <div class="gfxPreview" id="fxDesc"></div>
-  <div class="actions"><button id="fxDel" style="margin-right:auto">🗑 Remove effect</button><button id="fxCancel">Cancel</button><button class="primary" id="fxSave">Add to video</button></div>
-</div></div>
 <div class="modal" id="brModal" role="dialog" aria-modal="true" aria-labelledby="brTitle"><div class="card">
   <h2 id="brTitle">✨ Animated B-roll</h2>
   <div class="hint"><span id="brQuote"></span> <b id="brDur"></b> · your voice keeps playing</div>
@@ -822,19 +826,19 @@ const GUIDE = {
       'Turn on <b>Safe zones</b> to see where the app\'s buttons and text will cover your video. Keep words out of the shaded areas.',
       'Want something custom? Open <b>✎ Ask AI</b> at the bottom, write a note on the selected phrases, add a <b>📸 Screenshot</b> of the frame, then click <b>📋 Copy notes for AI</b> and paste them to your AI assistant. It works through them all at once.',
       'Click a purple tag to <b>edit</b> a graphic, or ✕ to remove it.',
-      '<b>✨ Effect:</b> select a phrase and pick one. <b>Moments</b> (flash, glitch, whip…) are a quick hit as the phrase starts; <b>looks</b> (VHS, grain, lighting…) cover the selection. They sit on the ✨ Effects row of the timeline: drag to move, drag the handle at either end to make it shorter or longer, click to change. The live draft only labels them: render a <b>Preview</b> to see them. Use them sparingly.',
+      '<b>✨ Effect:</b> click a clip on the timeline (or a phrase), then click an effect. It\'s on right away and plays by itself; click another to swap it. <b>Moments</b> (flash, glitch, whip…) are a quick hit as the clip starts; <b>looks</b> (VHS, grain, lighting…) cover all of it. On the ✨ Effects row of the timeline, drag one to move it, drag either end to make it shorter or longer, click it to change it. Use them sparingly.',
       '<b>Click any word</b> for quick actions: <b>★ Emphasize</b> (bigger, in your emphasis color), <b>fix spelling</b>, <b>＋ Big stat</b> on that word, or hide captions for that phrase.',
       'Your text is live on the video: <b>click</b> it to change its font, size and colors right under the video, <b>drag</b> it to move it, <b>double-click</b> it to change the words. It\'s only added to the file when you export.',
-    ], next: 'Render a preview →' },
+    ], next: 'Watch it through →' },
   4: { title: 'Preview', sub: 'Step 5 of 6: watch the real thing',
-    do: 'Click <b>Render preview</b>. You\'ll see the video with its real effects and sound, at low resolution. Your text stays live on top, so you can still change it.',
+    do: 'Press <b>Play</b>. Your cuts, text, effects and animations all play right here, with nothing to render, and you can still change any of it.',
     tips: [
       'Watch it <b>with sound, all the way through</b>, the way a viewer would.',
-      '<b>Sound</b> (under the steps): <b>Even out voice</b>, <b>Loudness for apps</b> and <b>Precise cuts</b> are on by default; <b>Voice polish</b> is worth a try if your mic sounds boomy or thin. These apply in the rendered video, not the live view.',
+      '<b>Sound</b> (under the steps): <b>Even out voice</b>, <b>Loudness for apps</b> and <b>Precise cuts</b> are on by default; <b>Voice polish</b> is worth a try if your mic sounds boomy or thin. You hear these in the export. To hear them now, click <b>🔊 Hear the final sound</b>.',
       'Check that text <b>never covers your eyes or mouth</b> and stays out of the safe zones.',
       'Does the first second grab you? If not, go back to <b>Choose your words</b> and tighten the start.',
       '<b>Text in the wrong spot?</b> Drag it on the video. To move several captions at once, select their phrases first. <b>Reset spot</b>, under the video, puts it back.',
-      'Something off? Click any step at the top to go back. Your changes are saved as you go; render again to check.',
+      'Something off? Click any step at the top to go back. Your changes are saved as you go and show right away.',
     ], next: 'Looks great: export →' },
   5: { title: 'Export', sub: 'Step 6 of 6: full quality',
     do: 'Click <b>Export final</b> for the full-size version (1080×1920 vertical, 1920×1080 wide or 1080×1080 square). It then gets <b>checked automatically</b> by re-transcribing it to make sure no word was clipped. Tick <b>Also export</b> to get the same video in other shapes too.',
@@ -850,7 +854,7 @@ function renderGuide() {
   let extra = '';
   if (step === 1) extra = `<div class="row"><button class="primary" onclick="openImport()">＋ Import video</button></div>`;
   if (step === 2 && P) extra = cleanReviewHtml();
-  if (step === 4) extra = `<div class="row"><button class="primary" id="gRender" title="Make a low-res version with the real effects and sound (about a minute). Text changes don't need this: they show right away.">${previewStale && P && P.renders.preview ? '↻ Update preview (you made changes)' : 'Render preview'}</button>${P && P.renders.preview ? '<button onclick="setView(\'preview\', true, true)" title="Play the last preview you rendered">Watch last preview</button>' : ''}</div>`;
+  if (step === 4) extra = `<div class="row"><button class="primary" id="gPlay" title="Play your video from the start">▶ Play from the start</button><button id="gRender" title="Optional: makes a low-res file with the voice cleanup, loudness and sound effects mixed in, as in the export. You don't need it to see your edit.">🔊 ${previewStale && P && P.renders.preview ? 'Update the final sound (you made changes)' : 'Hear the final sound'}</button>${P && P.renders.preview ? '<button onclick="setView(\'preview\', true, true)" title="Play the last low-res file you made">Play it again</button>' : ''}</div>`;
   if (step === 5) extra = `<div class="row"><button class="primary" id="gExport" title="Full quality in this video's shape, plus any shapes ticked under Also export. Checked automatically.">Export final</button>${P && (edit.visuals || []).length ? '<button id="gPrep" title="Draw every animation for the preview and all export shapes now. Export does this by itself; use it before a command-line render.">✨ Prepare animations</button>' : ''}${P && P.renders.final ? '<button onclick="setView(\'final\', true, true)" title="Watch the last full-quality export">Watch final</button><button id="gReveal" title="Open the folder with your exported video">Show in folder</button>' : ''}</div>${P ? alsoExportHtml() : ''}<div id="check"></div>`;
   $('#guide').innerHTML = `
     <h2>${g.title} <span class="sub">${g.sub}</span></h2>
@@ -864,6 +868,7 @@ function renderGuide() {
   $('#fBack').style.visibility = step > 0 ? '' : 'hidden';
   $('#guide details').ontoggle = e => localStorage.setItem('tips-' + step, e.target.open ? 'open' : 'folded');
 
+  $('#gPlay') && ($('#gPlay').onclick = () => { if (view !== 'live') setView('live'); video.pause(); toStart(); togglePlay(); });
   $('#gRender') && ($('#gRender').onclick = () => startRender('preview'));
   $('#gExport') && ($('#gExport').onclick = exportFinal);
   $('#gPrep') && ($('#gPrep').onclick = async () => { await flushSave(); if (await prepareAnimations('all')) toast('Every animation is ready for previews and exports.'); });
@@ -879,7 +884,7 @@ function stepDone(n) {
   if (n === 0) { const st = STY && STY.styles.find(x => x.id === curStyleId()); return !!(st && st.status === 'ready'); }
   if (!P) return false;
   const st = JSON.parse(localStorage.getItem('steps:' + P.name) || '{}');
-  return { 1: true, 2: !!st[2], 3: !!st[3], 4: !!P.renders.preview, 5: !!(P.check && P.check.passed) }[n];
+  return { 1: true, 2: !!st[2], 3: !!st[3], 4: !!st[4], 5: !!(P.check && P.check.passed) }[n];
 }
 function setStep(n) {
   if (!P && n > 1) { toast('Import a video first.'); n = 1; }
@@ -888,6 +893,7 @@ function setStep(n) {
     for (let i = 2; i < n; i++) st[i] = true;
     localStorage.setItem('steps:' + P.name, JSON.stringify(st));
   }
+  if (n !== 3) closeFx();
   step = n;
   if (P) localStorage.setItem('step:' + P.name, n);
   document.querySelectorAll('.step').forEach(el => {
@@ -905,8 +911,7 @@ function setStep(n) {
   if (sm) { video.pause(); openStyleStep(); }
   layoutVideo(currentZoom());   // the rows under the video changed, so its room did too
   if (step === 3 || step === 4) $('#safeOn').checked = $('#safe').classList.toggle('on', true);
-  if (step === 4 && P && view !== 'preview') setView(P.renders.preview && !previewStale ? 'preview' : 'live');   // an old one would show old effects
-  if (step <= 3 && view !== 'live' && P) setView('live');
+  if (step <= 4 && view !== 'live' && P) setView('live');
   renderGuide();
   if (P || step === 0) setTimeout(() => startTour(step), 450);
 }
@@ -1097,7 +1102,7 @@ function recordUndo() {
 function applySnap(s) {
   const o = JSON.parse(s);
   for (const k of Object.keys(edit)) if (k !== 'version' && k !== 'notes') delete edit[k];
-  Object.assign(edit, o); lastSnap = s;
+  Object.assign(edit, o); lastSnap = s; fxCur = null;
 }
 function undo() {
   if (!P || !undoStack.length) return toast('Nothing to undo.');
@@ -1336,15 +1341,15 @@ const TOURS = {
     { el: '#fNext', t: 'Sounds right?', x: 'When it plays the way you want, add your text.', go: 'Click <b>Words look good</b>' },
   ],
   3: [
-    { el: '#phrases', t: 'First, select a phrase', x: 'Click the phrase where a title or effect should appear. Shift-click to select several.' },
-    { el: '#tools', t: 'Then add something', x: '<b>＋ Hook title</b> for your opening line, <b>＋ Big stat</b> for a number, <b>＋ List</b> for steps, <b>✨ Effect</b> for a glitch, flash or look. Captions are already on.' },
+    { el: '#phrases', t: 'First, select a phrase', x: 'Click the phrase (or its clip on the timeline) where a title or effect should appear. Shift-click phrases to select several.' },
+    { el: '#tools', t: 'Then add something', x: '<b>＋ Hook title</b> for your opening line, <b>＋ Big stat</b> for a number, <b>＋ List</b> for steps, <b>✨ Effect</b> for a glitch, flash or look, which plays the moment you click it. Captions are already on.' },
     { el: '#stage', t: 'Change text on the video', x: 'Click a caption or title to change its font, size and colors below. Drag it to move it, double-click it to retype it.' },
     { el: '#txBar', t: 'Font, size and color', x: 'These change the text you see on the video right now. <b>Use on all captions</b> gives the whole video that look. Moved a caption? <b>Spot: all captions</b> moves them all.' },
-    { el: '#fNext', t: 'Ready to see it?', x: 'Text is already live. A preview adds effects and the final sound.', go: 'Click <b>Render a preview</b>' },
+    { el: '#fNext', t: 'Ready to see it?', x: 'Everything you added is already on the video. Watch it once from the start.', go: 'Click <b>Watch it through</b>' },
   ],
   4: [
-    { el: '#gRender', t: 'Render a preview', x: 'Adds the real effects and sound at low resolution, usually in 10–20 seconds. Your text stays live.', go: 'Click <b>Render preview</b>' },
-    { el: '#views', t: 'Switch views', x: '<b>Live edit</b> is for editing, <b>Preview</b> adds effects and sound, <b>Final</b> is your exported file.' },
+    { el: '#gPlay', t: 'Watch it', x: 'Cuts, text, effects and animations all play live. <b>🔊 Hear the final sound</b> is optional: it mixes in the voice cleanup and loudness.', go: 'Click <b>Play from the start</b>' },
+    { el: '#views', t: 'Switch views', x: '<b>Live edit</b> is for editing, <b>Preview</b> is the last low-res file with the final sound, <b>Final</b> is your exported file.' },
     { el: '#askBtn', t: 'Want a change?', x: 'Go back a step to fix it yourself, or write a note (with a 📸 screenshot) for your AI assistant.' },
     { el: '#fNext', t: 'Looks great?', x: 'Watch it with sound all the way through, then export.', go: 'Click <b>Looks great: export</b>' },
   ],
@@ -1502,7 +1507,7 @@ function setWarnings() {
   $('#setMoveRow').style.display = n && changing ? '' : 'none';
   $('#setMoveTxt').textContent = `Move my ${n} video${n > 1 ? 's' : ''} there (from ${SET.dataDir})`;
 }
-const brCache = r => { const d = r.data; $('#setBrMsg').textContent = `✨ Drawn animations: ${d.clips} clip${d.clips === 1 ? '' : 's'}, ${(d.bytes / 1048576).toFixed(0)} MB`; $('#setBrClear').disabled = !d.clips; };
+const brCache = r => { const d = r.data; $('#setBrMsg').textContent = `✨ Drawn animations and effects: ${d.clips} piece${d.clips === 1 ? '' : 's'}, ${(d.bytes / 1048576).toFixed(0)} MB`; $('#setBrClear').disabled = !d.clips; };
 $('#setBrClear').onclick = async () => brCache(await api('/api/broll/clear', { method: 'POST' }));
 async function openSettings(first = false) {
   SET = (await api('/api/settings')).data;
@@ -1769,7 +1774,7 @@ function closeProject() {
   stage.classList.remove('rendered', 'blurFill'); bgVid.pause();
   document.body.classList.add('noVideo'); document.body.classList.remove('wide', 'square'); nextShape(); fitStage();
   ['#liveLayer', '#trV', '#trB', '#trT', '#trF', '#trC', '#trS', '#ruler', '#notes'].forEach(s => $(s) && ($(s).innerHTML = ''));
-  $('#txBar').classList.remove('on'); $('#fxBadge').style.display = 'none';
+  $('#txBar').classList.remove('on'); closeFx(); fxShow(-1); $('#fxBadge').style.display = 'none';
   $('#time').textContent = '0:00.0 / 0:00.0'; $('#tlTime').textContent = '';
   const n = $('#project').options.length - 1;
   $('#phrases').innerHTML = `<div id="startCard"><h3>Start a new video</h3><p>Bring in the take you just filmed. The studio transcribes every word, then walks you through the rest.</p>
@@ -1783,7 +1788,7 @@ function closeProject() {
 
 async function loadProject(name, fresh) {
   const { data } = await api(`/api/project?name=${encodeURIComponent(name)}`);
-  P = data; edit = data.edit; segs = data.segments; liveKey = ''; txG = null; previewStale = false; if (fresh) view = 'live'; previewState(data); picked.clear(); area = null;
+  P = data; edit = data.edit; segs = data.segments; fxNew(data.fx); liveKey = ''; if (fresh) closeFx(); fxCur = null; txG = null; previewStale = false; if (fresh) view = 'live'; previewState(data); picked.clear(); area = null;
   $('#stageEmpty').classList.remove('on'); $('#projDel').disabled = false;
   if (fresh) resetUndo(); else lastSnap = snapOf();
   brDrop(); brShown = '';
@@ -2306,7 +2311,7 @@ function deletePicked() {
   of('c').forEach(id => { if (!phrase(id).words.some(i => gone.has(i))) toggleIn(edit.hideCaps = edit.hideCaps || [], id, true); });
   of('s').forEach(g => { if (edit.graphics[g]) edit.graphics[g].sound = 'none'; });
   edit.graphics = edit.graphics.filter((_, i) => !texts.has(i));
-  edit.effects = (edit.effects || []).filter((_, i) => !fx.has(i));
+  if (fx.size) { edit.effects = edit.effects.filter((_, i) => !fx.has(i)); fxCur = null; fxStop(); }
   edit.visuals = (edit.visuals || []).filter((_, i) => !vis.has(i));
   changed();
   toast(`${n} item${n > 1 ? 's' : ''} removed.${segs.some(s => s.gap) && clips.length ? ' Click ⇤ Close gap to pull the rest together.' : ''} Ctrl+Z undoes it.`);
@@ -2441,6 +2446,7 @@ function rangeLabel(ids) {
 }
 function renderTarget() {
   document.querySelectorAll('#trV .clip').forEach(c => c.classList.toggle('sel', selected.has(+c.dataset.ph)));
+  fxRetarget();
   const ids = [...selected].sort((a, b) => a - b);
   $('#noteTarget').innerHTML = ids.length
     ? `${document.body.classList.contains('aiDirect') ? 'About' : 'Note for'} <b>${rangeLabel(ids)}</b>: “${esc(quoteOf(ids).slice(0, 90))}${quoteOf(ids).length > 90 ? '…' : ''}” <a href="#" id="selClear" title="Unselect (Esc)">✕ whole video instead</a>`
@@ -2730,7 +2736,7 @@ function changed(skipUndo, stay) {
 function previewState(d) {   // does the preview still show today's picture and sound? (its text is always live)
   const was = previewStale; previewStale = d.previewState === 'old';
   if (d.previewState === 'none') P.renders.preview = null;
-  if (previewStale && view === 'preview') { goLive(headT); toast('That changes the picture or sound, so you\'re back on the live view. Update the preview when you want to see it.'); }
+  if (previewStale && view === 'preview') { goLive(headT); toast('That changes the picture or sound, so you\'re back on the live view. Update the preview when you want to hear its final sound.'); }
   if (was !== previewStale && step === 4) renderGuide();
 }
 function goLive(T) {   // from a rendered video to the live view, at the same moment
@@ -2744,7 +2750,7 @@ async function save() {
   saving = false;
   if (ok) {
     edit.version = data.edit.version;
-    if (!dirty) { segs = data.segments; P.layouts = data.layouts; P.style = data.style; P.overlay = data.overlay; P.cues = data.cues; P.visuals = data.visuals; P.brollCtx = data.brollCtx; previewState(data); if (JSON.stringify(edit.visuals) !== JSON.stringify(data.edit.visuals)) { edit.visuals = data.edit.visuals; lastSnap = snapOf(); } brDrop(); brShown = ''; liveKey = ''; renderTimeline(); }
+    if (!dirty) { segs = data.segments; P.layouts = data.layouts; P.style = data.style; P.overlay = data.overlay; P.cues = data.cues; P.visuals = data.visuals; fxNew(data.fx); P.brollCtx = data.brollCtx; previewState(data); if (JSON.stringify(edit.visuals) !== JSON.stringify(data.edit.visuals)) { edit.visuals = data.edit.visuals; lastSnap = snapOf(); } brDrop(); brShown = ''; liveKey = ''; renderTimeline(); }
     status('Saved');
   } else if (code === 409) {
     toast('Your AI assistant just updated this edit, so it was reloaded.');
@@ -2935,9 +2941,9 @@ $('#gSave').onclick = () => {
 };
 
 // ================= effects (ContentSkills effects engine) =================
-let FX = null, fxDraft = null;
+let FX = null;
 async function loadFx() { if (!FX) { const { ok, data } = await api('/api/effects'); if (ok) FX = data; } return FX; }
-const fxInfo = id => { for (const g of (FX?.groups || [])) { const it = g.items.find(x => x.id === id); if (it) return { ...it, kind: g.kind }; } return null; };
+const fxInfo = id => { for (const g of (FX?.groups || [])) { const it = g.items.find(x => x.id === id); if (it) return { ...it, kind: g.kind, group: g.name }; } return null; };
 const fxLabel = id => fxInfo(id)?.label || id;
 function fxSpan(e) {  // same rule as spans() in scripts/effects.py, in output seconds
   const W = P.words, w = e.word; if (w == null || !W[w]) return null;
@@ -2952,80 +2958,177 @@ function fxSpan(e) {  // same rule as spans() in scripts/effects.py, in output s
   b = Math.min(Math.max(b, a + 0.2), T);
   return b - a < 0.05 ? null : [a, b];
 }
-function fxBadge(tOut) {
-  const el = $('#fxBadge'); if (!el) return;
-  const on = tOut < 0 || !P ? [] : (edit.effects || []).filter(e => { const s = fxSpan(e); return s && tOut >= s[0] && tOut < s[1]; });
-  el.style.display = on.length ? 'block' : 'none';
-  if (on.length) el.textContent = '✨ ' + on.map(e => fxLabel(e.fx)).join(' + ') + ' · see it in Preview';
+
+// ---- live: the studio draws the real effect in the background (scripts/live_fx.py) and this lays it over the video ----
+const fxCan = $('#fxCan'), fxGot = new Map();   // fxGot: chunk key -> { pics: its frames, or null until they're here }
+let fxAsk = 0, fxAsking = false, fxLast = '', fxHold = 0, fxSkip = -1, fxBad = {}, fxAnim = '', fxNear = 0;
+const fxNew = d => { P.fx = d; fxLast = ''; fxAsk = 0; };
+function fxFind(n) {   // the chunk with frame n on it
+  const L = P.fx?.chunks || []; let a = 0, b = L.length - 1;
+  while (a <= b) { const m = (a + b) >> 1, c = L[m]; if (n < c.f0) b = m - 1; else if (n >= c.f0 + c.n) a = m + 1; else return m; }
+  return -1;
+}
+async function fxLoad(c) {
+  const g = { pics: null }; fxGot.set(c.key, g);
+  try {
+    const r = await fetch(`/api/fx/chunk?key=${c.key}`); if (!r.ok) throw 0;
+    const buf = await r.arrayBuffer(), dv = new DataView(buf), n = dv.getUint32(0, true); let at = 4 + 4 * n; const jobs = [];
+    for (let i = 0; i < n; i++) { const s = dv.getUint32(4 + 4 * i, true); jobs.push(createImageBitmap(new Blob([new Uint8Array(buf, at, s)], { type: 'image/jpeg' }))); at += s; }
+    const pics = await Promise.all(jobs);
+    if (fxGot.get(c.key) !== g) return pics.forEach(p => p.close());
+    g.pics = pics; fxLast = '';
+  } catch (e) { fxGot.delete(c.key); c.ready = false; }
+}
+async function fxPoll(n) {   // which chunks are drawn, and which to draw next: from the playhead on, then the ones before it
+  const L = P.fx.chunks, name = P.name, far = c => c.f0 + c.n > n ? c.f0 - n : 1e7 + n - c.f0;
+  const keys = L.filter(c => !c.ready && !fxBad[c.key]).sort((a, b) => far(a) - far(b)).slice(0, 60).map(c => c.key); if (!keys.length) return;
+  fxAsking = true;
+  try {
+    const { ok, data } = await api(`/api/fx/want?${q()}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ keys }) });
+    if (!ok || !P || P.name !== name || dirty || saving) return;
+    if (data.fx) fxNew(data.fx);
+    const got = new Set(data.ready); P.fx.chunks.forEach(c => { if (got.has(c.key)) c.ready = true; }); Object.assign(fxBad, data.errors);
+    const under = JSON.stringify(P.visuals);
+    if (data.animations && fxAnim !== under && !brJob && !brFlat) { fxAnim = under; prepareAnimations('live'); }   // the animation under an effect comes first
+  } finally { fxAsking = false; }
+}
+function fxShow(tOut) {
+  const F = P?.fx, live = tOut >= 0 && F && F.chunks.length, note = $('#fxBadge');
+  const release = () => { if (fxHold) { fxHold = 0; video.playbackRate = 1; } };
+  if (!live) { if (fxLast !== 'off') { fxCan.style.display = 'none'; note.style.display = 'none'; for (const [k, g] of fxGot) { g.pics?.forEach(p => p.close()); fxGot.delete(k); } fxLast = 'off'; } return release(); }
+  const n = Math.floor(tOut * F.fps + 0.02), L = F.chunks, now = performance.now(), m = fxFind(n), c = L[m]; fxNear = n;
+  for (const x of L) if (x.ready && x.f0 < n + 2.5 * F.fps && x.f0 + x.n > n - 6 && !fxGot.has(x.key)) fxLoad(x);
+  if (fxGot.size > 10) for (const [k, g] of fxGot) if (!L.some(x => x.key === k && x.f0 < n + 3 * F.fps && x.f0 + x.n > n - 20)) { g.pics?.forEach(p => p.close()); fxGot.delete(k); }
+  if (!fxAsking && !dirty && !saving && now > fxAsk) { fxAsk = now + (c && !c.ready || fxWait ? 120 : 600); fxPoll(n); }
+  if (!c) { if (fxLast !== 'none') { fxCan.style.display = 'none'; fxLast = 'none'; } fxSkip = -1; note.style.display = fxWait ? 'block' : 'none'; if (fxWait) note.textContent = fxWait; return release(); }
+  const pic = fxGot.get(c.key)?.pics?.[n - c.f0], bad = fxBad[c.key];
+  if (pic) {
+    if (fxLast !== c.key + n) {
+      if (fxCan.width !== F.w || fxCan.height !== F.h) { fxCan.width = F.w; fxCan.height = F.h; }
+      fxCan.getContext('2d').drawImage(pic, 0, 0, F.w, F.h); fxCan.style.display = 'block'; fxLast = c.key + n; fxCan.dataset.n = n;
+    }
+  } else if (fxCan.style.display !== 'none' && (+fxCan.dataset.n !== n || bad)) { fxCan.style.display = 'none'; fxLast = ''; }   // a tweak keeps the old picture up until the new one is here
+  // not drawn yet: wait a moment for it, like a video that buffers. After a few seconds, play on without it
+  let e = m; while (L[e + 1] && L[e + 1].f0 === L[e].f0 + L[e].n) e++;
+  const end = L[e].f0 + L[e].n, enough = () => { for (let i = m; i <= e && L[i].f0 < n + F.fps; i++) if (!fxGot.get(L[i].key)?.pics && !fxBad[L[i].key]) return false; return true; };
+  if (!video.paused && !bad && fxSkip !== end && (fxHold ? !enough() : !pic)) {
+    if (!fxHold) { fxHold = now; video.playbackRate = 0; }
+    if (now - fxHold > 6000) { fxSkip = end; release(); }
+  } else release();
+  if (fxSkip >= 0 && fxSkip !== end) fxSkip = -1;
+  const wait = !pic || fxHold; note.style.display = wait ? 'block' : 'none';
+  if (wait) {
+    let a = m; while (L[a - 1] && L[a - 1].f0 + L[a - 1].n === L[a].f0) a--;
+    const all = e - a + 1, done = L.slice(a, e + 1).filter(x => x.ready).length, t = (n + 0.5) / F.fps, on = (edit.effects || []).filter(x => { const s = fxSpan(x); return s && t >= s[0] - .05 && t < s[1] + .05; }).map(x => fxLabel(x.fx)).join(' + ');
+    note.textContent = bad ? `✨ ${on || 'This effect'} couldn't be shown: ${bad}` : lastJobState === 'running' ? `✨ ${on || 'Effect'}: ready after this render` : `✨ Getting ${on || 'the effect'} ready…${all > 3 ? ` ${Math.round(done / all * 100)}%` : ''}`;
+  }
+}
+
+// ---- play an effect the moment it's picked: from just before it, then rest on it ----
+let fxWait = '', fxTok = 0, fxRest = null;
+const fxStop = () => { fxTok++; fxWait = ''; if (fxRest != null) { fxRest = null; playUntil = null; } };
+async function playFx(i) {
+  fxStop(); const tok = fxTok, late = () => tok !== fxTok || !P, pause = ms => new Promise(r => setTimeout(r, ms));
+  if (view !== 'live') setView('live');
+  video.pause(); playUntil = null;
+  const s = fxSpan(edit.effects[i]); if (!s) return;
+  const kind = fxInfo(edit.effects[i].fx)?.kind, from = Math.max(0, s[0] - 0.5), to = Math.min(s[1] + 0.3, s[0] + 4, tlTotal() - 0.05), peak = kind === 'pulse' ? (s[0] + s[1]) / 2 : Math.min(s[0] + 0.6, (s[0] + s[1]) / 2);
+  fxWait = `✨ Getting ${fxLabel(edit.effects[i].fx)} ready…`; seekOut(peak);     // it shows here first, as a still
+  await flushSave(); if (late()) return;
+  const t0 = performance.now(), need = () => (P.fx?.chunks || []).filter(c => c.f0 / P.fx.fps < Math.min(s[1], s[0] + 1) && (c.f0 + c.n) / P.fx.fps > s[0]);
+  fxAsk = 0;
+  while (!late() && (dirty || saving || need().some(c => !c.ready && !fxBad[c.key])) && performance.now() - t0 < 15000) await pause(40);
+  if (late()) return;
+  const chunks = need(); seekOut(from); await pause(60);
+  const t1 = performance.now(); while (!late() && (video.seeking || chunks.some(c => c.ready && !fxGot.get(c.key)?.pics)) && performance.now() - t1 < 4000) await pause(30);
+  if (late()) return;
+  fxWait = ''; playUntil = srcAt(to, true); fxRest = peak;
+  video.play().catch(() => {});
+}
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#fxPanel')) fxStop(); }, true);
+
+// ---- the panel: select a clip, click an effect, it's on and it plays ----
+let fxOn = false, fxCur = null, fxTo = null, fxTab = localStorage.getItem('fxTab') || 'Moments';   // fxCur: the effect being tried or changed; fxTo: the words it covers
+function fxTarget() {   // the selected area, else the clicked clips, else the selected phrases, else what's under the playhead
+  const kept = ws => ws.filter(i => !isCutW(i)).sort((a, b) => a - b);
+  if (area) { const ws = segs.flatMap(s => s.words).filter(i => { const t = outTime(mid(i)); return t >= area.a && t < area.b; }); if (ws.length) return kept(ws); }
+  const clips = [...picked].filter(k => k[0] === 'v').flatMap(k => segs[+k.slice(1)]?.words || []); if (clips.length) return kept(clips);
+  const ws = selWords(); if (ws.length) return ws;
+  const sg = segs.find(s => outTime(s.end - 0.001) >= headT && s.words.length) || segs.findLast(s => s.words.length); if (!sg) return [];
+  const w = sg.words.find(i => outTime(P.words[i].end) >= headT) ?? sg.words.at(-1), ph = P.phrases.find(p => p.words.includes(w));
+  return kept(ph ? ph.words : sg.words);
 }
 async function openEffect(editIndex = null) {
   if (!P) return;
   await loadFx();
   if (!FX) return toast('Could not load the effects list.');
   if (!FX.ok) return toast('Effects need OpenCV, which isn\'t installed: ' + FX.error);
-  let existing = null;
-  if (editIndex != null) {
-    existing = edit.effects[editIndex];
-    const last = existing.until ?? existing.word;
-    selected = new Set(P.phrases.filter(p => p.words.some(i => i >= existing.word && i <= last)).map(p => p.id));
-    renderPhrases();
+  if (step !== 3) setStep(3);
+  fxOn = true; fxCur = editIndex;
+  if (editIndex != null) { fxTab = fxInfo(edit.effects[editIndex].fx)?.group || fxTab; picked = new Set(['f' + editIndex]); area = null; showPicked(); const s = fxSpan(edit.effects[editIndex]); if (s && video.paused && (headT < s[0] || headT >= s[1])) seekOut((s[0] + s[1]) / 2); }
+  $('#right').classList.add('fxOpen');
+  api(`/api/fx/want?${q()}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"keys":[]}' });   // wakes the effects engine, so the first click is quick
+  drawFxPanel(); drawFxGrid(true); $('#fxGrid .on')?.scrollIntoView({ block: 'nearest' });
+}
+function closeFx() { if (!fxOn) return; fxOn = false; fxCur = null; fxStop(); $('#right').classList.remove('fxOpen'); }
+function drawFxPanel() {
+  if (!fxOn) return;
+  if (fxCur != null && !edit.effects?.[fxCur]) fxCur = null;
+  const cur = fxCur != null ? edit.effects[fxCur] : null, sp = cur && fxSpan(cur);
+  if (!cur) fxTo = fxTarget();
+  $('#fxLead').innerHTML = cur ? `<b>${esc(fxLabel(cur.fx))}</b>${sp ? ` at ${fmt(sp[0])}, ${(sp[1] - sp[0]).toFixed(1)} s` : ''}. Click another effect to swap it. Drag its block on the timeline to move it or make it longer.`
+    : fxTo.length ? `Click an effect to put it on “<b>${esc(wTxt(fxTo))}</b>”. For another spot, click a clip on the timeline.` : 'Click a clip on the timeline first.';
+  $('#fxTabs').innerHTML = FX.groups.map(g => `<button data-tab="${esc(g.name)}" class="${g.name === fxTab ? 'on' : ''}" title="${esc(g.hint)}">${esc(g.name)}</button>`).join('');
+  $('#fxBar').style.display = cur ? 'flex' : 'none';
+  if (cur) { $('#fxAmt').value = cur.amount ?? 1; $('#fxAmtV').textContent = Math.round((cur.amount ?? 1) * 100) + '%'; }
+  document.querySelectorAll('#fxGrid .fxc').forEach(b => { const on = !!cur && b.dataset.fx === cur.fx; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+}
+let fxPics = '';
+function drawFxGrid(force) {   // every effect on a frame of the clip it would go on
+  const g = FX.groups.find(x => x.name === fxTab) || FX.groups[0], w = fxCur != null ? edit.effects[fxCur]?.word : fxTo?.[0], t = (P.words[w ?? 0].start + 0.15).toFixed(1), k = [P.name, g.name, t, frameName(), edit.cropX].join();
+  if (k !== fxPics || force) {
+    fxPics = k;
+    $('#fxGrid').innerHTML = g.items.map(it => `<button class="fxc" data-fx="${it.id}" title="${esc(it.label)}"><img alt="" data-src="/api/fx-preview?name=${encodeURIComponent(P.name)}&fx=${it.id}&t=${t}&amount=0.8&f=${encodeURIComponent(frameName())}"><span>${esc(it.label)}</span></button>`).join('');
   }
-  if (!selected.size) return toast('First click the phrase(s) where the effect should play.');
-  const ws = selWords();
-  if (!ws.length) return toast('Those phrases are cut. Select kept phrases.');
-  const ids = [...selected].sort((a, b) => a - b);
-  fxDraft = { editIndex, ws, fx: existing ? existing.fx : null, word: existing ? existing.word : ws[0] };
-  const t = P.words[fxDraft.word].start + 0.15;
-  $('#fxTitle').textContent = existing ? 'Edit effect' : 'Add an effect';
-  $('#fxLead').innerHTML = `Pictures show each effect on your own frame. Effects are drawn under your captions and titles. On ${rangeLabel(ids)}: “${esc(quoteOf(ids).slice(0, 100))}”`;
-  $('#fxGrid').innerHTML = FX.groups.map(g => `<h4>${esc(g.name)}<span>${esc(g.hint)}</span></h4><div class="row">${g.items.map(it =>
-    `<button class="fxc ${it.id === fxDraft.fx ? 'on' : ''}" data-fx="${it.id}" title="${esc(it.label)}"><img loading="lazy" alt="" src="/api/fx-preview?name=${encodeURIComponent(P.name)}&fx=${it.id}&t=${t.toFixed(1)}&amount=0.8"><span>${esc(it.label)}</span></button>`).join('')}</div>`).join('');
-  $('#fxAmt').value = existing ? existing.amount ?? 1 : 0.8;
-  $('#fxLong').checked = existing ? existing.until != null : false;
-  $('#fxDel').style.display = existing ? '' : 'none';
-  $('#fxSave').textContent = existing ? 'Save changes' : 'Add to video';
-  fxDescribe();
-  $('#fxModal').classList.add('show');
-  if (existing) setTimeout(() => $('#fxGrid .fxc.on')?.scrollIntoView({ block: 'center' }), 50);
+  drawFxPanel(); fxThumbs();
 }
-function fxBuild() {
-  if (!fxDraft || !fxDraft.fx) return null;
-  const e = { fx: fxDraft.fx, word: fxDraft.word, amount: +(+$('#fxAmt').value).toFixed(2) };
-  if ($('#fxLong').checked) e.until = fxDraft.ws.at(-1);
-  else if (fxDraft.editIndex != null && edit.effects[fxDraft.editIndex].until != null && fxInfo(fxDraft.fx)?.kind !== 'pulse') e.until = edit.effects[fxDraft.editIndex].until;
-  return e;
+let fxThumbing = false;
+async function fxThumbs() {   // the little pictures, two at a time and never while an effect is being got ready
+  if (fxThumbing) return; fxThumbing = true;
+  const one = async () => {
+    for (;;) {
+      if (fxWait) { await new Promise(r => setTimeout(r, 100)); continue; }
+      const im = fxOn && document.querySelector('#fxGrid img[data-src]'); if (!im) return;
+      im.src = im.dataset.src; im.removeAttribute('data-src'); await new Promise(r => { im.onload = im.onerror = r; });
+    }
+  };
+  try { await Promise.all([one(), one()]); } finally { fxThumbing = false; }
 }
-function fxDescribe() {
-  $('#fxAmtV').textContent = Math.round($('#fxAmt').value * 100) + '%';
-  const e = fxBuild();
-  if (!e) return $('#fxDesc').innerHTML = 'Pick an effect above.';
-  const sp = fxSpan(e), info = fxInfo(e.fx);
-  $('#fxDesc').innerHTML = `<b>${esc(info.label)}</b> ${info.kind === 'pulse' ? 'hits' : 'eases in'} on “${esc(P.words[e.word].w)}” at ${fmt(sp[0])} and ${info.kind === 'pulse' ? 'fades out' : 'eases out'} by ${fmt(sp[1])} (${(sp[1] - sp[0]).toFixed(1)} s), at ${Math.round(e.amount * 100)}% strength.`;
+function fxRetarget() { if (!fxOn) return; if ([...picked].some(k => k[0] !== 'f')) fxCur = null; drawFxPanel(); if (fxCur == null) drawFxGrid(); }   // another clip was clicked: the next effect goes there
+function applyFx(id) {
+  const pulse = fxInfo(id).kind === 'pulse', L = edit.effects = edit.effects || [];
+  let e = fxCur != null ? L[fxCur] : null;
+  if (e && e.fx === id) return playFx(fxCur);
+  if (e) {   // trying another one in its place
+    const was = fxInfo(e.fx)?.kind; e.fx = id;
+    if (pulse && was !== 'pulse') delete e.until; else if (!pulse && was === 'pulse' && e.until == null) e.until = Math.max(e.word, fxTo?.includes(e.word) ? fxTo.at(-1) : P.phrases.find(p => p.words.includes(e.word))?.words.at(-1) ?? e.word);
+  } else {
+    if (!fxTo?.length) return toast('Click a clip on the timeline first.');
+    e = { fx: id, word: fxTo[0], amount: 0.8 }; if (!pulse) e.until = fxTo.at(-1);
+    L.push(e); fxCur = L.length - 1;
+  }
+  const to = fxTo, i = fxCur; changed(); fxCur = i; fxTo = to;
+  picked = new Set(['f' + i]); showPicked(); drawFxPanel(); playFx(i);
 }
 $('#addFx').onclick = () => openEffect();
-$('#fxGrid').addEventListener('click', e => {
-  const b = e.target.closest('.fxc'); if (!b) return;
-  fxDraft.fx = b.dataset.fx;
-  document.querySelectorAll('#fxGrid .fxc').forEach(x => x.classList.toggle('on', x === b));
-  if (!$('#fxLong').dataset.touched) $('#fxLong').checked = fxInfo(fxDraft.fx).kind !== 'pulse' && fxDraft.editIndex == null;
-  fxDescribe();
-});
-$('#fxLong').onchange = e => { e.target.dataset.touched = '1'; fxDescribe(); };
-$('#fxAmt').oninput = fxDescribe;
-$('#fxCancel').onclick = () => { $('#fxModal').classList.remove('show'); delete $('#fxLong').dataset.touched; };
-$('#fxDel').onclick = () => {
-  edit.effects.splice(fxDraft.editIndex, 1);
-  $('#fxModal').classList.remove('show'); delete $('#fxLong').dataset.touched;
-  changed(); toast('Effect removed. Ctrl+Z brings it back.');
-};
-$('#fxSave').onclick = () => {
-  const e = fxBuild(); if (!e) return toast('Pick an effect first.');
-  edit.effects = edit.effects || [];
-  if (fxDraft.editIndex != null) edit.effects[fxDraft.editIndex] = e; else edit.effects.push(e);
-  $('#fxModal').classList.remove('show'); delete $('#fxLong').dataset.touched;
-  changed();
-  toast(`${fxLabel(e.fx)} added. Render a preview to see it (the live view only labels it).`);
-};
+$('#fxDone').onclick = closeFx;
+$('#fxTabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; fxTab = b.dataset.tab; localStorage.setItem('fxTab', fxTab); drawFxGrid(true); $('#fxGrid').scrollTop = 0; };
+$('#fxGrid').onclick = e => { const b = e.target.closest('.fxc'); if (b) applyFx(b.dataset.fx); };
+$('#fxAmt').oninput = () => { $('#fxAmtV').textContent = Math.round($('#fxAmt').value * 100) + '%'; };
+$('#fxAmt').onchange = () => { const e = edit.effects?.[fxCur]; if (!e) return; const i = fxCur; e.amount = +(+$('#fxAmt').value).toFixed(2); changed(); fxCur = i; picked = new Set(['f' + i]); showPicked(); drawFxPanel(); playFx(i); };
+$('#fxAgain').onclick = () => playFx(fxCur);
+$('#fxMore').onclick = () => { fxCur = null; fxStop(); picked.clear(); showPicked(); drawFxPanel(); };
+$('#fxDel').onclick = () => { fxStop(); edit.effects.splice(fxCur, 1); fxCur = null; changed(); toast('Effect removed. Ctrl+Z brings it back.'); };
 loadFx();
 
 // ================= ✨ Animated B-roll: animations over the picture (scripts/broll.py, drawn by editor/broll/scenes.js) =================
@@ -3094,6 +3197,7 @@ async function prepareAnimations(mode, flat = false) {  // true when every clip 
   const post = (u, body) => api(u, { method: 'POST', body, again: true });
   try {
     brProgress('✨ Checking the animations…', true);
+    if (mode === 'live') await flushSave();
     const m = await post(`/api/broll/manifest?${nm}&mode=${mode}&flat=${flat ? 1 : 0}`); if (!m.ok) throw new Error(m.data.error);
     const todo = m.data.items.filter(i => !i.ready), all = todo.reduce((s, i) => s + i.frames, 0); let done = 0;
     if (todo.length) await brReady();
@@ -3413,7 +3517,7 @@ function tick() {
   if (P && view === 'live') {
     const t = video.currentTime;
     if (!video.paused) {
-      if (playUntil != null && t >= playUntil) { video.pause(); playUntil = null; }
+      if (playUntil != null && t >= playUntil) { video.pause(); playUntil = null; if (fxRest != null) { seekOut(fxRest); fxRest = null; } }
       else if (!segAt(t)) {
         const next = segs.find(s => s.start > t);
         if (next) video.currentTime = next.start;
@@ -3426,11 +3530,11 @@ function tick() {
     if (!video.seeking && !seekWant) seekT = null;
     moveHead(seekT ?? outTime(t)); $('#tlTime').textContent = $('#time').textContent;
     highlightWord(t);
-    drawLive(seekT ?? outTime(t)); liveCues(outTime(t)); fxBadge(outTime(t)); showVisual(seekT ?? outTime(t));
+    drawLive(seekT ?? outTime(t)); liveCues(outTime(t)); showVisual(seekT ?? outTime(t)); fxShow(seekT ?? outTime(t));
   } else if (P) {
     if (view === 'preview') drawLive(renderToOut(video.currentTime));   // a preview has no text in it: it's drawn live here too
     else { if (liveKey) { $('#liveLayer').innerHTML = ''; liveKey = ''; } liveOn = []; txShow(); }
-    fxBadge(-1); showVisual(-1);
+    showVisual(-1); fxShow(-1);
     $('#time').textContent = `${fmt(video.currentTime)} / ${fmt(video.duration || 0)}`;
     moveHead(renderToOut(video.currentTime));
   }
@@ -3443,10 +3547,9 @@ function highlightWord(t) {
   if (el === nowEl) return;
   nowEl?.classList.remove('now'); el?.classList.add('now'); nowEl = el;
 }
-let fxTold = false;
 function togglePlay() {
   if (!P) return;
-  if (video.paused && view === 'live' && (edit.effects || []).some(e => e.enabled !== false) && !fxTold) { fxTold = true; toast('Playing your edit live. Video effects show in the Preview step.'); }
+  fxStop();
   if (video.paused) {
     if (view === 'live' && segs.length && video.currentTime >= segs.at(-1).end - 0.05) video.currentTime = segs[0].start;
     video.play();
@@ -3479,7 +3582,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Home') { e.preventDefault(); toStart(); }
   if (step === 2 && (e.key === 'x' || e.key === 'X')) $('#tCut').click();
   if (step === 2 && (e.key === 'k' || e.key === 'K')) $('#tKeep').click();
-  if (e.key === 'Escape') { endPicking(); clearPicked(); selected.clear(); renderPhrases(); renderTarget(); }
+  if (e.key === 'Escape') { closeFx(); endPicking(); clearPicked(); selected.clear(); renderPhrases(); renderTarget(); }
 });
 window.addEventListener('resize', () => layoutVideo(currentZoom()));
 
@@ -3488,12 +3591,12 @@ let viewPicked = false;  // true when you chose Preview/Final yourself: then Pla
 function setView(v, picked = false, play = false) {
   if (!P) return;
   viewPicked = picked && v !== 'live';
-  if (v !== 'live' && !P.renders[v]) { toast(v === 'final' ? 'No final export yet: that\'s the Export step.' : 'No preview yet: click Render preview in the Preview step.'); return; }
+  if (v !== 'live' && !P.renders[v]) { toast(v === 'final' ? 'No final export yet: that\'s the Export step.' : 'Nothing to play yet: click 🔊 Hear the final sound in the Preview step. You don\'t need it to see your edit.'); return; }
   view = v;
   document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
   stage.classList.toggle('rendered', v !== 'live');
   const [bw, bh] = FRAMES[frameName()];
-  $('#badge').textContent = { live: 'Live edit', preview: 'Preview with effects · text is live', final: `Final export · ${bw}×${bh}` }[v];
+  $('#badge').textContent = { live: 'Live edit', preview: 'Preview with final sound · text is live', final: `Final export · ${bw}×${bh}` }[v];
   video.pause(); liveKey = '';
   video.removeAttribute('style');
   video.src = v === 'live' ? `/media/source?${q()}` : `/media/render?${q()}&mode=${v}&t=${P.renders[v]}`;
@@ -3527,7 +3630,7 @@ function updateRenderButtons(busy) {
     const b = document.querySelector(`[data-view="${m}"]`);
     b.style.opacity = P && P.renders[m] ? '' : '.45';
     b.dataset.tip = b.dataset.tip || b.title;
-    b.title = P && P.renders[m] ? b.dataset.tip : (m === 'final' ? 'Export in the Export step first' : 'Render a preview in the Preview step first');
+    b.title = P && P.renders[m] ? b.dataset.tip : (m === 'final' ? 'Export in the Export step first' : 'Made with 🔊 Hear the final sound in the Preview step');
   }
 }
 

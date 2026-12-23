@@ -44,8 +44,10 @@ person can undo.
    A `fixes` entry of `""` leaves that word out of the captions.
    A preview has **no captions or titles in it**: the studio draws them live on top, and only the export burns them in.
    To look at a preview with its text, run `python scripts/cut.py <name> --text`, then render a normal one again.
-4. Render a preview (`POST /api/render?name=<name>&mode=preview`) for anything significant, and let the person
-   look before a final export.
+   Effects play on the live view too (`scripts/live_fx.py` draws them in the background), so the person sees an applied
+   plan straight away without a render.
+4. Let the person look before a final export. A preview render (`POST /api/render?name=<name>&mode=preview`) is only
+   needed to hear the final sound, or for you to check frames yourself.
 5. `POST /api/ai-undo?name=<name>` restores the edit from just before the last AI plan.
 
 Plan format:
