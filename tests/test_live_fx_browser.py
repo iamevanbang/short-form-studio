@@ -1,12 +1,15 @@
 """Effects in the real page: click a clip, click an effect, and it's on and plays by itself, with nothing rendered.
 Skipped when neither Edge nor Chrome is installed. Set SFS_SMOKE_OUT to a folder to keep pictures."""
+import json
 import os
 import unittest
 from pathlib import Path
 
-import test_broll_browser as base
+import clips
+import test_lab_browser as base
 
 import cut  # noqa: E402  (its folder is on the path once the line above has run)
+import lab  # noqa: E402
 
 PLAY = """await (async () => { let on = 0, all = 0; await until(() => !video.paused, 25);
     while (!video.paused) { const T = outTime(video.currentTime), s = fxSpan(edit.effects.at(-1)); if (T > s[0] + .07 && T < s[1] - .07) { all++; if (fxCan.style.display === 'block') on++; } await new Promise(r => setTimeout(r, 25)); }
@@ -69,8 +72,9 @@ class LiveEffects(base.Phone.__base__):
     def test_over_an_animation(self):
         """The animation under an effect is drawn first by itself, and the effect goes over it, as in the export."""
         js = self.b.js
-        js("""selected = new Set([1]); renderPhrases(); renderTarget(); $('#addBroll').click(); await until(() => BD && BD.scene); $('#brApply').click(); await until(() => !BD); await flushSave();
-              edit.effects = [{ fx: 'duotone', word: 3, until: 5, amount: 1 }]; changed(); await flushSave(); seekOut(fxSpan(edit.effects[0])[0] + .5); await until(() => fxCan.style.display === 'block', 60); 0""")
+        clip = {"id": None, "v": 2, "clip": lab.save(clips.clip(), clips.PIC)["id"], "title": "Card", "at": 2.0, "secs": 3, "skip": 0, "box": {"x": .5, "y": .5, "scale": 1}, "volume": 1, "enabled": True}
+        js(f"edit.visuals = [{json.dumps(clip)}]; changed(); await flushSave(); 0")
+        js("""edit.effects = [{ fx: 'duotone', word: 3, until: 5, amount: 1 }]; changed(); await flushSave(); seekOut(fxSpan(edit.effects[0])[0] + .5); await until(() => fxCan.style.display === 'block', 60); 0""")
         n = js("+fxCan.dataset.n")
         live = js("(() => { const c = document.createElement('canvas'); c.width = 27; c.height = 48; const x = c.getContext('2d'); x.drawImage(fxCan, 0, 0, 27, 48); return [...x.getImageData(0, 0, 27, 48).data].filter((_, i) => i % 4 < 3); })()")
         import numpy as np

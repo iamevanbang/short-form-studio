@@ -473,9 +473,9 @@ def lab_ask(body):
         return 400, {"ok": False, "error": "Render Lab needs Claude Code (or Codex) on this computer. Connect it in ⚙ Settings.", "needsAi": True}
     name = body.get("name")
     edit = cut.load(name)[1] if name in cut.list_projects() else cut.DEFAULT_EDIT
-    text, base = lab.prompt(body, graphics.style_for(edit))
+    text, base, sheet = lab.prompt(body, graphics.style_for(edit))
     try:
-        reply = assistants.ask(LAB_JOB, kind, text)
+        reply = assistants.ask(LAB_JOB, kind, text, [sheet] if sheet else [])
     except assistants.SignInNeeded as e:
         return 401, {"ok": False, "error": str(e), "needsSignIn": kind}
     except RuntimeError as e:
@@ -879,7 +879,7 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/lab/player.html":
             return self.send_file(HERE / "lab" / "player.html", [("Content-Security-Policy", LAB_POLICY)])
         if u.path == "/api/lab/list":
-            return self.send_json({"clips": lab.listing()})
+            return self.send_json({"clips": lab.listing(), "styles": lab.styles()})
         if u.path in ("/api/lab/clip", "/api/lab/thumb"):
             c = lab.load(q.get("id", [""])[0])
             pic = c and lab.folder() / f"{c['id']}.jpg"

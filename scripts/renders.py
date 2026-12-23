@@ -78,7 +78,7 @@ def accept(new, old):
     for k, raw in enumerate(items):
         v = raw if raw in same else check(raw)
         i = v.get("id") if isinstance(v, dict) else None
-        if isinstance(v, dict) and (i is None or i in taken):
+        if isinstance(v, dict) and (i in taken or (i is None and raw not in same)):
             v = {**v, "id": "b" + secrets.token_hex(4)}
         taken.add(v.get("id") if isinstance(v, dict) else None)
         items[k] = v

@@ -15,12 +15,17 @@ import os
 import re
 import secrets
 import time
+from pathlib import Path
 
 import contentskills
 import graphics
 import settings
 
 SECONDS = (3, 5, 7)
+# The looks a clip can be made in. Each has a reference sheet (a picture) and written notes in scripts/lab_styles. They go to the AI
+# with a request; the studio's page only ever gets the names and one line about each.
+SHEETS = Path(__file__).resolve().parent / "lab_styles"
+STYLES = json.loads((SHEETS / "styles.json").read_text(encoding="utf-8"))
 MAX_CODE = 80_000
 MAX_SOUNDS = 24
 MAX_REQUEST = 2000
@@ -65,6 +70,10 @@ def mark(clip):
     return hashlib.sha1(json.dumps([clip[k] for k in ("code", "seconds", "clear", "seed", "colors", "fonts")], sort_keys=True).encode()).hexdigest()
 
 
+def styles():
+    return [{"id": k, "name": s["name"], "about": s["about"], "colors": {c: s["colors"][c] for c in ("paper", "accent", "accent2")}} for k, s in STYLES.items()]
+
+
 def public(c, code=False):
     return {k: v for k, v in c.items() if code or k != "code"}
 
@@ -96,7 +105,7 @@ def check(c):
     if not all(re.fullmatch(r"[\w-]+\.ttf", str(fonts.get(k))) for k in ("title", "body")):
         raise LabError("The clip's fonts aren't right.")
     return {"title": re.sub(r"\s+", " ", str(c.get("title") or "")).strip()[:60] or "Untitled render", "request": str(c.get("request") or "")[:MAX_REQUEST],
-            "seconds": c["seconds"], "clear": c.get("clear") is True, "sounds": sounds(c.get("sounds"), c["seconds"]), "code": code,
+            "seconds": c["seconds"], "clear": c.get("clear") is True, "style": c.get("style") if c.get("style") in STYLES else "", "sounds": sounds(c.get("sounds"), c["seconds"]), "code": code,
             "seed": 1, "colors": {k: colors[k] for k in COLORS}, "fonts": {k: fonts[k] for k in ("title", "body")}}
 
 
@@ -173,7 +182,7 @@ Reply with exactly two fenced blocks and nothing else:
 1. ```json with {"title": "a short name", "sounds": [{"name": "whoosh", "at": 0.4, "gain": 0}]}
 2. ```js with the clip:
 
-export default function create({ THREE, scene, camera, renderer, width, height, seconds, clear, colors, rand, ease, step, clamp, lerp, text, picture, rounded }) {
+export default function create({ THREE, scene, camera, renderer, width, height, seconds, clear, colors, rand, ease, step, clamp, lerp, text, picture, rounded, plate, dot }) {
   // build everything once here
   return t => { /* place everything for time t, in seconds from 0 to `seconds` */ };
 }
@@ -190,24 +199,30 @@ HOW IT WORKS
 - colors: { accent, accent2, ink, paper, panel } from the person's video style. Use them unless the request names other colors.
 - rand() gives repeatable random numbers. Call it only while building, never in the update function.
 - step(t, from, to, 'out' | 'in' | 'inOut' | 'back' | 'elastic' | 'bounce' | 'linear') goes 0 to 1 between two times. ease.* are the same curves.
-- text('Hello', { size, color, font: 'title' | 'body', maxWidth, align }) returns a mesh with crisp text; size is the letter height in units, mesh.size is { w, h },
+- text('Hello', { size, color, font: 'title' | 'body', maxWidth, align, italic, spacing, gradient: [top, ..., bottom], outline: color, outlineWidth }) returns a mesh with crisp text; size is the letter height in units, mesh.size is { w, h },
   mesh.setText('new words') changes it, its material is transparent so you can fade material.opacity. Emoji are allowed. For a number that counts up, call
   setText in the update function.
 - picture(w, h, (c, w, h) => { ...canvas 2D painting in units... }) returns a texture, for screens, labels, icons and patterns; texture.repaint(fn) repaints it.
 - rounded(w, h, depth, radius) returns a centered rounded slab geometry: cards, phones, buttons, tiles.
+- plate(w, h, depth, { cut, lean, bevel, corners: 'all' | 'diagonal' }) returns a centered angular slab geometry with cut-off corners, leaning right by `lean`
+  units; geometry.userData.outline holds its outline points (Vector3, z 0) for edge lines. Lines are always 1 pixel wide in WebGL: for thicker ones use thin meshes or TubeGeometry.
+- Text is a flat mesh: put it a little in front of the surface it belongs to (depth / 2 + 0.03 or more) and add it as that mesh's child so they move together.
+  Before placing text on something, compare mesh.size with the surface and make it smaller if it doesn't fit: text must never stick out of its card or the picture.
+- dot() returns a soft white round texture for particles and glows; tint it with the material's color, usually with THREE.AdditiveBlending and depthWrite: false.
 
 HOW IT SHOULD LOOK
 - Real 3D with depth: thickness, light, shadow, perspective, layers in front of and behind each other. Not flat shapes facing the camera.
 - Polished motion design: one clear idea, a strong first half second, eased moves with overlap and small settles, something always alive, a
   composed final second that holds. Big, readable, high contrast; it's watched on a phone. Few words, large.
-- It has to draw fast: at most about 150 meshes (use InstancedMesh for many copies), lights with shadows: one, no postprocessing, no shaders over 100 steps.
+- It has to draw fast: at most about 150 meshes and 6000 particles (use InstancedMesh or Points for many copies), lights with shadows: one, no postprocessing, no shaders over 100 steps.
 - Show only what the person asked for. No real brand names or logos, no invented facts or figures, no realistic people.
 - If they ask for something this can't do (filmed footage, a real person's likeness), don't make something else: reply with one or two plain
   sentences and no code blocks."""
 
 
-def prompt(body, style):
-    """(text for the AI, the clip's fixed parts). body: {request, seconds, clear, sound, shape, from, problem}."""
+def prompt(body, video):
+    """(text for the AI, the clip's fixed parts, its style's reference sheet or None). video: the edit's caption style.
+    body: {request, style, seconds, clear, sound, shape, from, problem}."""
     want = str(body.get("request") or "").strip()[:MAX_REQUEST]
     if not want:
         raise LabError("Describe the clip you want first.")
@@ -216,12 +231,23 @@ def prompt(body, style):
     old = load(body.get("from")) if body.get("from") else None
     if body.get("from") and not old:
         raise LabError("The render you're editing isn't on this computer any more.")
-    base = {"seconds": body["seconds"], "clear": body.get("clear") is True, "request": want, **({k: old[k] for k in ("colors", "fonts")} if old else look(style))}
+    base = {"seconds": body["seconds"], "clear": body.get("clear") is True, "request": want, **look(video)}
+    st = body.get("style") if body.get("style") in STYLES else ""
+    base["style"] = st
+    if old and old["style"] == st:
+        base.update({k: old[k] for k in ("colors", "fonts")})
+    elif st:
+        base.update(colors=dict(STYLES[st]["colors"]), fonts=dict(STYLES[st]["fonts"]))
     fw, fh = graphics.FRAMES.get(body.get("shape"), graphics.FRAMES["9:16"])
     out = [GUIDE, "", "THIS CLIP", f"- Length: {base['seconds']} seconds.", f"- Mainly for a {fw}x{fh} video.",
            "- Background: see-through. It floats over a person talking, so leave scene.background empty, add no backdrop, floor or fog that fills the picture, and keep to a compact subject with clear edges."
            if base["clear"] else "- Background: it covers the whole picture, so design a full background with depth.",
            f"- Colors: {json.dumps(base['colors'])}"]
+    if st:
+        out += ["", f"THE STYLE: {STYLES[st]['name']}", "The attached picture is this style's reference sheet (if you can't see one, go by these notes). Take its look from it: colors, "
+                "shapes, materials, edges, light, lettering, depth. Match it closely enough that the clip clearly belongs to that sheet. Never copy the sheet's "
+                "layout, its words, names, numbers or logo, or show several of its pieces at once: build only what the request asks for.",
+                *(f"- {g}" for g in STYLES[st]["guide"]), "If the request names other colors, use those in this style.", ""]
     if body.get("sound"):
         out += ["- Sound: yes. List a few sounds (usually 2 to 8), each timed to the moment something lands, appears or moves. gain is extra loudness in dB (-18 to 6, usually 0). Only these names:",
                 *(f"  {s['id']}: {s['description']} ({s['seconds']}s)" for s in contentskills.sfx_catalog())]
@@ -235,7 +261,7 @@ def prompt(body, style):
     if isinstance(p, dict) and isinstance(p.get("code"), str):
         out += ["", "Your last answer didn't pass the player's check. Fix it and send both blocks again.", f"The problem: {str(p.get('error'))[:800]}", "```js", p["code"][:MAX_CODE], "```"]
     out += ["", "THE CHANGE TO MAKE:" if old else "THE REQUEST:", want]
-    return "\n".join(out), base
+    return "\n".join(out), base, SHEETS / f"{st}.webp" if st else None
 
 
 def parse(reply, base, sound):

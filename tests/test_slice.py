@@ -1,4 +1,4 @@
-"""✂ Slice on texts, effects and animations: the pieces together look exactly like the whole one did.
+"""✂ Slice on texts, effects and renders: the pieces together look exactly like the whole one did.
 The page part is skipped when neither Edge nor Chrome is installed. Set SFS_SMOKE_OUT to a folder to keep pictures."""
 import copy
 import os
@@ -7,17 +7,17 @@ import unittest
 from pathlib import Path
 
 import numpy as np
-import test_broll_browser as base
+import clips
+import test_lab_browser as base
 from test_transitions_browser import frame
 
 sys.path.insert(0, str(base.fixture.APP / "scripts"))
-import broll  # noqa: E402
 import cut  # noqa: E402
 import effects  # noqa: E402
 import graphics  # noqa: E402
+import lab  # noqa: E402
 
 TITLE = {"type": "hook", "lines": [{"text": "THREE", "word": 0}, {"text": "HOURS", "word": 5}], "until": 7}
-STAT = {"v": 1, "template": "stat", "title": "Hours", "word": 8, "until": 12, "emph": 10, "mode": "cutaway", "params": {"value": 3, "suffix": " hours"}}
 
 
 def cut_at(x, at, first):
@@ -60,13 +60,6 @@ class Pieces(unittest.TestCase):
         for n in range(int(w[0] * 30) + 1, int(w[1] * 30), 9):
             self.assertTrue(np.array_equal(effects.apply(img.copy(), n / 30, n, 30, [w]), effects.apply(img.copy(), n / 30, n, 30, [a, b])), n)
 
-    def test_animation(self):
-        its = lambda vs: broll.items(self.words, {**self.edit, "visuals": vs}, self.segs, 30, (540, 960), graphics.style_for(self.edit))
-        (w,), (a, b) = its([STAT]), its(cut_at(STAT, 11, 8))
-        self.assertEqual((a["f0"], a["f1"], b["f1"]), (w["f0"], b["f0"], w["f1"]))
-        self.assertEqual({a["key"], b["key"]}, {w["key"]})           # the same clip, so nothing is drawn again
-        self.assertEqual((a["skip"], b["skip"], b["frames"]), (0, a["f1"] - a["f0"], w["frames"]))
-
 
 class Page(base.Phone.__base__):
     PORT = int(os.environ.get("SFS_TEST_PORT", 8786))
@@ -74,19 +67,23 @@ class Page(base.Phone.__base__):
     def test_button_menu_and_render(self):
         import json
         js = self.b.js
-        js(f"""edit.preciseCuts = false; edit.captions = false; edit.graphics = [{json.dumps(TITLE)}]; edit.visuals = [{json.dumps(STAT)}]; await loadFx();
+        clip = {"id": None, "v": 2, "clip": lab.save(clips.clip(), clips.PIC)["id"], "title": "Card", "at": 7.0, "secs": 3, "skip": 0, "box": {"x": .5, "y": .5, "scale": 1}, "volume": 1, "enabled": True}
+        js(f"""edit.preciseCuts = false; edit.captions = false; edit.graphics = [{json.dumps(TITLE)}]; edit.visuals = [{json.dumps(clip)}]; await loadFx();
             edit.effects = [{{ fx: FX.groups.flatMap(g => g.items).find(i => i.id === 'duotone').id, word: 8, until: 12, amount: .8 }}]; changed(); await flushSave(); setStep(3); await until(() => P.visuals.length); 0""")
         whole, *_ = self.render("preview")
         keep = [int(n) for n in js("[P.visuals[0].f0 + 5, P.visuals[0].f1 - 20, P.visuals[0].f1 - 6]")] + [60, 120, 135]
         was = {n: frame(whole, n) for n in keep}
         js("setView('live'); const put = outTime(P.words[11].start) + .05; seekOut(put); await until(() => Math.abs(headT - put) < .1); document.activeElement?.blur(); 0")
         js("$('#sliceBtn').click(); 0")
-        self.assertEqual(js("[...document.querySelectorAll('#sliceMenu button')].length"), 4)     # the clip, the animation, the effect, everything
+        self.assertEqual(js("[...document.querySelectorAll('#sliceMenu button')].length"), 4)     # the clip, the render, the effect, everything
         if base.KEEP:
             self.b.picture(Path(base.KEEP) / "slice-menu.png")
         js("document.querySelector('#sliceMenu [data-s=all]').click(); await flushSave(); 0")
         e = self.saved()
-        self.assertEqual([[x["word"], x["until"], x["part"]] for x in e["visuals"]], [[8, 10, [8, 12]], [11, 12, [8, 12]]])
+        one, two = e["visuals"]
+        self.assertEqual((one["at"], one["skip"], two["skip"]), (7.0, 0, one["secs"]))
+        self.assertAlmostEqual(one["secs"] + two["secs"], 3, delta=.002)
+        self.assertAlmostEqual(two["at"], 7 + one["secs"], delta=.002)
         self.assertEqual([[x["word"], x["until"]] for x in e["effects"]], [[8, 10], [11, 12]])
         self.assertNotEqual(e["visuals"][0]["id"], e["visuals"][1]["id"])
         self.assertEqual(len(e["splits"]), 1)

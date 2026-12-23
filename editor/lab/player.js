@@ -27,7 +27,7 @@ function open() {
 export async function prepare(clip, out) {
   const f = await open(), id = ++count, box = out.box || { x: .5, y: .5, scale: 1 }, w = Math.max(2, Math.round(out.w * box.scale)), h = Math.max(2, Math.round(out.h * box.scale));
   const [title, body] = await Promise.all([font(clip.fonts.title), font(clip.fonts.body)]);
-  const { port1: port, port2 } = new MessageChannel(), have = new Map(), asked = new Set(); let waiting = [], dead = null, timer = 0;
+  const { port1: port, port2 } = new MessageChannel(), have = new Map(), asked = new Set(); let waiting = [], dead = null, timer = 0, on = -1;
   const stop = () => { clearTimeout(timer); removeEventListener('message', broke); f.contentWindow?.postMessage({ stop: id }, '*'); port.close(); have.forEach(b => b.close()); have.clear(); };
   const fail = e => { if (dead) return; dead = e instanceof Error ? e : new Error(e); stop(); waiting.forEach(x => x.no(dead)); waiting = []; };
   const watch = ms => { clearTimeout(timer); timer = setTimeout(() => fail('This clip is too heavy: it took too long to draw.'), ms); };
@@ -51,16 +51,16 @@ export async function prepare(clip, out) {
   const paint = n => { c.clearRect(0, 0, out.w, out.h); c.drawImage(have.get(n), Math.round(box.x * out.w - w / 2), Math.round(box.y * out.h - h / 2)); };
   const forget = n => { for (const [k, b] of have) if (k < n || k > n + AHEAD + 2) { b.close(); have.delete(k); } };
   return {
-    // live: draws the frame if it's here, else the nearest one before it; asks for the next few. true when something new was drawn
+    // live: draws the frame if it's here, else the nearest one before it; asks for the next few. Returns the frame now on the canvas (-1: none yet)
     show(n) {
       if (dead) throw dead; const best = have.has(n) ? n : Math.max(-1, ...[...have.keys()].filter(k => k < n && k > n - 6));
       if (asked.size < AHEAD) for (let i = n; i <= n + AHEAD; i++) ask(i);
-      if (best < 0) return false; paint(best); forget(best); return best === n;
+      if (best < 0) return on; if (best !== on) { paint(best); on = best; } forget(best); return on;
     },
     async drawFrame(n) {   // exact: for exports and checks
       if (dead) throw dead; ask(n); for (let i = 1; i < 4; i++) if (out.read) ask(n + i);
       if (!have.has(n)) await new Promise((ok, no) => waiting.push({ n, ok, no }));
-      paint(n); forget(n + (out.read ? 1 : 0));
+      paint(n); on = n; forget(n + (out.read ? 1 : 0));
     },
     get dead() { return dead; },
     dispose() { fail('closed'); },

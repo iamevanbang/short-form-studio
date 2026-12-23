@@ -114,51 +114,31 @@ chat: reply with the JSON plan only.
 - If an instruction is unclear or could remove something important, ask first.
 - Preview significant changes before a final export; exports run the studio's own transcript check.
 
-## Animated b-roll
+## Render Lab
 
-An animation covers some words (`"mode": "cutaway"`) or floats over the picture (`"overlay"`) while the voice and captions
-carry on. `GET /api/plan-schema` has `animated_broll.templates`: `phone_scroll`, `notifications`, `clock`, `stat`, `chart`,
-`search`, `steps`, each with its parameters, limits and an example. Pick a template and fill in `params`; you never send code,
-file paths or links. Unknown fields and out-of-range values are refused.
+Drawn clips are made in the studio's 🧪 Render Lab, not with editing operations: there's no operation for them. If someone asks for
+b-roll, an animation or a motion graphic, point them there and offer the sentence to type.
 
-| Operation | Fields (required ones first) |
-| --- | --- |
-| `add_animated_broll` | `template`, `word`, `until` (first and last word index, both included); `emphasis_word`, `title`, `mode`, `position` `{x, y, scale}`, `trim`, `seed`, `enabled`, `params`, `reason` |
-| `update_animated_broll` | `broll` (the id in `edit.visuals`), then only what changes; `params` are merged |
-| `duplicate_animated_broll` | `broll`, `word`, `until` |
-| `remove_animated_broll` | `broll` |
-
-```json
-{"schema_version": "1.0", "base_version": 12, "description": "Phone over the screen time line", "operations": [
-  {"op": "add_animated_broll", "template": "phone_scroll", "word": 0, "until": 7, "emphasis_word": 4, "title": "Three hours",
-   "params": {"headline": "3 hours", "clock": true, "clock_hours": 3, "notifications": 2, "phone": "dark", "accent": "#168BFF"},
-   "reason": "Shows the lost time as it's said."}]}
-```
-
-Save it as `plan.json` with the project's own word indexes and version, and check it without changing anything:
-
-```powershell
-Invoke-RestMethod "http://127.0.0.1:8765/api/plan?name=my%20video&dry=1&source=assistant" -Method Post -InFile plan.json -ContentType application/json
-```
-
-- Put `emphasis_word` on the word the point lands on, usually the number. Copy numbers and units exactly as spoken. Never add
-  figures, claims or real brands the person didn't say.
-- Two cutaways can't share words. To replace one, remove it in the same plan first. The longest is 30 seconds; 2 to 8 is usual.
-- It's drawn, not filmed. If someone asks for real footage, say so and send no operations; offer a drawn version.
-- `custom` takes a `scene` you lay out yourself (`custom_scene_format` in the schema). Only when no template fits.
-- The page draws the clips. If a render or `cut.py` says one isn't drawn yet, ask the person to click ✨ Prepare animations.
-- Adding a template: `editor/broll/README.md`.
+- The page sends the request to the connected assistant (`scripts/lab.py`: the guide, the style's notes and its reference sheet from
+  `scripts/lab_styles/`). The answer is one Three.js function; `editor/lab/player.js` checks it and `renders/<id>.json` keeps it.
+- Clips never change once kept: an edit is a new clip. Clip code only ever runs in the sealed player (`editor/lab/player.html`).
+  Don't loosen its policy, and don't run clip code anywhere else.
+- `edit.visuals` places clips on the lane above the video: `{id, v: 2, clip, title, at, secs, skip, box, volume, enabled}`. `at` is a
+  moment of the original take in seconds. See `scripts/renders.py`.
+- The style sheets stay behind the scenes: the page gets the styles' names, one line and three colors, never the pictures.
+- The page draws the frames. If a render or `cut.py` says one isn't drawn yet, ask the person to click ✨ Prepare renders.
 
 ## Transitions
 
 `edit.transitions` is `{"<first word after a join>": {"t": "WhipPan", "dur": 0.5}}`; `GET /api/transitions` lists the ids. There's
 no editing operation for them yet: tell the person to point between two clips on the timeline and click the square (⧓). The page draws them for a
-render, so a command-line render may ask for ✨ Prepare animations first.
+render, so a command-line render may ask for ✨ Prepare renders first.
 
 ## Sliced items
 
-A text, effect or animation cut with ✂ Slice becomes two entries that share `"part": [first word, last word]` of the whole one, so
-the second carries on where the first stops. Leave `part` alone; it stops counting when the entry moves outside those words.
+A text or effect cut with ✂ Slice becomes two entries that share `"part": [first word, last word]` of the whole one, so
+the second carries on where the first stops. Leave `part` alone; it stops counting when the entry moves outside those words. A sliced render is two
+entries with their own `skip` and `secs`.
 
 ## Notes from the person
 
@@ -195,7 +175,7 @@ convert them automatically, and a style's optional `"wide"` or `"square"` block 
   `README.md` to match. `tests/test_first_run.py` checks that a new studio gets exactly these.
 - Never commit anyone's videos, edits or exports (`.gitignore` covers the data folders).
 - Tests: `python -m unittest discover -s tests -v` from the app folder. They build a throwaway studio and never touch
-  real data. `test_broll_browser` clicks through ✨ Animated B-roll in a hidden Edge or Chrome and checks the exported frames
+  real data. `test_lab_browser` clicks through 🧪 Render Lab in a hidden Edge or Chrome (with a stand-in for the AI) and checks the exported frames
   (a few minutes; set `SFS_SMOKE_OUT` to a folder to keep the videos).
 - The page is read from disk on each request (refresh to see changes); `.py` changes need a server restart: stop the
   `editor\server.py` process, then run `editor\launch.ps1`.

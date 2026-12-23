@@ -123,17 +123,17 @@ We checked the studio against these guides and changed it where it fell short. E
 | [CTranslate2](https://github.com/OpenNMT/CTranslate2) | Runs the Whisper model | MIT | No, installed with pip |
 | Whisper `small.en` model (OpenAI; converted by SYSTRAN) | Speech recognition | MIT | No, downloaded on first run |
 | [FFmpeg](https://ffmpeg.org) | Cutting, rendering, burning in captions (libass) | LGPL/GPL, depending on the build | No, installed separately |
-| [fontTools](https://github.com/fonttools/fonttools) | Measuring text so caption boxes fit words, letter shapes in custom animated scenes | MIT | No, installed with pip |
+| [fontTools](https://github.com/fonttools/fonttools) | Measuring text so caption boxes fit words | MIT | No, installed with pip |
 | [NumPy](https://numpy.org) | Audio for transcription, effects | BSD-3-Clause | No, installed with pip |
-| [OpenCV](https://opencv.org) (`opencv-python`) | Runs the ContentSkills effects engine, draws custom animated scenes | Apache 2.0 | No, installed with pip |
-| [Three.js](https://threejs.org) 0.170.0, Copyright 2010-2024 Three.js authors | The 3D phone in ✨ Animated B-roll | MIT | Yes: `editor/vendor/three/`, unmodified, with its `LICENSE` |
+| [OpenCV](https://opencv.org) (`opencv-python`) | Runs the ContentSkills effects engine | Apache 2.0 | No, installed with pip |
+| [Three.js](https://threejs.org) 0.170.0, Copyright 2010-2024 Three.js authors | Draws the clips people make in 🧪 Render Lab | MIT | Yes: `editor/vendor/three/`, unmodified, with its `LICENSE` |
 | [Poppins](https://github.com/itfoundry/Poppins), Copyright 2020 The Poppins Project Authors (Indian Type Foundry) | Caption and title font | SIL Open Font License 1.1 | Yes: `fonts/`, with `fonts/OFL.txt` |
 
 ## What's ours
 
 The glue scripts in `scripts/` and the studio in `editor/` (the guided steps, word menu, Clean up, undo and history,
-drag-to-place text, the timeline, ✨ Animated B-roll with its templates, icons and made-up phone screens (`editor/broll/`, `scripts/broll.py`, `scripts/visuals.py`), style-from-a-reference-video, final transcript check, and the glue that puts
-ContentSkills' themes and effects into it) were written for this project with Claude.
+drag-to-place text, the timeline, 🧪 Render Lab with its player and style notes (`editor/lab/`, `scripts/lab.py`, `scripts/renders.py`), style-from-a-reference-video, final transcript check, and the glue that puts
+ContentSkills' themes and effects into it) were written for this project with Claude. The six Render Lab reference sheets (`scripts/lab_styles/`) were supplied by Evan Bang.
 
 The welcome video (`editor/welcome.mp4`) was made the same way: real screenshots of the studio, animated with
 OpenCV and captioned with libass in Poppins. The clip shown in it and the voice are the maintainer's own.

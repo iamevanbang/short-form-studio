@@ -43,7 +43,7 @@
   .step.done .num::after { content: "✓"; font-size: 10px; }
   .step.active { color: var(--accent); background: #2a2516; }
   .step.active .num { background: var(--accent); color: #1a1408; }
-  main { flex: 1; display: grid; min-height: 0; --dock: 245px;   /* the timeline: its bar, ruler, six tracks and a scrollbar */
+  main { flex: 1; display: grid; min-height: 0; --dock: 216px;   /* the timeline: its bar, ruler, five tracks and a scrollbar; rnDraw() adds the lanes above the video */
     grid-template-columns: 76px minmax(380px, 36vw) 1fr; grid-template-rows: minmax(0, 1fr) var(--dock);
     grid-template-areas: "rail panel player" "dock dock dock"; }
   #right { grid-area: panel; border-right: 1px solid var(--line); }
@@ -124,20 +124,22 @@
   #visWait { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: #111318; color: var(--dim); font-size: 13px; pointer-events: none; text-align: center; padding: 12px; } #visWait.over { background: none; }
   #stage.rendered #visCan, #stage.rendered #visWait, #stage.styleMode #visCan, #stage.styleMode #visWait { display: none !important; }
   .clip.t.b.off { opacity: .45; border-style: dashed; }
-  #brModal .card { width: min(980px, 96vw); max-height: 94vh; display: flex; flex-direction: column; overflow: hidden; } #brModal h2 { margin: 0; } #brModal h4 { margin: 14px 0 6px; font-size: 13px; }
-  #brBody { display: flex; gap: 18px; margin-top: 10px; min-height: 0; flex: 1; } #brLeft { flex: none; width: min(300px, 34vw); } #brSide { flex: 1; min-width: 0; overflow: auto; padding-right: 6px; }
-  #brStage { position: relative; width: 100%; max-height: 56vh; margin: 0 auto; background: #0b0c0e; border-radius: 10px; overflow: hidden; touch-action: none; } #brStage[data-shape="9:16"] { width: min(100%, calc(56vh * 9 / 16)); } #brCan { width: 100%; height: 100%; display: block; }
-  #brCap { position: absolute; left: 6%; right: 6%; border: 1px dashed rgba(255,255,255,.35); border-radius: 4px; pointer-events: none; } #brCap span { position: absolute; right: 4px; bottom: 100%; font-size: 10px; color: rgba(255,255,255,.6); }
-  .brBar { display: flex; gap: 6px; align-items: center; margin-top: 8px; } .brRow .brBar { margin: 0; } .brBar input[type=range] { flex: 1; min-width: 0; } .brBar .on, #brMode .on, .brColor .on { border-color: var(--accent); color: var(--accent); } #brVary { margin-left: auto; } #brShapes button { padding: 5px 8px; } #brEngine { margin-top: 6px; font-size: 12px; }
-  #brCards { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; } #brCards button { padding: 4px; display: flex; flex-direction: column; gap: 4px; align-items: stretch; font-size: 12px; line-height: 1.2; } #brCards img { width: 100%; aspect-ratio: 1; border-radius: 6px; background: #0b0c0e; } #brCards .on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-  #brAskRow { margin-top: 10px; display: flex; gap: 8px; align-items: stretch; } #brAsk { flex: 1; min-width: 0; min-height: 40px; box-sizing: border-box; }
-  .brRow { display: grid; grid-template-columns: 170px 1fr; gap: 10px; align-items: center; margin-bottom: 6px; font-size: 13px; } .brRow.tall { align-items: start; } .brRow > span:first-child { color: var(--dim); } .brRow i { font-size: 11px; } .brRow input:not([type=checkbox]):not([type=color]), .brRow select, .brRow textarea { width: 100%; min-width: 0; box-sizing: border-box; } .brRow input[type=checkbox] { justify-self: start; }
-  #brModal input[type=number], #brModal input[type=text], .brLine input { background: #0f1013; color: inherit; border: 1px solid #33363e; border-radius: 6px; padding: 6px 8px; font: inherit; }
-  .brLine { display: flex; gap: 6px; margin-bottom: 6px; } .brColor { display: flex; gap: 6px; } .brColor input { width: 48px; height: 30px; padding: 2px; }
-  #brMsg { min-height: 20px; margin-top: 8px; font-size: 13px; } #brModal .actions { margin-top: 4px; display: flex; gap: 8px; }
+  #lab .card { width: min(1240px, 97vw); height: 94vh; max-height: 94vh; display: flex; flex-direction: column; padding: 16px 20px; box-sizing: border-box; } #lab h3 { margin: 0 0 6px; font-size: 14px; } #lab > .card > h3 { margin-top: 12px; }
+  #labTop { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; } #labTop h2 { margin: 0; white-space: nowrap; } #labX { margin-left: auto; }
+  #labBody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 450px) 1fr; gap: 24px; } #labForm { overflow-y: auto; min-height: 0; padding-right: 8px; } #labAsk { width: 100%; box-sizing: border-box; min-height: 70px; }
+  .labRow { display: grid; grid-template-columns: 76px 1fr; gap: 8px; margin-top: 9px; font-size: 13px; align-items: start; } .labRow > b { font-weight: 500; color: var(--dim); padding-top: 6px; } .labPick { display: flex; flex-wrap: wrap; gap: 6px; }
+  #labStyles { display: grid; grid-template-columns: 1fr 1fr; } #labStyles span { width: 100%; box-sizing: border-box; white-space: nowrap; padding-right: 4px; gap: 6px; } .labPick label { cursor: pointer; min-width: 0; } .labPick input { position: absolute; opacity: 0; width: 0; height: 0; } .labPick span { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px 5px 8px; border: 1px solid var(--line); border-radius: 7px; background: #24272b; } .labPick span::before { content: ""; flex: none; width: 13px; height: 13px; border: 1px solid #6b7078; border-radius: 3px; font: 700 11px/13px sans-serif; text-align: center; }
+  .labPick input:checked + span { border-color: var(--accent); background: #2a2516; } .labPick input:checked + span::before { content: "✓"; background: var(--accent); border-color: var(--accent); color: #1a1408; } .labPick input:focus-visible + span { outline: 2px solid #fff; outline-offset: 1px; } .labPick i { flex: none; width: 18px; height: 13px; border-radius: 3px; border: 1px solid #ffffff30; }
+  .labTick { display: inline-flex; gap: 7px; align-items: center; padding-top: 5px; cursor: pointer; } .labGo { display: flex; gap: 8px; margin-top: 12px; } #labMsg { min-height: 22px; margin: 10px 0 2px; font-size: 13px; line-height: 1.5; } #labMsg a { color: var(--accent); } #labClock { font-variant-numeric: tabular-nums; }
+  #labView { min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; container-type: size; } #labStage { position: relative; flex: none; height: calc(100cqh - 124px); max-width: 100%; border-radius: 10px; overflow: hidden; background: #0b0c0e; } #labStage:not(.tall) { height: auto; width: min(100%, calc((100cqh - 124px) * 1.7778)); } #labStage.clear { background: repeating-conic-gradient(#3a3d43 0 25%, #2b2e33 0 50%) 0 0 / 26px 26px; } #labCan { width: 100%; height: 100%; display: block; }
+  #labCtl { display: flex; gap: 8px; width: min(100%, 460px); align-items: center; } #labCtl input { flex: 1; } #labActs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; } #labInfo { text-align: center; } #labView.none { justify-content: center; } #labView.none > :not(#labEmpty) { display: none; } #labView:not(.none) #labEmpty { display: none; }
+  #labStrip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; flex: none; min-height: 40px; } .labCard { position: relative; flex: none; width: 104px; } .labCard > button:first-child { width: 100%; padding: 4px; display: flex; flex-direction: column; gap: 3px; text-align: left; font-size: 11.5px; line-height: 1.25; } .labCard img { width: 100%; height: 84px; object-fit: contain; background: #0b0c0e; border-radius: 5px; } .labCard span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .labCard small { color: var(--dim); } .labCard.on > button:first-child { border-color: var(--accent); } .labCard .x { position: absolute; top: 6px; right: 6px; padding: 0 5px; font-size: 11px; line-height: 18px; min-height: 0; background: #000a; border: 0; opacity: 0; } .labCard:hover .x, .labCard .x:focus-visible { opacity: 1; }
+  #labOpen { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 9px 2px 7px; margin-top: 6px; border-top: 1px solid var(--line); cursor: pointer; color: var(--dim); font-size: 11.5px; text-align: center; line-height: 1.2; } #labOpen:hover { color: var(--text); } #labOpen b { font-size: 20px; line-height: 24px; font-weight: 400; }
+  #rnBox { position: absolute; display: none; z-index: 2; border: 1.5px dashed #ffb84d; box-sizing: border-box; cursor: move; touch-action: none; } #rnBox i { position: absolute; width: 14px; height: 14px; margin: -8px; background: #ffb84d; border: 1px solid #1a1408; border-radius: 3px; } #rnBox i:nth-child(1) { left: 0; top: 0; cursor: nwse-resize; } #rnBox i:nth-child(2) { left: 100%; top: 0; cursor: nesw-resize; } #rnBox i:nth-child(3) { left: 0; top: 100%; cursor: nesw-resize; } #rnBox i:nth-child(4) { left: 100%; top: 100%; cursor: nwse-resize; } #stage.playing #rnBox, #stage.rendered #rnBox, #stage.styleMode #rnBox { display: none !important; }
+  #rnBar { display: none; flex-wrap: wrap; align-items: center; gap: 6px 14px; width: 100%; max-width: 780px; box-sizing: border-box; font-size: 13px; color: var(--dim); background: #17191c; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; } #rnBar.on { display: flex; } #rnBar label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; } #rnBar input { width: 96px; } #rnBar output { width: 38px; font-variant-numeric: tabular-nums; } #rnBar button { font-size: 12px; padding: 3px 8px; } #rnName { color: var(--text); max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .clip.t.b.cur { outline: 2px solid #ffb84d; outline-offset: -1px; } .clip.s.r { pointer-events: none; opacity: .75; }
   #brPrep { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 90; display: none; align-items: center; gap: 10px; background: #1c1f26; border: 1px solid var(--line, #333); border-radius: 10px; padding: 10px 14px; box-shadow: 0 8px 30px rgba(0,0,0,.5); font-size: 14px; }
-  @media (max-width: 760px) { #brBody { flex-direction: column; overflow: auto; } #brLeft { width: 100%; } #brSide { overflow: visible; } .brRow { grid-template-columns: 120px 1fr; } }
-  .planVis { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; } .planCard { display: flex; gap: 12px; background: #141518; border-radius: 8px; padding: 8px; font-size: 13px; } .planCard canvas { width: 110px; align-self: flex-start; border-radius: 6px; background: #0b0c0e; flex: none; } .planCard > div { min-width: 0; } .planCard q { color: var(--dim); }
+  @media (max-width: 760px) { #labBody { grid-template-columns: 1fr; overflow-y: auto; } #labForm { overflow: visible; } #labView { min-height: 420px; } }
   #gapVeil { position: absolute; inset: 0; background: #000; display: none; pointer-events: none; } #stage.inGap:not(.rendered) #gapVeil { display: block; }
   #tlZoomBox { display: flex; gap: 6px; align-items: center; justify-content: flex-end; padding: 2px 12px 6px; }
   #tlZoomBox input { width: 120px; }
@@ -472,6 +474,7 @@
     <div class="step" data-step="3" title="Hook titles, big stats, lists and captions"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7V4h14v3M12 4v16M9 20h6"/></svg><span class="lab">Text</span><span class="num">4</span></div>
     <div class="step" data-step="4" title="Watch the whole video before you export"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/></svg><span class="lab">Preview</span><span class="num">5</span></div>
     <div class="step" data-step="5" title="Full-quality export, checked automatically"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg><span class="lab">Export</span><span class="num">6</span></div>
+    <div id="labOpen" tabindex="0" role="button" title="Describe a 3D clip and let your own AI make it"><b aria-hidden="true">🧪</b><span>Render Lab</span></div>
   </nav>
   <section id="left">
     <div id="stage">
@@ -482,6 +485,7 @@
       <img id="sampleImg" alt="Style sample">
       <div id="safe"></div>
       <div class="snapG v" id="snapV"></div><div class="snapG h" id="snapH"></div>
+      <div id="rnBox" title="Drag to move it, a corner to size it, double-click to edit the render"><i></i><i></i><i></i><i></i></div>
       <div id="liveLayer"></div>
       <div id="fxBadge"></div>
       <div id="stageEmpty"><div style="font-size:34px">🎬</div><div>No video open.<br>Import a new one, or pick one from <b>Open a video…</b> at the top.</div></div>
@@ -498,6 +502,7 @@
         <button data-view="final" title="The full-quality export">Final</button>
       </span>
     </div>
+    <div id="rnBar"><b id="rnName"></b><label title="How big it is on the video">Size <input type="range" id="rnSize" min="10" max="200"><output id="rnSizeV"></output></label><button type="button" id="rnFill" title="Back to filling the whole picture">Fill the frame</button><label id="rnVolL" title="How loud this render's own sound effects are. Your voice isn't changed.">🔊 <input type="range" id="rnVol" min="0" max="200" step="5"><output id="rnVolV"></output></label><button type="button" id="rnEditBtn" title="Open it in Render Lab and say what should change">✎ Edit render</button><button type="button" id="rnDel" title="Take it off the timeline. It stays in My renders.">🗑</button></div>
     <div id="txBar">
       <div id="txWho"></div>
       <span class="txBtns"><button id="txWords" title="Retype this text (or double-click it on the video)">✎ Words</button><button id="txAll"></button><button id="txReset">Reset look</button></span>
@@ -514,10 +519,10 @@
     <div class="sliderRow" id="cropRow" title="Slide to move the frame across your video"><span>Framing</span><input type="range" id="cropX" min="0" max="1" step="0.01"><span id="cropVal"></span></div>
   </section>
   <section id="dock">
-    <div id="tlBar"><span id="tlTime"></span><button id="sliceBtn" aria-haspopup="menu" title="Slice at the playhead (S): the video clip, or a text, effect or animation there. Then click a piece and drag it, change it or press Delete">✂ Slice</button><span id="tlPick"></span><button id="gapsBtn" style="display:none" title="Close every gap: all the clips, text, effects, captions and sounds move left to line up"></button><span class="spacer"></span><span class="hint">Drag the playhead or the ruler to scrub · drag a box around blocks to select them, Delete removes them · drag the red [ ] beside the playhead to select an area to remove · drag a block's handles to trim it</span><button class="icon" id="tlOut" aria-label="Zoom out" title="Zoom out">−</button><input type="range" id="tlZoom" min="1" max="6" step="0.25" value="1" style="width:110px" title="Zoom the timeline"><button class="icon" id="tlIn" aria-label="Zoom in" title="Zoom in">＋</button></div>
-    <div id="tlNames"><div class="rh"></div><div>🎬 Video</div><div>🎞 B-roll</div><div>T Text</div><div>✨ Effects</div><div>💬 Captions</div><div>🔊 Sounds</div></div>
+    <div id="tlBar"><span id="tlTime"></span><button id="sliceBtn" aria-haspopup="menu" title="Slice at the playhead (S): the video clip, or a text, effect or render there. Then click a piece and drag it, change it or press Delete">✂ Slice</button><span id="tlPick"></span><button id="gapsBtn" style="display:none" title="Close every gap: all the clips, text, effects, captions and sounds move left to line up"></button><span class="spacer"></span><span class="hint">Drag the playhead or the ruler to scrub · drag a box around blocks to select them, Delete removes them · drag the red [ ] beside the playhead to select an area to remove · drag a block's handles to trim it</span><button class="icon" id="tlOut" aria-label="Zoom out" title="Zoom out">−</button><input type="range" id="tlZoom" min="1" max="6" step="0.25" value="1" style="width:110px" title="Zoom the timeline"><button class="icon" id="tlIn" aria-label="Zoom in" title="Zoom in">＋</button></div>
+    <div id="tlNames"><div class="rh"></div><div id="nmB"></div><div>🎬 Video</div><div>T Text</div><div>✨ Effects</div><div>💬 Captions</div><div>🔊 Sounds</div></div>
     <div id="tlScroll"><div id="tlInner"><div id="ruler"></div>
-      <div class="track" id="trV"></div><div class="track" id="trB"></div><div class="track" id="trT"></div><div class="track" id="trF"></div><div class="track" id="trC"></div><div class="track" id="trS"></div>
+      <div id="trB"></div><div class="track" id="trV"></div><div class="track" id="trT"></div><div class="track" id="trF"></div><div class="track" id="trC"></div><div class="track" id="trS"></div>
       <div id="tlArea"></div><div id="tlMarq"></div><div id="tlHead"></div>
       <div class="areaH" id="areaL" title="Drag left to select an area to remove">[</div><div class="areaH" id="areaR" title="Drag right to select an area to remove">]</div></div></div>
     
@@ -541,7 +546,7 @@
         <button class="gfx" data-add="hook" title="Big title at the top. Best on your first sentence.">＋ Hook title</button>
         <button class="gfx" data-add="stat" title="One giant word or number mid-screen">＋ Big stat</button>
         <button class="gfx" data-add="list" title="Heading + numbered items that build as you say them">＋ List</button>
-        <button class="gfx" id="addBroll" title="Cover the picture with an animation while you keep talking: a 3D phone, a clock, a chart… timed to your words">✨ Animated B-roll</button>
+        <button class="gfx" id="addRender" title="Describe a 3D clip, let your own AI make it, and put it on a lane above your video">🧪 Render Lab</button>
         <button class="gfx" id="addFx" title="Glitch, flash, VHS, light leaks, lighting looks… (ContentSkills effects by Blotato)">✨ Effect</button>
         <button class="gfx" id="addTr" title="Cross dissolve, fade to black, whip pan, zoom, film burn, glitch… between two clips (gl-transitions)">⧓ Transition</button>
         <label title="Word-by-word captions with the spoken word in yellow"><input type="checkbox" id="capOn"> Captions</label>
@@ -692,7 +697,7 @@
     <div class="hint">Who edits your video when you click ✨ Ask. The studio uses the AI app already on this PC, signed in with your own account: no extra subscription or API key.</div>
     <div class="aiPick" id="setAi"></div>
   </div>
-  <div class="setRow" id="setBrRow" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span id="setBrMsg"></span><button id="setBrClear" title="They are drawn again when a preview or export needs them. Your videos, edits and history are not touched.">Clear drawn animations and effects</button></div>
+  <div class="setRow" id="setBrRow" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span id="setBrMsg"></span><button id="setBrClear" title="They are drawn again when a preview or export needs them. Your videos, edits and history are not touched.">Clear drawn renders and effects</button></div>
   <label class="setRow" style="display:flex;gap:8px;align-items:center;cursor:pointer" id="setTipsRow"><input type="checkbox" id="setTips"> Pop up tips on each step (？ Tour always shows them)</label>
   <div class="setRow" id="setUpdRow" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
     <label style="display:flex;gap:8px;align-items:center;cursor:pointer" title="Checks GitHub for a newer version when the studio opens. Nothing about you or your videos is sent."><input type="checkbox" id="setUpd"> Tell me when an update is out</label>
@@ -711,31 +716,29 @@
 </div></div>
 <div class="modal" id="delModal" role="dialog" aria-modal="true"><div class="card"><div id="delBody"></div></div></div>
 <div id="tourRing"></div><div id="tourBubble" role="dialog" aria-live="polite"></div>
-<div class="modal" id="brModal" role="dialog" aria-modal="true" aria-labelledby="brTitle"><div class="card">
-  <h2 id="brTitle">✨ Animated B-roll</h2>
-  <div class="hint"><span id="brQuote"></span> <b id="brDur"></b> · your voice keeps playing</div>
-  <div id="brBody">
-    <div id="brLeft">
-      <div id="brStage" title="Overlay: drag it where you want it"><canvas id="brCan"></canvas><div id="brCap"><span>captions</span></div></div>
-      <div class="brBar"><button type="button" id="brPlay" aria-label="Play or pause the preview">⏸</button><input type="range" id="brScrub" min="0" max="1000" value="0" aria-label="Move through the preview"></div>
-      <div class="brBar" id="brShapes" aria-label="See it in each shape"><button type="button" data-s="9:16">9:16</button><button type="button" data-s="16:9">16:9</button><button type="button" data-s="1:1">1:1</button><button type="button" id="brVary" title="Another arrangement of the same idea">🎲 Variation</button></div>
-      <div class="hint" id="brEngine"></div>
+<div class="modal" id="lab" role="dialog" aria-modal="true" aria-labelledby="labTitle"><div class="card">
+  <div id="labTop"><h2 id="labTitle">🧪 Render Lab</h2><span class="hint">Describe a clip and your own AI makes it for you in 3D, on this computer.</span><button type="button" id="labX" class="icon" title="Close (Esc)" aria-label="Close Render Lab">✕</button></div>
+  <div id="labBody">
+    <div id="labForm">
+      <h3 id="labHead">Describe your clip</h3>
+      <textarea id="labAsk" rows="3" maxlength="2000" aria-label="What the clip should show"></textarea>
+      <div class="labRow"><b>Style</b><div id="labStyles" class="labPick" role="radiogroup" aria-label="Style"></div></div>
+      <div class="labRow"><b>Length</b><div class="labPick" role="radiogroup" aria-label="Length"><label><input type="radio" name="labSecs" value="3"><span>3s</span></label><label><input type="radio" name="labSecs" value="5" checked><span>5s</span></label><label><input type="radio" name="labSecs" value="7"><span>7s</span></label></div></div>
+      <div class="labRow"><b>Background</b><div class="labPick" role="radiogroup" aria-label="Background"><label title="Covers your video while it plays"><input type="radio" name="labBack" value="full" checked><span>Full</span></label><label title="Floats over your video, which stays visible around it"><input type="radio" name="labBack" value="clear"><span>See-through</span></label></div></div>
+      <div class="labRow"><b>Sound</b><label class="labTick" title="Sound effects timed to the motion. Your own voice is never changed."><input type="checkbox" id="labSound" checked> With sound effects</label></div>
+      <div class="labGo"><button type="button" class="primary" id="labGo"></button><button type="button" id="labNew" style="display:none">Make a new one instead</button></div>
+      <div id="labMsg" role="status"></div>
+      <p class="hint">Only what you write here, your choices and the studio's own style notes go to your AI. Your video and sound stay on this computer. It counts toward your plan's usage.</p>
     </div>
-    <div id="brSide">
-      <div id="brCards" role="radiogroup" aria-label="Kind of animation"></div>
-      <div id="brAskRow"><textarea id="brAsk" rows="2" aria-label="Describe the animation" placeholder="Or describe it: a dark phone scrolling with two notifications and a blue clock, emphasize three hours"></textarea><button type="button" id="brAskBtn" title="Sends your words and the transcript to your AI app. You see the result before anything changes."></button></div>
-      <h4>What it shows</h4><div id="brParams"></div>
-      <h4>Where it goes</h4>
-      <div class="brRow"><span>Picture</span><span id="brMode" class="brBar"><button type="button" data-m="cutaway" title="Covers the whole picture">Cutaway</button><button type="button" data-m="overlay" title="Floats over you; drag it on the preview">Overlay</button></span></div>
-      <div id="brPos"><label class="brRow"><span>Left to right %</span><input type="range" id="brX" min="0" max="100"></label><label class="brRow"><span>Top to bottom %</span><input type="range" id="brY" min="0" max="100"></label><label class="brRow"><span>Size %</span><input type="range" id="brS" min="20" max="150"></label></div>
-      <h4>When</h4>
-      <label class="brRow"><span>From the word</span><select id="brFrom"></select></label><label class="brRow"><span>Until the word</span><select id="brTo"></select></label>
-      <label class="brRow" title="The headline or number lands as you say this"><span>Lands on</span><select id="brEmph"></select></label>
-      <div class="brRow"><span>Start later / end earlier (s)</span><span class="brBar"><input type="number" id="brT0" min="0" max="30" step="0.1" aria-label="Start later, seconds"><input type="number" id="brT1" min="0" max="30" step="0.1" aria-label="End earlier, seconds"></span></div>
+    <div id="labView" class="none">
+      <div id="labStage"><canvas id="labCan"></canvas></div>
+      <p id="labEmpty" class="hint">Your render plays here when it's ready.</p>
+      <div id="labCtl"><button type="button" id="labPlay" aria-label="Play or pause">▶</button><input type="range" id="labScrub" min="0" max="1000" value="0" aria-label="Move through the clip"></div>
+      <div id="labInfo" class="hint"></div>
+      <div id="labActs"><button type="button" class="primary" id="labSwap" style="display:none" title="Puts this version where the old one is, same place and size">⇄ Replace on the timeline</button><button type="button" class="primary" id="labIn">＋ Insert on new video lane</button><button type="button" id="labEdit" title="Say what should change. You get a new version and keep this one.">✎ Edit render</button></div>
     </div>
   </div>
-  <div id="brMsg" role="status"></div>
-  <div class="actions"><button type="button" id="brDel">🗑 Delete</button><button type="button" id="brOff"></button><button type="button" id="brDup" title="Use this animation on other words too">⧉ Copy to…</button><span style="flex:1"></span><button type="button" id="brCancel">Cancel</button><button type="button" class="primary" id="brApply">Apply</button></div>
+  <h3>My renders</h3><div id="labStrip"></div>
 </div></div>
 <div id="brPrep" role="status"><span class="spin"></span><span id="brPrepMsg"></span><button type="button" id="brPrepX">Cancel</button></div>
 <div class="modal" id="themeModal"><div class="card" style="width:min(980px,96vw)">
@@ -751,7 +754,7 @@
     <tr><td><kbd>Click</kbd> a phrase</td><td>Select it · <kbd>Shift</kbd>+click selects a range · <kbd>Ctrl</kbd>+click adds one</td></tr>
     <tr><td><kbd>Click</kbd> a word</td><td>Word menu: play, cut, fix spelling, emphasize, big stat…</td></tr>
     <tr><td><kbd>X</kbd> / <kbd>K</kbd></td><td>Cut / keep the selected phrases (Choose your words)</td></tr>
-    <tr><td><kbd>S</kbd></td><td>Slice at the playhead: the clip, or a text, effect or animation there. <kbd>Ctrl+T</kbd> does too, except in a browser tab, where the browser keeps it for “new tab”</td></tr>
+    <tr><td><kbd>S</kbd></td><td>Slice at the playhead: the clip, or a text, effect or render there. <kbd>Ctrl+T</kbd> does too, except in a browser tab, where the browser keeps it for “new tab”</td></tr>
     <tr><td><kbd>Drag</kbd> on the timeline</td><td>Draw a box to select blocks · <kbd>Ctrl</kbd>+click adds or removes one</td></tr>
     <tr><td><kbd>Delete</kbd></td><td>Remove the selected blocks, or the selected area</td></tr>
     <tr><td><kbd>Ctrl+Z</kbd></td><td>Undo · <kbd>Ctrl+Shift+Z</kbd> or <kbd>Ctrl+Y</kbd> redo</td></tr>
@@ -815,7 +818,7 @@ const GUIDE = {
       'Said a line twice? <b>Keep the last good take</b> and cut the earlier ones.',
       'Press <b>Space</b> to play. The live view skips cuts instantly, so you hear the edit right away. <b>▶ Play selection</b> checks one spot.',
       '<b>Zoom punch-ins</b> add energy. Switch between 1× and 1.15× every 2–3 phrases, and use 1.3× on your biggest line.',
-      'On the timeline: <b>✂ Slice</b> (or <b>S</b>) cuts a clip, text, effect or animation in two at the playhead, dragging a box selects blocks and <b>Delete</b> removes them. The space stays open until you click <b>⇤ Close gap</b>.',
+      'On the timeline: <b>✂ Slice</b> (or <b>S</b>) cuts a clip, text, effect or render in two at the playhead, dragging a box selects blocks and <b>Delete</b> removes them. The space stays open until you click <b>⇤ Close gap</b>.',
       'To drop a stretch in one go, drag the red <b>[ ]</b> beside the playhead around it, then click <b>✂ Remove selected area</b>. The rest moves left by itself.',
       'Drag <b>Framing</b> under the video if you aren\'t centered.',
       'Aim for <b>under 60 seconds</b>. The total length is under the video.',
@@ -836,7 +839,7 @@ const GUIDE = {
       'Your text is live on the video: <b>click</b> it to change its font, size and colors right under the video, <b>drag</b> it to move it, <b>double-click</b> it to change the words. It\'s only added to the file when you export.',
     ], next: 'Watch it through →' },
   4: { title: 'Preview', sub: 'Step 5 of 6: watch the real thing',
-    do: 'Press <b>Play</b>. Your cuts, text, effects and animations all play right here, with nothing to render, and you can still change any of it.',
+    do: 'Press <b>Play</b>. Your cuts, text, effects and renders all play right here, with nothing to render, and you can still change any of it.',
     tips: [
       'Watch it <b>with sound, all the way through</b>, the way a viewer would.',
       '<b>Sound</b> (under the steps): <b>Even out voice</b>, <b>Loudness for apps</b> and <b>Precise cuts</b> are on by default; <b>Voice polish</b> is worth a try if your mic sounds boomy or thin. You hear these in the export. To hear them now, click <b>🔊 Hear the final sound</b>.',
@@ -860,7 +863,7 @@ function renderGuide() {
   if (step === 1) extra = `<div class="row"><button class="primary" onclick="openImport()">＋ Import video</button></div>`;
   if (step === 2 && P) extra = cleanReviewHtml();
   if (step === 4) extra = `<div class="row"><button class="primary" id="gPlay" title="Play your video from the start">▶ Play from the start</button><button id="gRender" title="Optional: makes a low-res file with the voice cleanup, loudness and sound effects mixed in, as in the export. You don't need it to see your edit.">🔊 ${previewStale && P && P.renders.preview ? 'Update the final sound (you made changes)' : 'Hear the final sound'}</button>${P && P.renders.preview ? '<button onclick="setView(\'preview\', true, true)" title="Play the last low-res file you made">Play it again</button>' : ''}</div>`;
-  if (step === 5) extra = `<div class="row"><button class="primary" id="gExport" title="Full quality in this video's shape, plus any shapes ticked under Also export. Checked automatically.">Export final</button>${P && ((edit.visuals || []).length || Object.keys(edit.transitions || {}).length) ? '<button id="gPrep" title="Draw every animation and transition for the preview and all export shapes now. Export does this by itself; use it before a command-line render.">✨ Prepare animations</button>' : ''}${P && P.renders.final ? '<button onclick="setView(\'final\', true, true)" title="Watch the last full-quality export">Watch final</button><button id="gReveal" title="Open the folder with your exported video">Show in folder</button>' : ''}</div>${P ? alsoExportHtml() : ''}<div id="check"></div>`;
+  if (step === 5) extra = `<div class="row"><button class="primary" id="gExport" title="Full quality in this video's shape, plus any shapes ticked under Also export. Checked automatically.">Export final</button>${P && ((edit.visuals || []).length || Object.keys(edit.transitions || {}).length) ? '<button id="gPrep" title="Draw every render and transition for the preview and all export shapes now. Export does this by itself; use it before a command-line render.">✨ Prepare renders</button>' : ''}${P && P.renders.final ? '<button onclick="setView(\'final\', true, true)" title="Watch the last full-quality export">Watch final</button><button id="gReveal" title="Open the folder with your exported video">Show in folder</button>' : ''}</div>${P ? alsoExportHtml() : ''}<div id="check"></div>`;
   $('#guide').innerHTML = `
     <h2>${g.title} <span class="sub">${g.sub}</span></h2>
     <p class="do">${g.do}</p>
@@ -876,7 +879,7 @@ function renderGuide() {
   $('#gPlay') && ($('#gPlay').onclick = () => { if (view !== 'live') setView('live'); video.pause(); toStart(); togglePlay(); });
   $('#gRender') && ($('#gRender').onclick = () => startRender('preview'));
   $('#gExport') && ($('#gExport').onclick = exportFinal);
-  $('#gPrep') && ($('#gPrep').onclick = async () => { await flushSave(); if (await prepareAnimations('all')) toast('Every animation is ready for previews and exports.'); });
+  $('#gPrep') && ($('#gPrep').onclick = async () => { await flushSave(); if (await prepareAnimations('all')) toast('Every render is ready for previews and exports.'); });
   $('#gReveal') && ($('#gReveal').onclick = () => api(`/api/reveal?${q()}`, { method: 'POST' }));
   document.querySelectorAll('[data-also]').forEach(c => c.onchange = () => {
     edit.alsoExport = [...document.querySelectorAll('[data-also]:checked')].map(x => x.dataset.also); changed(false, true);
@@ -1291,17 +1294,17 @@ async function loadSounds() {
     box(0, z.top, z.left, z.bottom) + box(z.right, z.top, W, z.split) +
     box(z.rightLow, z.split, W, z.bottom, 'buttons');
 }
-function playSfx(name) {
+function playSfx(name, level = 1) {
   if (!name || name === 'none') return;
   const file = (SOUNDS && SOUNDS.sfx.find(s => s.id === name) || {}).file; if (!file) return;
   const a = sfxCache[name] = sfxCache[name] || new Audio('/sfx/' + encodeURIComponent(file.split('/').pop()));
-  a.volume = 0.35; a.currentTime = 0; a.play().catch(() => {});
+  a.volume = Math.min(1, 0.35 * level); a.currentTime = 0; a.play().catch(() => {});
 }
 let lastCueT = null;
 function liveCues(tOut) {  // play the graphics' sounds while the live draft plays
-  if (video.paused || !P.cues || edit.audio?.sfx === false) { lastCueT = null; return; }
+  if (video.paused || !P.cues) { lastCueT = null; return; }
   if (lastCueT != null && tOut > lastCueT && tOut - lastCueT < 0.5)
-    P.cues.filter(c => c.at > lastCueT && c.at <= tOut).forEach(c => playSfx(c.name));
+    P.cues.filter(c => c.at > lastCueT && c.at <= tOut && (c.g == null || edit.audio?.sfx !== false)).forEach(c => playSfx(c.name, c.level));
   lastCueT = tOut;
 }
 function soundField(g, type) {
@@ -1342,7 +1345,7 @@ const TOURS = {
     { el: '#phrases', t: 'Your script', x: 'Every phrase you said. <b>Untick</b> a phrase to cut it. <b>Click a word</b> to cut just that word or fix its spelling.' },
     { el: '#tClean', t: 'Let it find the flubs', x: '<b>✨ Clean up</b> finds ums, repeats and restarted lines. You approve each one.' },
     { el: '#dock', t: 'The timeline', x: 'Drag the playhead (or along the ruler) to scrub through the video. Each block has a handle at the front and back: drag one to make it shorter or longer. Drag a box around blocks and press <b>Delete</b> to remove them.' },
-    { el: '#sliceBtn', t: 'Slice', x: 'Cuts the clip in two at the playhead (or press <b>S</b>). Texts, effects and animations can be sliced too. To remove a stretch in one go, drag the red <b>[ ]</b> beside the playhead around it.' },
+    { el: '#sliceBtn', t: 'Slice', x: 'Cuts the clip in two at the playhead (or press <b>S</b>). Texts, effects and renders can be sliced too. To remove a stretch in one go, drag the red <b>[ ]</b> beside the playhead around it.' },
     { el: '#fNext', t: 'Sounds right?', x: 'When it plays the way you want, add your text.', go: 'Click <b>Words look good</b>' },
   ],
   3: [
@@ -1353,7 +1356,7 @@ const TOURS = {
     { el: '#fNext', t: 'Ready to see it?', x: 'Everything you added is already on the video. Watch it once from the start.', go: 'Click <b>Watch it through</b>' },
   ],
   4: [
-    { el: '#gPlay', t: 'Watch it', x: 'Cuts, text, effects and animations all play live. <b>🔊 Hear the final sound</b> is optional: it mixes in the voice cleanup and loudness.', go: 'Click <b>Play from the start</b>' },
+    { el: '#gPlay', t: 'Watch it', x: 'Cuts, text, effects and renders all play live. <b>🔊 Hear the final sound</b> is optional: it mixes in the voice cleanup and loudness.', go: 'Click <b>Play from the start</b>' },
     { el: '#views', t: 'Switch views', x: '<b>Live edit</b> is for editing, <b>Preview</b> is the last low-res file with the final sound, <b>Final</b> is your exported file.' },
     { el: '#askBtn', t: 'Want a change?', x: 'Go back a step to fix it yourself, or write a note (with a 📸 screenshot) for your AI assistant.' },
     { el: '#fNext', t: 'Looks great?', x: 'Watch it with sound all the way through, then export.', go: 'Click <b>Looks great: export</b>' },
@@ -1512,8 +1515,8 @@ function setWarnings() {
   $('#setMoveRow').style.display = n && changing ? '' : 'none';
   $('#setMoveTxt').textContent = `Move my ${n} video${n > 1 ? 's' : ''} there (from ${SET.dataDir})`;
 }
-const brCache = r => { const d = r.data; $('#setBrMsg').textContent = `✨ Drawn animations and effects: ${d.clips} piece${d.clips === 1 ? '' : 's'}, ${(d.bytes / 1048576).toFixed(0)} MB`; $('#setBrClear').disabled = !d.clips; };
-$('#setBrClear').onclick = async () => brCache(await api('/api/broll/clear', { method: 'POST' }));
+const brCache = r => { const d = r.data; $('#setBrMsg').textContent = `✨ Drawn renders, transitions and effects: ${d.clips} piece${d.clips === 1 ? '' : 's'}, ${(d.bytes / 1048576).toFixed(0)} MB`; $('#setBrClear').disabled = !d.clips; };
+$('#setBrClear').onclick = async () => brCache(await api('/api/clips/clear', { method: 'POST' }));
 async function openSettings(first = false) {
   SET = (await api('/api/settings')).data;
   const m = $('#setModal');
@@ -1527,7 +1530,7 @@ async function openSettings(first = false) {
   $('#setUpd').checked = localStorage.getItem('updOff') !== '1'; $('#setUpdMsg').textContent = ''; showVersion();
   $('#setUpdRow').style.display = first ? 'none' : '';
   $('#setTipsRow').style.display = first ? 'none' : '';
-  $('#setBrRow').style.display = first ? 'none' : 'flex'; if (!first) brCache(await api('/api/broll/cache'));
+  $('#setBrRow').style.display = first ? 'none' : 'flex'; if (!first) brCache(await api('/api/clips/cache'));
   $('#setCancel').style.display = first ? 'none' : '';
   $('#setSave').textContent = first ? 'Use these folders' : 'Save';
   $('#setErr').textContent = '';
@@ -1774,7 +1777,7 @@ function openWelcome(first) {
   m.onclick = e => { if (e.target === m) done(); };
 }
 function closeProject() {
-  P = null; segs = []; picked.clear(); area = null; setGap(false); showVisual(-1); showPicked(); selected.clear(); anchor = null; liveKey = ''; $('#projDel').disabled = true;
+  P = null; rnSel = null; segs = []; picked.clear(); area = null; setGap(false); showVisual(-1); showPicked(); selected.clear(); anchor = null; liveKey = ''; $('#projDel').disabled = true;
   video.pause(); video.removeAttribute('src'); video.removeAttribute('style'); video.load();
   stage.classList.remove('rendered', 'blurFill'); bgVid.pause();
   document.body.classList.add('noVideo'); document.body.classList.remove('wide', 'square'); nextShape(); fitStage();
@@ -1793,10 +1796,11 @@ function closeProject() {
 
 async function loadProject(name, fresh) {
   const { data } = await api(`/api/project?name=${encodeURIComponent(name)}`);
-  P = data; edit = data.edit; segs = data.segments; fxNew(data.fx); trShown = ''; liveKey = ''; if (fresh) { closeFx(); closeTr(); trGot.clear(); } fxCur = null; txG = null; previewStale = false; if (fresh) view = 'live'; previewState(data); picked.clear(); area = null;
+  P = data; edit = data.edit; segs = data.segments; fxNew(data.fx); trShown = ''; liveKey = ''; if (fresh) { closeFx(); closeTr(); trGot.clear(); rnSel = null; } fxCur = null; txG = null; previewStale = false; if (fresh) view = 'live'; previewState(data); picked.clear(); area = null;
   $('#stageEmpty').classList.remove('on'); $('#projDel').disabled = false;
   if (fresh) resetUndo(); else lastSnap = snapOf();
-  brDrop(); brShown = '';
+  brDrop(); brShown = ''; rnSig = '';
+  Promise.allSettled([...new Set((edit.visuals || []).filter(isRender).map(v => v.clip))].map(labClip)).then(r => r.length && P && renderTimeline());
   loadAiActivity();
   if (fresh) {
     localStorage.setItem('project', name);
@@ -1982,13 +1986,12 @@ function renderTimeline() {
   const groups = (kind, key) => { const m = new Map(); (P.overlay || []).filter(i => i.kind === kind).forEach(i => { const k = i[key]; const g = m.get(k) || { a: i.a, b: i.b, it: i }; g.a = Math.min(g.a, i.a); g.b = Math.max(g.b, i.b); m.set(k, g); }); return [...m.entries()]; };
   $('#trT').innerHTML = groups('gfx', 'g').map(([gi, g]) => { const gr = edit.graphics[gi]; const lab = gr ? `${gr.type}: ${gLabel(gr)}` : g.it.type;
     return `<div class="clip t" data-edit="${gi}" style="left:${pct(g.a)};width:calc(${pct(g.b - g.a)} - 2px)" title="Click to edit · drag to move · drag a handle to start earlier/later or stay longer · ${esc(lab)}">${HDL}${esc(lab)}</div>`; }).join('');
-  $('#trB').innerHTML = (edit.visuals || []).map((v, n) => { const sp = brTime(v); if (!sp) return ''; const off = v.enabled === false;
-    return `<div class="clip t b${off ? ' off' : ''}" data-vis="${n}" style="left:${pct(sp.a)};width:calc(${pct(sp.b - sp.a)} - 2px)" title="${off ? 'Turned off. ' : ''}Click to edit · drag to move · drag a handle to start earlier/later or last longer">${HDL}${v.mode === 'overlay' ? '◱' : '🎞'} ${esc(v.title || brName(v.template))}</div>`; }).join('');
+  rnDraw(pct);
   $('#trF').innerHTML = (edit.effects || []).map((e, n) => { const sp = fxSpan(e); if (!sp) return '';
     return `<div class="clip t f" data-fx="${n}" style="left:${pct(sp[0])};width:calc(${pct(sp[1] - sp[0])} - 2px)" title="Click to edit · drag to move · drag a handle to start earlier/later or last longer">${HDL}✨ ${esc(fxLabel(e.fx))}</div>`; }).join('');
   $('#trC').innerHTML = edit.captions === false ? '' : groups('cap', 'phrase').map(([ph, g]) =>
     `<div class="clip c" data-ph="${ph}" style="left:${pct(g.a)};width:calc(${pct(g.b - g.a)} - 2px)" title="Drag a handle to start or end this phrase's captions on a different word">${HDL}${esc((phrase(+ph) || {}).text || '')}</div>`).join('');
-  $('#trS').innerHTML = (P.cues || []).map(c => `<div class="clip s" data-snd="${c.g}" style="left:${pct(c.at)};width:calc(${pct(c.dur || 0.3)} - 1px)" title="${esc(c.name)} at ${fmt(c.at)} · drag to move it earlier or later · click to change or mute it">🔊 ${esc(c.name)}</div>`).join('');
+  $('#trS').innerHTML = (P.cues || []).map(c => c.g == null ? `<div class="clip s r" style="left:${pct(c.at)};width:calc(${pct(c.dur || 0.3)} - 1px)">🧪 ${esc(c.name)}</div>` : `<div class="clip s" data-snd="${c.g}" style="left:${pct(c.at)};width:calc(${pct(c.dur || 0.3)} - 1px)" title="${esc(c.name)} at ${fmt(c.at)} · drag to move it earlier or later · click to change or mute it">🔊 ${esc(c.name)}</div>`).join('');
   showPicked();
 }
 function trMarks(T) {   // a ⧓ on every join: it stays where there's a transition; elsewhere it shows when you point between the two clips
@@ -2031,7 +2034,8 @@ $('#tlInner').addEventListener('click', e => {
   const cl = e.target.closest('.clip');
   if (cl && (e.ctrlKey || e.metaKey || e.shiftKey)) { const k = clipKey(cl); picked.has(k) ? picked.delete(k) : picked.add(k); area = null; return showPicked(); }
   if (!e.target.closest('#ruler')) { picked = new Set(cl ? [clipKey(cl)] : []); area = null; showPicked(); }
-  const vc = e.target.closest('[data-vis]'); if (vc) return openBroll(+vc.dataset.vis);
+  const vc = e.target.closest('[data-vis]'); if (vc) { const v = edit.visuals[+vc.dataset.vis], t = rnTime(v); rnPick(v.id); if (t && (headT < t.a || headT >= t.b)) seekOut(t.a + Math.min(.6, (t.b - t.a) / 2)); return; }
+  if (cl || !e.target.closest('#ruler')) rnPick(null);
   const fc = e.target.closest('[data-fx]'); if (fc) return openEffect(+fc.dataset.fx);
   const sc = e.target.closest('[data-snd]'); if (sc) return openGraphic(null, +sc.dataset.snd);
   const g = e.target.closest('[data-edit]'); if (g) return pickGraphic(+g.dataset.edit, true);   // its look is under the video; double-click for the rest
@@ -2043,7 +2047,7 @@ $('#tlInner').addEventListener('click', e => {
     if (view === 'live') return sg && sg.start > phrase(+c.dataset.ph).start ? void (video.currentTime = sg.start + 0.01) : c.classList.contains('c') ? showPhrase(+c.dataset.ph) : seekToPhrase(+c.dataset.ph); }
   seekOut(Math.max(0, T));
 });
-$('#tlInner').addEventListener('dblclick', e => { const c = P && e.target.closest('.clip.t[data-edit]'); if (c && !e.target.closest('.hdl')) openGraphic(null, +c.dataset.edit); });
+$('#tlInner').addEventListener('dblclick', e => { const w = P && !e.target.closest('.hdl') && e.target.closest('[data-vis]'); if (w) return rnEdit(edit.visuals[+w.dataset.vis]); const c = P && e.target.closest('.clip.t[data-edit]'); if (c && !e.target.closest('.hdl')) openGraphic(null, +c.dataset.edit); });
 $('#tlZoom').oninput = () => renderTimeline();
 $('#tlIn').onclick = () => { $('#tlZoom').value = +$('#tlZoom').value + 0.5; renderTimeline(); };
 $('#tlOut').onclick = () => { $('#tlZoom').value = +$('#tlZoom').value - 0.5; renderTimeline(); };
@@ -2100,7 +2104,8 @@ function planDrag(dr, d) {
     return { label: `🔊 Plays at ${fmt(at)}${Math.abs(sh) >= 0.01 ? ` · ${Math.abs(sh).toFixed(2)}s ${sh > 0 ? 'after' : 'before'} the graphic appears` : ' · right as the graphic appears'}`, any: Math.abs(d) >= 0.01,
              apply: () => { if (Math.abs(sh) < 0.01) delete g.soundShift; else g.soundShift = sh; } };
   }
-  const g = dr.vis ? (edit.visuals || [])[dr.g] : dr.fx ? (edit.effects || [])[dr.g] : edit.graphics[dr.g]; if (!g) return null;
+  if (dr.vis) return rnPlan(dr, d);
+  const g = dr.fx ? (edit.effects || [])[dr.g] : edit.graphics[dr.g]; if (!g) return null;
   const first = gFirst(g);
   if (dr.mode === 'start') {  // front handle: change where it starts, keep where it ends
     const endW = g.until != null ? g.until : Math.max(first, nearestKept(dr.endT - 0.01, true));
@@ -2113,10 +2118,6 @@ function planDrag(dr, d) {
   if (dr.mode === 'move') {
     const k = nearestKept(outTime(W[first].start) + d); const delta = k - first;
     const sh = i => Math.max(0, Math.min(n - 1, i + delta));
-    if (dr.vis) {  // an animation keeps its length, not its number of words
-      const end = Math.max(k, nearestKept(outTime(W[k].start) + dr.endT - dr.startT, true));
-      return { label: `Starts on “${esc(W[k].w)}” at ${fmt(outTime(W[k].start))}`, any: delta !== 0, apply: () => { g.word = k; g.until = end; delete g.part; } };
-    }
     return { label: `Starts on “${esc(W[k].w)}” at ${fmt(outTime(W[k].start))}${g.type === 'list' ? ' · each item moves with it' : ''}`, any: delta !== 0,
              apply: () => { if (g.lines) g.lines.forEach(l => l.word = sh(l.word)); if (g.word != null) g.word = sh(g.word);
                             if (g.items) g.items.forEach(it => it.word = sh(it.word)); if (g.until != null) g.until = sh(g.until); delete g.part; } };
@@ -2208,12 +2209,7 @@ function endTlDrag(apply) {
   dr.c.classList.remove('dragging'); if (dr.h) dr.h.classList.remove('on');
   if (!dr.moved) return;
   tlDragged = true; setTimeout(() => tlDragged = false, 0);
-  if (apply && dr.plan && dr.plan.any && dr.vis) {   // an animation can't be dropped on another cutaway
-    const g = edit.visuals[dr.g], old = structuredClone(g); dr.plan.apply();
-    if (old.emph != null && dr.mode === 'move') { g.emph = old.emph + g.word - old.word; }
-    if (g.emph != null && (g.emph < g.word || g.emph > g.until)) g.emph = null;
-    const c = brClash(g, dr.g); if (c) { edit.visuals[dr.g] = old; renderTimeline(); toast(`“${c.title}” already covers those words. Move or remove it first.`, 6000); } else { changed(); toast('Animation retimed. Ctrl+Z undoes it.'); }
-  } else if (apply && dr.plan && dr.plan.any) { dr.plan.apply(); changed(); toast(dr.mode.startsWith('trim') ? 'Trimmed. Ctrl+Z undoes it.' : dr.mode.startsWith('cap') ? 'Captions changed. Ctrl+Z undoes it.' : dr.mode === 'sound' ? 'Sound moved. Ctrl+Z undoes it.' : `${dr.vis ? 'Visual' : dr.fx ? 'Effect' : 'Graphic'} retimed. Ctrl+Z undoes it.`); }
+  if (apply && dr.plan && dr.plan.any) { dr.plan.apply(); changed(); toast(dr.mode.startsWith('trim') ? 'Trimmed. Ctrl+Z undoes it.' : dr.mode.startsWith('cap') ? 'Captions changed. Ctrl+Z undoes it.' : dr.mode === 'sound' ? 'Sound moved. Ctrl+Z undoes it.' : `${dr.vis ? 'Render' : dr.fx ? 'Effect' : 'Graphic'} retimed. Ctrl+Z undoes it.`); }
   else renderTimeline();
 }
 $('#tlInner').addEventListener('pointerup', () => { endPicking(); endScrub(); endTlDrag(true); });
@@ -2342,24 +2338,28 @@ function removeArea() {
   seekOut(Math.min(at, Math.max(0, tlTotal() - 0.05)));
   toast(`Removed ${len.toFixed(1)}s. Everything after it moved left. Ctrl+Z undoes it.`);
 }
-// Pieces of a sliced text, effect or animation keep the whole one's words in "part", so they carry on instead of starting over (part_of in scripts/timeline.py)
+// Pieces of a sliced text or effect keep the whole one's words in "part", so they carry on instead of starting over (part_of in scripts/timeline.py)
 function partOf(x) { const p = x.part, w = x.lines ? gFirst(x) : x.word, u = x.until; return Array.isArray(p) && p.length === 2 && [...p, w, u].every(Number.isInteger) && p[0] <= w && w <= u && u <= p[1] ? p : null; }
 const SLICE = { t: 'graphics', f: 'effects', b: 'visuals' };
-function sliceable(k, n) {   // what a slice at the playhead would do to one text (t), effect (f) or animation (b); null when it isn't there
-  const x = edit[SLICE[k]]?.[n]; if (!x) return null;
-  const el = document.querySelector(`#tlInner .clip.t[data-${{ t: 'edit', f: 'fx', b: 'vis' }[k]}="${n}"]`); if (!el) return null;
-  const a = parseFloat(el.style.left) / 100 * tlTotal(), span = k === 'f' ? fxSpan(x) : k === 'b' ? brTime(x) : null;
+function sliceRender(v, n) {   // a render is cut exactly at the playhead
+  const t = rnTime(v), cut = t ? r3(headT - t.a) : 0; if (!t || headT < t.a + 0.02 || headT > t.b - 0.02) return null;
+  return { k: 'b', n, name: `🧪 ${v.title || 'Render'}`, at: cut >= 0.1 && v.secs - cut >= 0.1 ? 0 : null, where: `at ${fmt(headT)}`,
+    do() { edit.visuals.splice(edit.visuals.indexOf(v), 1, { ...structuredClone(v), secs: cut }, { ...structuredClone(v), id: newId(), at: r3(srcAt(headT)), skip: r3(v.skip + cut), secs: r3(v.secs - cut) }); } };
+}
+function sliceable(k, n) {   // what a slice at the playhead would do to one text (t), effect (f) or render (b); null when it isn't there
+  const x = edit[SLICE[k]]?.[n]; if (!x) return null; if (k === 'b') return sliceRender(x, n);
+  const el = document.querySelector(`#tlInner .clip.t[data-${{ t: 'edit', f: 'fx' }[k]}="${n}"]`); if (!el) return null;
+  const a = parseFloat(el.style.left) / 100 * tlTotal(), span = k === 'f' ? fxSpan(x) : null;
   const ov = k === 't' ? P.overlay.filter(i => i.kind === 'gfx' && i.g === n) : [], from = span ? span.a ?? span[0] : ov.length ? Math.min(...ov.map(i => i.a)) : a, to = span ? span.b ?? span[1] : ov.length ? Math.max(...ov.map(i => i.b)) : a;
   if (headT < from + 0.02 || headT > to - 0.02) return null;
   const w = k === 't' ? gFirst(x) : x.word, u = x.until ?? (P.phrases.find(p => p.words.includes(w))?.words.at(-1) ?? w);
-  const name = k === 't' ? `Text “${gLabel(x)}”` : k === 'f' ? `✨ ${fxLabel(x.fx)}` : `🎞 ${x.title || brName(x.template)}`;
+  const name = k === 't' ? `Text “${gLabel(x)}”` : `✨ ${fxLabel(x.fx)}`;
   let at = null; for (let i = w + 1; i <= u; i++) if (!isCutW(i) && P.words[i] && (at == null || Math.abs(outTime(P.words[i].start) - headT) < Math.abs(outTime(P.words[at].start) - headT))) at = i;
   if (k === 'f' && fxInfo(x.fx)?.kind === 'pulse' && x.until == null) at = null;      // a flash or a hit: too short to cut
   return { k, n, name, at, do() {   // it's cut before the nearest word: that's what these hang on
     const part = partOf(x) || [w, u], one = { ...structuredClone(x), until: at - 1, part }, two = { ...structuredClone(x), word: at, until: u, part };
     if (k === 't') { if (x.lines) { delete two.word; two.lines.forEach(l => l.word = Math.max(l.word, at)); } two.items?.forEach(i => i.word = Math.max(i.word, at)); two.sound = 'none'; delete two.soundShift; }
     if (k === 'f') one.seed = two.seed = x.seed || n + 1;
-    if (k === 'b') two.id = null;
     edit[SLICE[k]][n] = one; edit[SLICE[k]].push(two);
   } };
 }
@@ -2374,7 +2374,7 @@ function doSlice(clip, list) {
   closeSlice(); const no = list.filter(i => i.at == null), yes = list.filter(i => i.at != null), why = clip ? sliceClip() : '', n = yes.length + (clip && !why ? 1 : 0);
   if (!n) return toast(why || `${no[0].name} can't be sliced: it's too short, or covers a single word.`);
   yes.forEach(i => i.do()); picked.clear(); changed();
-  toast(`Sliced ${n > 1 ? n + ' items' : yes.length ? `${yes[0].name} before “${P.words[yes[0].at].w}”` : 'the clip'}.${no.length ? ` ${no.length} too short to slice.` : ''} Ctrl+Z undoes it.`);
+  toast(`Sliced ${n > 1 ? n + ' items' : yes.length ? `${yes[0].name} ${yes[0].where || `before “${P.words[yes[0].at].w}”`}` : 'the clip'}.${no.length ? ` ${no.length} too short to slice.` : ''} Ctrl+Z undoes it.`);
 }
 function sliceAtHead() {   // what's selected; else the clip; else, with other things there too, ask which
   if (!P) return; if ($('#sliceMenu')) return closeSlice();
@@ -2557,7 +2557,7 @@ function txLook() {  // how the picked text looks now
 }
 let txSig = '';
 function txShow() {
-  const bar = $('#txBar'), show = !!P && step >= 2 && view !== 'final' && !!stl();
+  const bar = $('#txBar'), show = !!P && step >= 2 && view !== 'final' && !!stl() && !rnCur();
   if (bar.classList.contains('on') !== show) { bar.classList.toggle('on', show); layoutVideo(currentZoom()); }
   if (!show) { txTo = null; txSig = ''; return; }
   const to = txFind(); if (!to && !video.paused && txTo) return;   // between two captions while playing: don't flicker
@@ -2805,7 +2805,7 @@ async function save() {
   saving = false;
   if (ok) {
     edit.version = data.edit.version;
-    if (!dirty) { segs = data.segments; P.layouts = data.layouts; P.style = data.style; P.overlay = data.overlay; P.cues = data.cues; P.visuals = data.visuals; P.trans = data.trans; trShown = ''; fxNew(data.fx); P.brollCtx = data.brollCtx; previewState(data); if (JSON.stringify(edit.visuals) !== JSON.stringify(data.edit.visuals)) { edit.visuals = data.edit.visuals; lastSnap = snapOf(); } brDrop(); brShown = ''; liveKey = ''; renderTimeline(); }
+    if (!dirty) { segs = data.segments; P.layouts = data.layouts; P.style = data.style; P.overlay = data.overlay; P.cues = data.cues; P.visuals = data.visuals; P.trans = data.trans; trShown = ''; fxNew(data.fx); previewState(data); if (JSON.stringify(edit.visuals) !== JSON.stringify(data.edit.visuals)) { edit.visuals = data.edit.visuals; lastSnap = snapOf(); } brDrop(); brShown = ''; liveKey = ''; renderTimeline(); }
     status('Saved');
   } else if (code === 409) {
     toast('Your AI assistant just updated this edit, so it was reloaded.');
@@ -3045,7 +3045,7 @@ async function fxPoll(n) {   // which chunks are drawn, and which to draw next: 
     if (!ok || !P || P.name !== name || dirty || saving) return;
     if (data.fx) fxNew(data.fx);
     const got = new Set(data.ready); P.fx.chunks.forEach(c => { if (got.has(c.key)) c.ready = true; }); Object.assign(fxBad, data.errors);
-    const under = JSON.stringify(P.visuals);
+    const under = JSON.stringify([P.visuals, P.trans]);
     if (data.animations && fxAnim !== under && !brJob && !brFlat) { fxAnim = under; prepareAnimations('live'); }   // the animation under an effect comes first
   } finally { fxAsking = false; }
 }
@@ -3327,92 +3327,132 @@ $('#trAgain').onclick = playTr;
 $('#trDel').onclick = () => { fxStop(); trPut(null); toast('Transition removed. Ctrl+Z brings it back.'); };
 $('#trV').addEventListener('pointerdown', e => { if (e.target.closest('.join')) e.stopPropagation(); });
 
-// ================= ✨ Animated B-roll: animations over the picture (scripts/broll.py, drawn by editor/broll/scenes.js) =================
-let BRM = null, BRC = null, brLoading = null, brFlat = false;   // the scene module, the catalog; brFlat: 3D isn't available here
-function brReady() {
-  return brLoading = brLoading || Promise.all([import('/broll/scenes.js'), api('/api/broll/catalog')]).then(([m, c]) => { BRM = m; BRC = c.data; brFlat = !m.webglReady(); return m; }).catch(e => { brLoading = null; throw e; });
+// ================= 🧪 Render Lab: clips your own AI writes for you, and the lane above the video they go on =================
+// scripts/lab.py asks for and keeps clips, scripts/renders.py places them, editor/lab draws them in a sealed frame.
+let LabP = null, brFlat = false;   // the player module; brFlat: this browser can't use the graphics card right now
+const labReady = async () => { if (!LabP) { LabP = await import('/lab/player.js'); brFlat = !LabP.webgl(); } return LabP; };
+const labClips = new Map(), labGot = new Map();   // id -> promise of the clip, and the clips that arrived
+function labClip(id) {
+  if (!labClips.has(id)) labClips.set(id, api(`/api/lab/clip?id=${encodeURIComponent(id)}`).then(({ ok, data }) => { if (!ok) { labClips.delete(id); throw new Error(data.error || "That render didn't load."); } labGot.set(id, data); return data; }));
+  return labClips.get(id);
 }
-const brName = t => t === 'custom' ? 'Custom scene' : BRC?.templates[t]?.name || 'Animation';
-const brCut = v => v && (v.mode || 'cutaway') === 'cutaway' && v.enabled !== false;
-const brClash = (one, skip) => !brCut(one) ? null : (edit.visuals || []).find((v, i) => i !== skip && v !== one && brCut(v) && v.word <= one.until && one.word <= v.until) || null;
-function brTime(v) {  // same rule as resolve() in scripts/broll.py, on the live cuts: seconds in the edited video, or null
-  const part = partOf(v); if (part) {   // one piece of a sliced one
-    const { part: _, ...rest } = v, r = brTime({ ...rest, word: part[0], until: part[1] }); if (!r || !Array.from({ length: v.until - v.word + 1 }, (_, k) => v.word + k).some(i => !isCutW(i))) return null;
-    const a = v.word === part[0] ? r.a : outTime(P.words[v.word].start), b = v.until === part[1] ? r.b : outTime(P.words[v.until + 1].start); return b > a ? { ...r, a, b } : null;
+const NO_GPU = "Renders need the graphics card, which this browser can't use right now. Closing other tabs or restarting the browser often helps.";
+
+// ---- on the timeline: { clip, at (a moment of the take), secs, skip, box, volume } ----
+const isRender = v => !!v && v.v === 2 && typeof v.clip === 'string';
+const newId = () => 'b' + [...crypto.getRandomValues(new Uint8Array(4))].map(x => x.toString(16).padStart(2, '0')).join('');
+function rnTime(v) {   // same rule as items() in scripts/renders.py: seconds in the edited video, or null
+  if (!isRender(v)) return null; const a = outTime(v.at), b = Math.min(tlTotal(), a + v.secs); return b - a > 0.02 ? { a, b } : null;
+}
+function rnLanes() {   // [[index, time, lane]]: one that overlaps an earlier one goes on the lane above it, which is also how they're drawn
+  const out = [];
+  (edit?.visuals || []).forEach((v, n) => { const t = rnTime(v); if (!t) return; let lane = 0; for (const [, u, l] of out) if (t.a < u.b - 0.01 && u.a < t.b - 0.01) lane = Math.max(lane, l + 1); out.push([n, t, lane]); });
+  return out;
+}
+function rnDraw(pct) {   // the lanes above the video: there only when there's something on them
+  const L = rnLanes(), n = L.length ? Math.max(...L.map(x => x[2])) + 1 : 0; let html = '', names = '';
+  for (let k = n - 1; k >= 0; k--) {
+    html += `<div class="track">${L.filter(x => x[2] === k).map(([i, t]) => { const v = edit.visuals[i], off = v.enabled === false, snd = labGot.get(v.clip)?.sounds.length;
+      return `<div class="clip t b${off ? ' off' : ''}${v.id === rnSel ? ' cur' : ''}" data-vis="${i}" style="left:${pct(t.a)};width:calc(${pct(t.b - t.a)} - 2px)" title="Click to select, move or size it on the video · drag to move · drag a handle to trim · double-click to edit the render">${HDL}🧪 ${esc(v.title || 'Render')}${snd ? ' 🔊' : ''}</div>`; }).join('')}</div>`;
+    names += `<div>🧪 Renders${n > 1 ? ' ' + (k + 1) : ''}</div>`;
   }
-  const W = P.words, kept = []; if (!W[v.word]) return null;
-  for (let i = v.word; i <= Math.min(v.until ?? v.word, W.length - 1); i++) if (!isCutW(i)) kept.push(i);
-  if (!kept.length) return null;
-  let a = outTime(W[kept[0]].start), b = outTime(W[kept.at(-1)].end); const [t0, t1] = v.trim || [0, 0];
-  if (b - a - t0 - t1 >= 0.2) { a += t0; b -= t1; }
-  b = Math.min(b, tlTotal(), a + 30);
-  if (b - a < 0.02) return null;
-  return { a, b, emph: Math.max(0, (kept.includes(v.emph) ? outTime(W[v.emph].start) : a + (b - a) * .42) - a) };
+  $('#trB').innerHTML = html; $('#nmB').innerHTML = names;
+  const dock = 216 + 29 * n + 'px', M = document.querySelector('main'); if (M.style.getPropertyValue('--dock') !== dock) { M.style.setProperty('--dock', dock); setTimeout(() => layoutVideo(currentZoom()), 0); }
 }
-async function brScene(entry, out) {  // one scene ready to draw; custom ones come from the studio as small pictures
-  if (entry.template === 'transition') return trScene(entry, out);
-  if (entry.template !== 'custom') { await brReady(); return BRM.prepare(entry, { ...out, flat: out.flat || brFlat }); }
-  const n = Math.max(1, Math.min(120, Math.ceil(out.frames / out.fps * 10)));
-  const { ok, data } = await api(`/api/broll/still?${q()}`, { method: 'POST', body: JSON.stringify({ scene: entry.params.scene, frames: n, frame: out.shape || frameName() }) });
-  if (!ok) throw new Error(data.error || "Couldn't draw it.");
-  const pics = await Promise.all(data.frames.map(async b => createImageBitmap(await (await fetch('data:image/jpeg;base64,' + b)).blob())));
-  const cv = out.canvas; cv.width = out.w; cv.height = out.h; const c = cv.getContext('2d');
-  return { drawFrame(i) { c.drawImage(pics[Math.min(pics.length - 1, Math.floor(i / out.fps * data.fps))], 0, 0, out.w, out.h); }, dispose() { pics.forEach(p => p.close()); } };
+function rnPlan(dr, d) {   // dragging one: what it would become
+  const v = edit.visuals[dr.g], t = rnTime(v); if (!t) return null; const full = labGot.get(v.clip)?.seconds ?? v.skip + v.secs, near = x => { for (const s of [headT, ...rnJoins()]) if (Math.abs(s - x) < dr.spp * 7) return s; return x; };
+  if (dr.mode === 'move') { let a = near(t.a + d); if (a === t.a + d) a = near(t.a + d + v.secs) - v.secs; a = Math.max(0, Math.min(tlTotal() - 0.1, a)); return { label: `Starts at ${fmt(a)}`, any: Math.abs(a - t.a) > 0.005, apply: () => { v.at = r3(srcAt(a)); } }; }
+  if (dr.mode === 'start') { const by = Math.max(-v.skip, -t.a, Math.min(v.secs - 0.1, near(t.a + d) - t.a)); return { label: `Starts at ${fmt(t.a + by)} · ${(v.secs - by).toFixed(1)}s long`, any: Math.abs(by) > 0.005, apply: () => { v.at = r3(srcAt(t.a + by)); v.skip = r3(Math.max(0, v.skip + by)); v.secs = r3(v.secs - by); } }; }
+  const secs = Math.max(0.1, Math.min(full - v.skip, near(t.a + v.secs + d) - t.a)); return { label: `Ends at ${fmt(t.a + secs)} · ${secs.toFixed(1)}s long${secs >= full - v.skip - 0.005 ? ' (all of it)' : ''}`, any: Math.abs(secs - v.secs) > 0.005, apply: () => { v.secs = r3(secs); } };
 }
-// ---- live draft: each animation is drawn on its own canvas, then laid over the video in step with the playhead ----
+function rnJoins() { let acc = 0; return [0, ...segs.map(s => acc += s.end - s.start)]; }
+
+// ---- the selected one: its frame on the video, and its settings under it ----
+let rnSel = null, rnSig = '', rnMove = null;
+const rnCur = () => rnSel && (edit?.visuals || []).find(v => v.id === rnSel) || null;
+function rnPick(id) { rnSel = id; rnSig = ''; document.querySelectorAll('#trB .clip').forEach(c => c.classList.toggle('cur', edit.visuals[+c.dataset.vis]?.id === id)); if (id) { closeFx(); closeTr(); labClip(rnCur().clip).then(() => { rnSig = ''; }).catch(() => {}); } rnShow(headT); }
+function rnShow(T) {
+  const v = P && view === 'live' && step >= 2 ? rnCur() : null, t = v && rnTime(v), on = !!t && T >= t.a - 0.02 && T < t.b + 0.02, c = v && labGot.get(v.clip), sig = JSON.stringify([v, on, !!c]);
+  if (sig === rnSig) return; rnSig = sig;
+  const bar = $('#rnBar'); if (bar.classList.contains('on') !== !!v) { bar.classList.toggle('on', !!v); txSig = ''; txShow(); setTimeout(fitStage, 0); }
+  const box = $('#rnBox'); box.style.display = on ? 'block' : 'none'; if (!v) return;
+  const b = v.box, s = b.scale * 100; Object.assign(box.style, { width: s + '%', height: s + '%', left: b.x * 100 - s / 2 + '%', top: b.y * 100 - s / 2 + '%' });
+  $('#rnName').textContent = v.title || 'Render'; $('#rnSize').value = Math.round(s); $('#rnSizeV').textContent = Math.round(s) + '%'; $('#rnVolL').style.display = c && c.sounds.length ? '' : 'none'; $('#rnVol').value = Math.round(v.volume * 100); $('#rnVolV').textContent = v.volume ? Math.round(v.volume * 100) + '%' : 'off';
+  $('#rnFill').disabled = b.x === .5 && b.y === .5 && b.scale === 1;
+}
+$('#rnBox').onpointerdown = e => { const v = rnCur(); if (!v || e.button) return; e.preventDefault(); video.pause(); $('#rnBox').setPointerCapture(e.pointerId); const r = stage.getBoundingClientRect(); rnMove = { v, r, x: e.clientX, y: e.clientY, b: { ...v.box }, size: !!e.target.closest('i'), moved: false }; };
+$('#rnBox').onpointermove = e => {
+  const m = rnMove; if (!m) return; const dx = (e.clientX - m.x) / m.r.width, dy = (e.clientY - m.y) / m.r.height; if (!m.moved && Math.hypot(e.clientX - m.x, e.clientY - m.y) < 3) return; m.moved = true;
+  if (m.size) { const far = (x, y) => Math.hypot(x - m.r.left - m.b.x * m.r.width, y - m.r.top - m.b.y * m.r.height); m.v.box = { ...m.b, scale: r3(Math.max(.1, Math.min(2, m.b.scale * far(e.clientX, e.clientY) / Math.max(8, far(m.x, m.y))))) }; }
+  else { const snap = x => Math.abs(x - .5) < .015 ? .5 : r3(Math.max(-.5, Math.min(1.5, x))); m.v.box = { ...m.b, x: snap(m.b.x + dx), y: snap(m.b.y + dy) }; }
+};
+$('#rnBox').onpointerup = $('#rnBox').onpointercancel = () => { const m = rnMove; rnMove = null; if (m && m.moved) changed(); };
+$('#rnBox').ondblclick = () => rnEdit();
+$('#rnSize').oninput = e => { const v = rnCur(); if (v) v.box = { ...v.box, scale: +e.target.value / 100 }; }; $('#rnSize').onchange = () => changed();
+$('#rnVol').oninput = e => { const v = rnCur(); if (v) v.volume = +e.target.value / 100; }; $('#rnVol').onchange = () => changed();
+$('#rnFill').onclick = () => { const v = rnCur(); if (v) { v.box = { x: .5, y: .5, scale: 1 }; changed(); } };
+$('#rnDel').onclick = () => { const v = rnCur(); if (!v) return; edit.visuals = edit.visuals.filter(x => x !== v); rnPick(null); changed(); toast('Taken off the timeline. It stays in My renders. Ctrl+Z brings it back.'); };
+$('#rnEditBtn').onclick = () => rnEdit();
+async function rnEdit(v = rnCur()) { if (!v) return; try { const c = await labClip(v.clip); await openLab(); labLoad(c, v.id); labForm('edit'); } catch (e) { toast(e.message); } }
+
+// ---- live: each render is drawn by its own worker and laid over the video in step with the playhead ----
 const brLive = new Map(), visCan = $('#visCan');
 let brShown = '';
 function brGet(v) {
-  let s = brLive.get(v.key);
+  const [W, H] = FRAMES[frameName()], key = [v.clip, v.id, W].join(); let s = brLive.get(key);
   if (!s) {
-    s = { cv: document.createElement('canvas'), f: -1, scene: null, err: '' }; brLive.set(v.key, s);
-    brScene(v.entry, { canvas: s.cv, w: v.w, h: v.h, fps: v.fps, frames: v.frames, emph: v.emph, ctx: v.ctx }).then(x => { if (brLive.get(v.key) !== s) return x.dispose(); s.scene = x; brShown = ''; }).catch(e => { s.err = e.message || 'error'; brShown = ''; });
+    s = { cv: document.createElement('canvas'), scene: null, err: '', at: -1, tries: 0 }; brLive.set(key, s); const fps = P.video.fps || 30;
+    Promise.all([labReady(), labClip(v.clip)]).then(([L, c]) => { if (brFlat) throw new Error(NO_GPU); return L.prepare(c, { canvas: s.cv, w: W / 2, h: H / 2, fps, frames: Math.max(1, Math.round(c.seconds * fps)) }); })
+      .then(x => { if (brLive.get(key) !== s) return x.dispose(); s.scene = x; }).catch(e => { s.err = e.message === 'lost' ? 'the graphics driver restarted' : e.message || 'error'; });
   }
-  return s;
+  s.used = performance.now(); return s;
 }
-function brDrop(all) { const keep = new Set(all ? [] : (P?.visuals || []).map(v => v.key)); for (const [k, s] of brLive) if (!keep.has(k)) { s.scene && s.scene.dispose(); brLive.delete(k); } }
-function showVisual(tOut) {
-  const list = tOut < 0 || !P ? [] : (P.visuals || []), on = list.filter(v => tOut >= v.a - 1e-4 && tOut < v.b && edit.visuals?.[v.n]);
-  for (const v of list) if (tOut > v.a - 3 && tOut < v.b) brGet(v);   // get the next one ready early
-  if (brLive.size > 8) for (const [k, s] of brLive) if (!list.some(v => v.key === k && Math.abs(v.a - tOut) < 20)) { s.scene && s.scene.dispose(); brLive.delete(k); }
-  const at = on.map(v => [v, brGet(v), Math.max(0, Math.min(v.frames - 1, Math.round(tOut * v.fps) - v.f0 + (v.skip || 0)))]), sig = at.map(([v, s, f]) => v.key + f + !!s.scene + s.err).join();
+function brDrop(all) { const keep = new Set(all ? [] : (edit?.visuals || []).map(v => [v.clip, v.id, FRAMES[frameName()][0]].join())); for (const [k, s] of brLive) if (!keep.has(k)) { s.scene?.dispose(); brLive.delete(k); } }
+function showVisual(T) {
+  const all = T < 0 || !P ? [] : (edit.visuals || []).filter(v => isRender(v) && v.enabled !== false).map(v => [v, rnTime(v)]).filter(x => x[1]);
+  for (const [v, t] of all) if (T > t.a - 3 && T < t.b) brGet(v);   // get the next one ready early
+  if (brLive.size > 5) for (const [k, s] of brLive) if (performance.now() - s.used > 8000) { s.scene?.dispose(); brLive.delete(k); }
+  const fps = P?.video.fps || 30, on = all.filter(([, t]) => T >= t.a - 1e-4 && T < t.b).map(([v, t]) => {
+    const s = brGet(v), n = Math.max(0, Math.round(T * fps) - Math.round(t.a * fps) + Math.round(v.skip * fps));
+    if (s.scene) try { s.at = s.scene.show(n); } catch (e) { s.scene = null; if (s.tries++ < 2) brLive.delete([v.clip, v.id, FRAMES[frameName()][0]].join()); else s.err = e.message === 'lost' ? 'the graphics driver restarted' : e.message; }
+    return [v, s];
+  });
+  const sig = on.map(([v, s]) => [v.id, s.at, !!s.scene, s.err, v.box.x, v.box.y, v.box.scale].join()).join(';');
   if (sig === brShown) return; brShown = sig;
   visCan.style.display = on.length ? 'block' : 'none';
-  const wait = at.find(([, s]) => !s.scene); $('#visWait').style.display = wait ? 'flex' : 'none'; $('#visWait').classList.toggle('over', !!wait && wait[0].entry.mode === 'overlay');
-  if (wait) $('#visWait').textContent = wait[1].err ? `✨ This animation couldn't be shown: ${wait[1].err}` : '✨ Getting this animation ready…';
+  const wait = on.find(([, s]) => !s.scene || s.at < 0); $('#visWait').style.display = wait ? 'flex' : 'none';
+  if (wait) $('#visWait').textContent = wait[1].err ? `🧪 “${wait[0].title}” couldn't be shown: ${wait[1].err}` : '🧪 Getting this render ready…';
   if (!on.length) return;
-  if (visCan.width !== on[0].w || visCan.height !== on[0].h) { visCan.width = on[0].w; visCan.height = on[0].h; }
-  const c = visCan.getContext('2d'); c.clearRect(0, 0, visCan.width, visCan.height);
-  for (const [v, s, f] of at) if (s.scene) {
-    try { if (s.f !== f) { s.scene.drawFrame(f); s.f = f; } c.drawImage(s.cv, 0, 0); }
-    catch (e) { s.scene.dispose(); s.scene = null; s.err = ''; brLive.delete(v.key); if (BRM.webglLost()) brFlat = !BRM.webglReady(); brShown = ''; }   // the graphics driver restarted: set it up again
-  }
+  const [W, H] = FRAMES[frameName()].map(x => x / 2); if (visCan.width !== W || visCan.height !== H) { visCan.width = W; visCan.height = H; }
+  const c = visCan.getContext('2d'); c.clearRect(0, 0, W, H);
+  for (const [v, s] of on) if (s.scene && s.at >= 0) { const w = W * v.box.scale, h = H * v.box.scale; c.drawImage(s.cv, v.box.x * W - w / 2, v.box.y * H - h / 2, w, h); }
 }
 // ---- drawing the full-size clips a render needs, and handing them to the studio in order ----
 let brJob = null;
 function brProgress(html, cancel) { const p = $('#brPrep'); p.style.display = html ? 'flex' : 'none'; if (html) { $('#brPrepMsg').innerHTML = html; $('#brPrepX').style.display = cancel ? '' : 'none'; } }
 async function prepareAnimations(mode, flat = false) {  // true when every clip is there
-  if (brJob) { toast('Animations are already being prepared.'); return false; }
+  if (brJob) { toast('Renders are already being prepared.'); return false; }
   const job = brJob = { cancelled: false, token: '' }, name = P.name, nm = `name=${encodeURIComponent(name)}`; updateRenderButtons(true);
   $('#brPrepX').onclick = () => { job.cancelled = true; };
   const post = (u, body) => api(u, { method: 'POST', body, again: true });
   try {
-    brProgress('✨ Checking the animations…', true);
+    brProgress('🧪 Checking the renders…', true);
     if (mode === 'live') await flushSave();
-    const m = await post(`/api/broll/manifest?${nm}&mode=${mode}&flat=${flat ? 1 : 0}`); if (!m.ok) throw new Error(m.data.error);
+    const m = await post(`/api/clips/manifest?${nm}&mode=${mode}&flat=${flat ? 1 : 0}`); if (!m.ok) throw new Error(m.data.error);
     const todo = m.data.items.filter(i => !i.ready), all = todo.reduce((s, i) => s + i.frames, 0); let done = 0;
-    if (todo.length) await brReady();
-    if (!flat && brFlat && todo.some(i => i.entry.template === 'transition' || BRM.NEEDS_3D(i.entry))) {
+    if (todo.length) await labReady();
+    if (brFlat && todo.some(i => i.entry.template === 'render')) throw new Error(NO_GPU);
+    if (!flat && brFlat && todo.length) {
       brProgress('');
-      if (!confirm("This browser can't use the graphics card right now, so 3D phones and transitions can't be drawn as designed.\n\nOK: use the flat version of the phone and plain crossfades for this render.\nCancel: stop, so you can try again (closing other tabs or restarting the browser often helps).")) return false;
+      if (!confirm("This browser can't use the graphics card right now, so transitions can't be drawn as designed.\n\nOK: use plain crossfades for this render.\nCancel: stop, so you can try again (closing other tabs or restarting the browser often helps).")) return false;
       brJob = null; const r = await prepareAnimations(mode, true); return r && 'flat';
     }
     for (const [k, it] of todo.entries()) {
       if (job.cancelled) return false;
-      const st = await post(`/api/broll/start?${nm}&key=${it.key}`); if (!st.ok) throw new Error(st.data.error);
+      const st = await post(`/api/clips/start?${nm}&key=${it.key}`); if (!st.ok) throw new Error(st.data.error);
       if (st.data.ready) { done += it.frames; continue; }
       job.token = st.data.job;
-      const cv = document.createElement('canvas'), scene = it.entry.template === 'transition' ? await trScene(it.entry, { canvas: cv, w: it.w, h: it.h, key: it.key }) : await BRM.prepare(it.entry, { canvas: cv, w: it.w, h: it.h, fps: it.fps, frames: it.frames, emph: it.emph, ctx: it.ctx, read: true, flat: it.flat });
+      const cv = document.createElement('canvas'), scene = it.entry.template === 'transition' ? await trScene(it.entry, { canvas: cv, w: it.w, h: it.h, key: it.key }) : await LabP.prepare(await labClip(it.entry.clip), { canvas: cv, w: it.w, h: it.h, fps: it.fps, frames: it.frames, box: it.entry.box, read: true });
       try {
         const c = cv.getContext('2d'), size = it.w * it.h * 4; let sent = Promise.resolve({ ok: true });
         for (let f = 0; f < it.frames;) {
@@ -3420,186 +3460,133 @@ async function prepareAnimations(mode, flat = false) {  // true when every clip 
           for (let j = 0; j < n; j++, f++) { await scene.drawFrame(f); buf.set(c.getImageData(0, 0, it.w, it.h).data, j * size); }
           const r = await sent; if (!r.ok) throw new Error(r.data.error);      // one batch on its way while the next is drawn, never more
           if (job.cancelled) return false;
-          sent = post(`/api/broll/frames?job=${job.token}&first=${first}`, buf); done += n;
-          brProgress(`✨ Drawing animation ${k + 1} of ${todo.length} at ${it.w}×${it.h}: ${Math.round(done / all * 100)}%`, true);
+          sent = post(`/api/clips/frames?job=${job.token}&first=${first}`, buf); done += n;
+          brProgress(`${it.entry.template === 'render' ? '🧪 Drawing render' : '⧓ Drawing transition'} ${k + 1} of ${todo.length} at ${it.w}×${it.h}: ${Math.round(done / all * 100)}%`, true);
           await new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });   // let Cancel through
         }
         const r = await sent; if (!r.ok) throw new Error(r.data.error);
-        const e = await post(`/api/broll/finish?job=${job.token}`); if (!e.ok) throw new Error(e.data.error);
+        const e = await post(`/api/clips/finish?job=${job.token}`); if (!e.ok) throw new Error(e.data.error);
         job.token = '';
       } finally { scene.dispose(); cv.width = cv.height = 1; }
     }
     return true;
   } catch (e) {
-    const lost = BRM && BRM.webglLost(); if (lost) brFlat = !BRM.webglReady();
-    toast(lost ? 'The graphics driver restarted while drawing. Nothing was lost: click Render again.' : `Couldn't prepare the animations: ${e.message}`, 8000);
+    const lost = e.message === 'lost'; if (lost && LabP) brFlat = !LabP.webgl();
+    toast(lost ? 'The graphics driver restarted while drawing. Nothing was lost: click Render again.' : `Couldn't prepare the renders: ${e.message}`, 8000);
     return false;
   } finally {
-    if (job.token) post(`/api/broll/cancel?job=${job.token}`);
+    if (job.token) post(`/api/clips/cancel?job=${job.token}`);
     if (job.cancelled) toast('Stopped. Your last preview and export are untouched.');
     if (brJob === job) brJob = null;
     if (!brJob) { brProgress(''); updateRenderButtons(false); }
   }
 }
-addEventListener('pagehide', () => { if (brJob?.token) navigator.sendBeacon(`/api/broll/cancel?job=${brJob.token}`); });
-// ---- the dialog ----
-let BD = null, brCopy = null;   // BD: the draft being edited (nothing is saved until Apply); brCopy: an animation waiting to be placed on other words
-const brThumb = {};
-function brDefaults(t) { return structuredClone(Object.fromEntries(Object.entries(BRC.templates[t].params).map(([k, d]) => [k, d.default]))); }
-async function openBroll(index = null, from = null, onApply = null) {
-  if (!P) return;
-  try { await brReady(); } catch (e) { return toast("The animation tools didn't load. Reload the page and try again."); }
-  let v;
-  if (from) v = structuredClone(from);
-  else if (index != null) v = structuredClone(edit.visuals[index]);
-  else {
-    const ws = selWords(); if (!ws.length) return toast(selected.size ? 'Those phrases are cut. Select kept phrases.' : 'First click the phrase(s) the animation should cover.');
-    if (brCopy) { v = { ...structuredClone(brCopy), id: null, emph: null, trim: [0, 0] }; brCopy = null; }
-    else v = { id: null, template: 'phone_scroll', title: '', mode: 'cutaway', box: { x: .5, y: .5, scale: .6 }, seed: 1, enabled: true, trim: [0, 0], params: brDefaults('phone_scroll') };
-    v.word = ws[0]; v.until = ws.at(-1); v.emph = v.emph ?? brNumber(v.word, v.until);
-    if (v.template === 'phone_scroll' && !v.params.headline && v.emph != null) v.params.headline = brPhrase(v.emph, v.until);
-  }
-  if (BD) closeBroll();
-  BD = { v, index, onApply, shape: frameName(), run: 0, playing: true, t0: performance.now() };
-  if (view === 'live' && P.words[v.word]) { video.pause(); video.currentTime = P.words[v.word].start + .05; }
-  $('#brTitle').textContent = index != null || from ? `✨ ${v.title || brName(v.template)}` : '✨ Animated B-roll';
-  $('#brAskRow').style.display = AI && AI_SHORT[AI.active] && !onApply ? '' : 'none'; $('#brAsk').value = '';
-  $('#brAskBtn').textContent = `✨ ${index != null ? 'Change it' : 'Design it'} with ${AI_SHORT[AI?.active] || 'AI'}`;
-  $('#brDel').style.display = $('#brDup').style.display = $('#brOff').style.display = index != null ? '' : 'none';
-  $('#brOff').textContent = v.enabled === false ? 'Turn on' : 'Turn off'; $('#brApply').textContent = onApply ? 'Use this' : 'Apply';
-  brForm(); $('#brModal').classList.add('show'); brThumbs(); setTimeout(() => $('#brCards .on')?.focus(), 60);
+addEventListener('pagehide', () => { if (brJob?.token) navigator.sendBeacon(`/api/clips/cancel?job=${brJob.token}`); });
+// ---- the lab itself: describe, create, preview, then insert it or edit it ----
+let LB = { list: [], styles: [], cur: null, form: 'new', swap: null, busy: null, scene: null, playing: false, t: 0, run: 0 };
+const labPicked = n => document.querySelector(`#lab input[name="${n}"]:checked`)?.value;
+const labSet = (n, v) => { const i = document.querySelector(`#lab input[name="${n}"][value="${v}"]`); if (i) i.checked = true; };
+async function openLab() {
+  video.pause(); $('#lab').classList.add('show'); labMsg(LB.busy ? null : '');
+  const { ok, data } = await api('/api/lab/list'); if (!ok) return labMsg(`<span class="bad">${esc(data.error || "Render Lab didn't load.")}</span>`);
+  LB.list = data.clips; if (!LB.styles.length) { LB.styles = data.styles; labStyles(); }
+  labStrip(); labStage(); if (!LB.busy) { labForm(LB.form); setTimeout(() => $('#labAsk').focus(), 50); }
+  try { await labReady(); if (brFlat) labMsg(`<span class="bad">${esc(NO_GPU)}</span>`); } catch { labMsg('<span class="bad">The Render Lab player didn\'t load. Reload the page.</span>'); }
 }
-const NUMW = /\d|^(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|half|double|percent)\b/i;
-const brNumber = (a, b) => { for (let i = a; i <= b; i++) if (!isCutW(i) && NUMW.test(P.words[i].w.trim())) return i; return null; };
-const brPhrase = (i, b) => P.words.slice(i, Math.min(b, i + 1) + 1).map(w => w.w.trim()).join(' ').replace(/[.,!?;:]+$/, '').slice(0, 40);
-function brThumbs() {  // little pictures of each template, drawn once by the real engine
-  Object.keys(BRC.templates).filter(t => t !== 'custom' && !brThumb[t]).reduce((p, t) => p.then(async () => {
-    const cv = document.createElement('canvas'), ex = BRC.templates[t].example || {};
-    try { const s = await BRM.prepare({ template: t, mode: 'cutaway', seed: 3, params: { ...brDefaults(t), ...ex } }, { canvas: cv, w: 216, h: 216, fps: 30, frames: 120, emph: 40, ctx: { ...P.brollCtx, cap: null }, flat: brFlat }); s.drawFrame(100); brThumb[t] = cv.toDataURL('image/jpeg', .85); s.dispose(); } catch { return; }
-    const im = document.querySelector(`#brCards [data-t="${t}"] img`); if (im) im.src = brThumb[t];
-  }), Promise.resolve());
+function closeLab() { $('#lab').classList.remove('show'); labPlay(false); }
+function labStyles() {
+  $('#labStyles').innerHTML = [...LB.styles, { id: '', name: 'My video\'s look', about: 'The colors and fonts of this video\'s style' }].map(s => `<label title="${esc(s.about)}"><input type="radio" name="labStyle" value="${s.id}"><span><i style="background:${s.colors ? `linear-gradient(135deg, ${s.colors.paper} 38%, ${s.colors.accent} 38% 70%, ${s.colors.accent2} 70%)` : 'linear-gradient(135deg, #3a3f47, #8a9099)'}"></i>${esc(s.name)}</span></label>`).join('');
+  labSet('labStyle', localStorage.labStyle ?? LB.styles[0]?.id ?? '');
 }
-function brForm() {
-  const v = BD.v, cat = BRC.templates[v.template], W = P.words;
-  $('#brCards').innerHTML = Object.entries(BRC.templates).filter(([t]) => t !== 'custom' || v.template === 'custom').map(([t, c]) => `<button type="button" role="radio" aria-checked="${t === v.template}" class="${t === v.template ? 'on' : ''}" data-t="${t}" title="${esc(c.about)}"><img alt="" src="${brThumb[t] || 'data:,'}"><span>${esc(c.name)}</span></button>`).join('');
-  const opts = sel => { let s = ''; for (let i = Math.max(0, v.word - 40); i <= Math.min(W.length - 1, v.until + 40); i++) if (!isCutW(i) || i === sel) s += `<option value="${i}"${i === sel ? ' selected' : ''}>${esc(W[i].w.trim())} (${fmt(outTime(W[i].start))})</option>`; return s; };
-  $('#brFrom').innerHTML = opts(v.word); $('#brTo').innerHTML = opts(v.until);
-  $('#brEmph').innerHTML = `<option value="">a natural spot</option>` + Array.from({ length: v.until - v.word + 1 }, (_, k) => v.word + k).filter(i => !isCutW(i) || i === v.emph).map(i => `<option value="${i}"${i === v.emph ? ' selected' : ''}>${esc(W[i].w.trim())}</option>`).join('');
-  $('#brT0').value = v.trim?.[0] || 0; $('#brT1').value = v.trim?.[1] || 0;
-  document.querySelectorAll('#brMode button').forEach(b => { b.classList.toggle('on', b.dataset.m === v.mode); b.disabled = v.template === 'custom' && b.dataset.m === 'overlay'; });
-  $('#brPos').style.display = v.mode === 'overlay' ? '' : 'none'; brPosShow();
-  const row = (k, d, val, p) => {
-    const id = `brp-${p}`, a = `id="${id}" data-p="${p}"`, h = d.help ? ` title="${esc(d.help)}"` : '';
-    if (d.type === 'bool') return `<label class="brRow"${h}><span>${esc(d.label)}</span><input type="checkbox" ${a}${val ? ' checked' : ''}></label>`;
-    if (d.type === 'choice') return `<label class="brRow"${h}><span>${esc(d.label)}</span><select ${a}>${d.options.map(o => `<option${o === val ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
-    if (d.type === 'number') return `<label class="brRow"${h}><span>${esc(d.label)}</span><input type="number" ${a} min="${d.min}" max="${d.max}" step="${d.step === 1 ? 1 : 'any'}" value="${val}"></label>`;
-    if (d.type === 'color') return `<div class="brRow"${h}><span>${esc(d.label)}</span><span class="brColor"><input type="color" ${a} value="${val || P.brollCtx.colors.accent}" aria-label="${esc(d.label)}"><button type="button" data-pc="${p}" class="${val ? '' : 'on'}" title="Follow the video's style">Style</button><button type="button" data-pn="${p}" title="Neon blue">Neon blue</button></span></div>`;
-    if (d.type === 'texts') return `<label class="brRow tall"${h}><span>${esc(d.label)} <i>one per line, ${d.min} to ${d.max}</i></span><textarea ${a} rows="${Math.min(5, Math.max(2, val.length))}">${esc(val.join('\n'))}</textarea></label>`;
-    if (d.type === 'rows') return `<div class="brRow tall"${h}><span>${esc(d.label)}</span><div>${val.map((r, i) => `<div class="brLine">${Object.entries(d.fields).map(([f, fd]) => `<input ${fd.type === 'number' ? `type="number" step="any" min="${fd.min}" max="${fd.max}"` : `maxlength="${fd.max}"`} data-p="${p}" data-i="${i}" data-f="${f}" value="${esc(r[f])}" placeholder="${esc(fd.label)}" aria-label="${esc(fd.label)} ${i + 1}">`).join('')}<button type="button" data-rx="${p}" data-i="${i}" title="Remove this line"${val.length <= d.min ? ' disabled' : ''}>✕</button></div>`).join('')}<button type="button" data-ra="${p}"${val.length >= d.max ? ' disabled' : ''}>＋ Add</button></div></div>`;
-    return `<label class="brRow"${h}><span>${esc(d.label)}</span><input type="text" ${a} maxlength="${d.max}" value="${esc(val)}"></label>`;
-  };
-  $('#brParams').innerHTML = v.template === 'custom' ? brCustomFields() : Object.entries(cat.params).map(([k, d]) => row(k, d, v.params[k], k)).join('');
-  brShapes(); brPreview();
+function labForm(mode) {   // 'new' or 'edit' (the clip in the preview)
+  LB.form = mode === 'edit' && LB.cur ? 'edit' : 'new'; const c = LB.form === 'edit' ? LB.cur : null;
+  $('#labHead').textContent = c ? `✎ Edit “${c.title}”` : 'Describe your clip'; $('#labAsk').placeholder = c ? 'What should change? e.g. make the number bigger and let it land harder' : 'e.g. the number 68% growing out of a bar chart, then the words quit in week one';
+  $('#labGo').textContent = c ? '✨ Update render' : '✨ Create render'; $('#labNew').style.display = c ? '' : 'none';
+  if (c) { labSet('labSecs', c.seconds); labSet('labBack', c.clear ? 'clear' : 'full'); labSet('labStyle', c.style); $('#labSound').checked = c.sounds.length > 0; $('#labAsk').value = ''; $('#labAsk').focus(); }
 }
-// words and numbers inside a custom scene can be changed here; its layout is changed by asking the AI
-const VIS_TEXT = ['text', 'title', 'name', 'label', 'prefix', 'suffix', 'clock'], VIS_NUM = ['from', 'to', 'value'];
-function visFields(o, path = [], out = []) {
-  if (Array.isArray(o)) o.forEach((x, i) => visFields(x, [...path, i], out));
-  else if (o && typeof o === 'object') for (const k of Object.keys(o)) { if ((VIS_TEXT.includes(k) && typeof o[k] === 'string') || (VIS_NUM.includes(k) && typeof o[k] === 'number')) out.push([...path, k]); else if (typeof o[k] === 'object') visFields(o[k], [...path, k], out); }
-  return out;
+let labTick = 0;
+function labMsg(html) { if (html !== null) $('#labMsg').innerHTML = html; $('#labGo').disabled = !!LB.busy; $('#labEdit').disabled = !!LB.busy; }
+function labBusy(text) {
+  clearInterval(labTick); if (!text) { labMsg(''); return; }
+  const show = () => { const s = Math.round((Date.now() - LB.busy.t0) / 1000); $('#labClock') && ($('#labClock').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); };
+  labMsg(`<span class="spin"></span> ${esc(text)} <b id="labClock"></b> <a href="#" id="labStop">Cancel</a><br><span class="hint">You can close Render Lab and keep editing. It tells you when the render is ready.</span>`);
+  $('#labStop').onclick = e => { e.preventDefault(); if (LB.busy) LB.busy.stop = true; api('/api/lab/cancel', { method: 'POST', body: '{}' }); }; show(); labTick = setInterval(show, 500);
 }
-const visGet = p => p.reduce((o, k) => o[k], BD.v.params.scene);
-function brCustomFields() { return visFields(BD.v.params.scene).slice(0, 40).map((p, i) => `<label class="brRow"><span>${esc(p.at(-1))}</span><input data-vf="${i}" type="${typeof visGet(p) === 'number' ? 'number' : 'text'}" step="any" value="${esc(visGet(p))}"></label>`).join('') || '<div class="hint">Ask the AI to change this one.</div>'; }
-function brShapes() { document.querySelectorAll('#brShapes button').forEach(b => { b.classList.toggle('on', b.dataset.s === BD.shape); b.setAttribute('aria-pressed', b.dataset.s === BD.shape); }); $('#brStage').style.aspectRatio = FRAMES[BD.shape].join('/'); $('#brStage').dataset.shape = BD.shape; }
-function brPosShow() { const b = BD.v.box; $('#brX').value = Math.round(b.x * 100); $('#brY').value = Math.round(b.y * 100); $('#brS').value = Math.round(b.scale * 100); }
-async function brPreview(soon) {  // (re)build the preview from the draft
-  clearTimeout(BD.timer); if (soon) { BD.timer = setTimeout(() => BD && brPreview(), 250); return; }
-  const d = BD, run = ++d.run, tm = brTime(d.v), msg = $('#brMsg'); msg.innerHTML = '';
-  if (!tm) { msg.innerHTML = 'All of these words are cut, so it won\'t show until some come back.'; $('#brDur').textContent = ''; return; }
-  const fps = P.video.fps || 30, dur = tm.b - tm.a, [w, h] = FRAMES[d.shape], k = 540 / Math.min(w, h);
-  $('#brDur').textContent = `${dur.toFixed(1)}s, ${fmt(tm.a)} to ${fmt(tm.b)}`;
-  $('#brQuote').textContent = '“' + P.words.slice(d.v.word, d.v.until + 1).filter((_, i) => !isCutW(d.v.word + i)).map(x => x.w.trim()).join(' ').slice(0, 160) + '”';
-  const cv = document.createElement('canvas'), started = performance.now();
+const labShapes = () => { const f = frameName(); return [FRAMES[f], ...Object.keys(FRAMES).filter(k => k !== f).map(k => FRAMES[k])]; };
+$('#labGo').onclick = async () => {
+  const request = $('#labAsk').value.trim(); if (!request) { $('#labAsk').focus(); return labMsg('Write what you\'d like to see first.'); } if (LB.busy) return;
+  const from = LB.form === 'edit' ? LB.cur : null, swap = from ? LB.swap : null, job = LB.busy = { t0: Date.now(), stop: false }, who = AI_SHORT[AI?.active] || 'Your AI';
+  const body = { request, name: P?.name, style: labPicked('labStyle'), seconds: +labPicked('labSecs'), clear: labPicked('labBack') === 'clear', sound: $('#labSound').checked, shape: frameName(), from: from?.id }; localStorage.labStyle = body.style;
+  const end = html => { LB.busy = null; labBusy(''); labMsg(html); };
   try {
-    const s = await brScene(d.v, { canvas: cv, w: Math.round(w * k), h: Math.round(h * k), fps, frames: Math.max(1, Math.round(dur * fps)), emph: Math.round(tm.emph * fps), ctx: P.brollCtx, shape: d.shape });
-    if (BD !== d || run !== d.run) return s.dispose();
-    d.scene && d.scene.dispose(); Object.assign(d, { scene: s, cv, fps, frames: Math.max(1, Math.round(dur * fps)), f: -1, ready: Math.round(performance.now() - started) });
-  } catch (e) { if (BD === d && run === d.run) msg.innerHTML = `<span class="bad">${esc(e.message)}</span>`; return; }
-  const three = BRM.NEEDS_3D(d.v);
-  $('#brEngine').textContent = d.v.template === 'custom' ? 'Custom scene, previewed at 10 pictures a second' : three && brFlat ? "Flat version: 3D isn't available in this browser right now" : three ? '3D version' : 'Drawn version';
-  const c = brClash(d.v, d.index); if (c && !d.onApply) brClashMsg(c);
-  if (!d.raf) brLoop(d);
+    await labReady(); if (brFlat) return end(`<span class="bad">${esc(NO_GPU)}</span>`);
+    let problem = null;
+    for (let go = 0; go < 3; go++) {   // when the player's check finds something wrong, the AI gets to fix it, twice at most
+      labBusy(go ? `${who} is fixing a problem the check found (try ${go + 1} of 3)…` : `${who} is ${from ? 'changing' : 'making'} your render…`);
+      const { data } = await api('/api/lab/ask', { method: 'POST', body: JSON.stringify({ ...body, problem }) });
+      if (job.stop) return end('Stopped. Nothing was made.');
+      if (data.needsSignIn) { end(''); return signInRow($('#labMsg'), data.needsSignIn, data.error); }
+      if (!data.ok) return end(`<span class="bad">${esc(data.error || "It didn't answer.")}</span>${data.needsAi ? ' <button type="button" onclick="closeLab(); openSettings()">Open ⚙ Settings</button>' : ''}`);
+      if (data.answer) return end(`<b>${esc(who)} replied:</b> ${esc(data.answer)}`);
+      problem = data.problem || null; let thumb = '';
+      if (!problem) { labBusy('Checking that it draws well…'); try { thumb = await LabP.check(data.clip, labShapes()); } catch (e) { if (e.message === 'lost') throw new Error('The graphics driver restarted. Click Create again.'); problem = { error: e.message, code: data.clip.code }; } }
+      if (job.stop) return end('Stopped. Nothing was made.');
+      if (problem) { console.info('Render Lab check:', problem.error); continue; }
+      const r = await api('/api/lab/save', { method: 'POST', body: JSON.stringify({ clip: data.clip, thumb, parent: from?.id, by: data.assistant }) }); if (!r.ok) return end(`<span class="bad">${esc(r.data.error)}</span>`);
+      const c = r.data.clip; labClips.set(c.id, Promise.resolve(c)); labGot.set(c.id, c); LB.list.unshift(c); end(`<span class="good">Ready. Insert it, or edit it.</span>`); labLoad(c, swap); labForm('new'); $('#labAsk').value = ''; labStrip();
+      if (!$('#lab').classList.contains('show')) { labPlay(false); toast(`🧪 “${c.title}” is ready in Render Lab.`, 8000); }
+      return;
+    }
+    end(`<span class="bad">It didn't come out right after three tries. Try describing it more simply.</span><br><span class="hint">Last problem: ${esc(problem.error)}</span>`);
+  } catch (e) { end(`<span class="bad">${esc(e.message || "That didn't work.")}</span>`); }
+};
+$('#labAsk').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('#labGo').click(); } });
+async function labLoad(c, swap = null) {   // into the preview, and play it
+  const run = ++LB.run; if (c.code == null) try { c = await labClip(c.id); } catch (e) { return toast(e.message); } if (run !== LB.run) return;
+  LB.scene?.dispose(); LB.scene = null; labPlay(false); LB.t = 0; LB.cur = c; LB.swap = swap; labStage(); labStrip();
+  const [W, H] = FRAMES[frameName()], k = 540 / Math.min(W, H), s = { w: Math.round(W * k), h: Math.round(H * k), fps: 30, frames: c.seconds * 30 };
+  try { const x = await (await labReady()).prepare(c, { canvas: $('#labCan'), ...s }); if (run !== LB.run) return x.dispose(); LB.scene = x; labPlay(true); }
+  catch (e) { if (run === LB.run) $('#labInfo').innerHTML = `<span class="bad">${esc(brFlat ? NO_GPU : e.message)}</span>`; }
 }
-function brClashMsg(c) {
-  $('#brMsg').innerHTML = `<span class="bad">“${esc(c.title || 'Another animation')}” already covers some of these words.</span> <button type="button" id="brSwap">Replace it with this one</button>`;
-  $('#brSwap').onclick = () => { BD.swap = true; $('#brApply').click(); };
+function labStage() {
+  const c = LB.cur, [W, H] = FRAMES[frameName()]; $('#labStage').style.aspectRatio = `${W} / ${H}`; $('#labStage').classList.toggle('tall', H > W); $('#labView').classList.toggle('none', !c); if (!c) return;
+  $('#labStage').classList.toggle('clear', c.clear); $('#labInfo').textContent = [c.title, `${c.seconds}s`, LB.styles.find(s => s.id === c.style)?.name || 'My video\'s look', c.clear ? 'see-through' : 'full background', c.sounds.length ? 'with sound' : 'no sound'].join(' · ');
+  $('#labIn').disabled = !P; $('#labIn').title = P ? 'Puts it above your video at the playhead. Your own sound keeps playing.' : 'Open a video first'; $('#labSwap').style.display = LB.swap && P && (edit.visuals || []).some(v => v.id === LB.swap && v.clip !== c.id) ? '' : 'none';
 }
-function brLoop(d) {
-  if (BD !== d) return; d.raf = requestAnimationFrame(() => brLoop(d));
-  if (!d.scene) return;
-  if (d.playing) { d.at = ((performance.now() - d.t0) / 1000) % (d.frames / d.fps + .4); $('#brScrub').value = Math.min(1000, d.at * d.fps / d.frames * 1000); }
-  const f = Math.min(d.frames - 1, Math.floor((d.at || 0) * d.fps)); if (f === d.f && !d.redraw) return; d.f = f; d.redraw = false;
-  const out = $('#brCan'), c = out.getContext('2d'); if (out.width !== d.cv.width || out.height !== d.cv.height) { out.width = d.cv.width; out.height = d.cv.height; }
-  try { d.scene.drawFrame(f); } catch (e) { d.scene = null; brFlat = !BRM.webglReady(); brPreview(); return; }
-  c.fillStyle = '#23262d'; c.fillRect(0, 0, out.width, out.height);
-  if (d.v.mode === 'overlay' && video.videoWidth) { const s = Math.max(out.width / video.videoWidth, out.height / video.videoHeight), w = video.videoWidth * s, h = video.videoHeight * s; try { c.drawImage(video, (out.width - w) * (edit.cropX ?? .5), (out.height - h) / 2, w, h); } catch {} }
-  c.drawImage(d.cv, 0, 0);
-  const cap = P.brollCtx.cap, band = $('#brCap'); band.style.display = cap ? '' : 'none'; if (cap) { band.style.top = (cap.y - cap.h / 2) * 100 + '%'; band.style.height = cap.h * 100 + '%'; }
+function labPlay(on) {
+  if (LB.playing === on) return; LB.playing = on; $('#labPlay').textContent = on ? '⏸' : '▶'; if (!on) return;
+  if (LB.cur && LB.t >= LB.cur.seconds - 0.05) LB.t = 0; let was = performance.now(), last = LB.t - 1e-3;
+  const loop = now => {
+    const c = LB.cur, s = LB.scene; if (!LB.playing) return; if (!c || !s || !$('#lab').classList.contains('show')) { LB.playing = false; $('#labPlay').textContent = '▶'; return; }
+    LB.t += Math.min(.1, (now - was) / 1000); was = now;
+    c.sounds.forEach(x => x.at > last && x.at <= LB.t && playSfx(x.name, 10 ** (x.gain / 20))); last = LB.t;
+    if (LB.t > c.seconds + .6) { LB.t = 0; last = -1e-3; }
+    labDraw(); requestAnimationFrame(loop);
+  }; requestAnimationFrame(loop);
 }
-function closeBroll() { if (!BD) return; clearTimeout(BD.timer); cancelAnimationFrame(BD.raf); BD.scene && BD.scene.dispose(); BD = null; $('#brModal').classList.remove('show'); }
-$('#brCards').onclick = e => { const b = e.target.closest('[data-t]'); if (!b || b.dataset.t === BD.v.template) return; const old = BD.v.params, t = b.dataset.t; BD.v.template = t; BD.v.title = ''; BD.v.params = brDefaults(t); for (const k of ['accent', 'background', 'motion']) if (old[k] != null) BD.v.params[k] = old[k]; const n = BD.v.emph; if (t === 'phone_scroll' && n != null) BD.v.params.headline = brPhrase(n, BD.v.until); brForm(); $(`#brCards [data-t="${t}"]`).focus(); };
-$('#brCards').onkeydown = e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const l = [...$('#brCards').children], i = l.findIndex(x => x.dataset.t === BD.v.template); l[(i + d + l.length) % l.length].click(); };
-$('#brParams').oninput = e => {
-  const el = e.target, v = BD.v; if (el.dataset.vf) { const p = visFields(v.params.scene)[+el.dataset.vf], num = typeof visGet(p) === 'number'; if (num && el.value === '') return; p.slice(0, -1).reduce((o, k) => o[k], v.params.scene)[p.at(-1)] = num ? +el.value : el.value; return brPreview(true); }
-  const k = el.dataset.p; if (!k) return; const d = BRC.templates[v.template].params[k], numOk = (x, f) => { const n = Math.max(f.min, Math.min(f.max, +x)); return f.step === 1 ? Math.round(n) : n; };
-  if (el.type === 'number' && (el.value === '' || !isFinite(+el.value))) return;
-  if (d.type === 'rows') { const f = d.fields[el.dataset.f]; v.params[k][+el.dataset.i][el.dataset.f] = f.type === 'number' ? numOk(el.value, f) : el.value; }
-  else if (d.type === 'texts') { const l = el.value.split('\n').map(x => x.trim().slice(0, d.length)).filter(Boolean); if (l.length < d.min) return; v.params[k] = l.slice(0, d.max); }
-  else v.params[k] = d.type === 'bool' ? el.checked : d.type === 'number' ? numOk(el.value, d) : el.value;
-  if (d.type === 'color') document.querySelector(`[data-pc="${k}"]`).classList.remove('on');
-  brPreview(true);
+function labDraw() { const c = LB.cur; if (!c || !LB.scene) return; const f = Math.min(c.seconds * 30 - 1, Math.floor(LB.t * 30)); $('#labScrub').value = f / (c.seconds * 30 - 1) * 1000; try { LB.scene.show(f); } catch (e) { LB.scene = null; $('#labInfo').innerHTML = `<span class="bad">${esc(e.message === 'lost' ? 'The graphics driver restarted. Click the render again.' : e.message)}</span>`; } }
+$('#labPlay').onclick = () => labPlay(!LB.playing);
+$('#labScrub').oninput = e => { labPlay(false); if (!LB.cur) return; LB.t = +e.target.value / 1000 * (LB.cur.seconds - 1 / 30) + 1e-4; const go = n => { labDraw(); if (n && !LB.playing) requestAnimationFrame(() => go(n - 1)); }; go(12); };
+function labStrip() {
+  $('#labStrip').innerHTML = LB.list.length ? LB.list.map(c => `<div class="labCard${c.id === LB.cur?.id ? ' on' : ''}"><button type="button" data-lab="${c.id}" title="${esc(c.request)}"><img alt="" loading="lazy" src="/api/lab/thumb?id=${c.id}"><span>${esc(c.title)}</span><small>${c.seconds}s${c.sounds.length ? ' 🔊' : ''}${c.clear ? ' ◱' : ''}</small></button><button type="button" class="x" data-labx="${c.id}" title="Take it out of this list. Videos that use it keep it." aria-label="Take ${esc(c.title)} out of the list">✕</button></div>`).join('') : '<span class="hint">Nothing here yet. Renders you make are kept on this computer and can go on any of your videos.</span>';
+}
+$('#labStrip').onclick = async e => {
+  const x = e.target.closest('[data-labx]')?.dataset.labx, i = e.target.closest('[data-lab]')?.dataset.lab;
+  if (x) { const { ok } = await api('/api/lab/hide', { method: 'POST', body: JSON.stringify({ id: x }) }); if (ok) { LB.list = LB.list.filter(c => c.id !== x); if (LB.cur?.id === x) { LB.run++; LB.scene?.dispose(); LB.scene = null; LB.cur = null; labPlay(false); labStage(); if (!LB.busy) labForm('new'); } labStrip(); } }
+  else if (i) { LB.t = 0; labPlay(false); await labLoad(LB.list.find(c => c.id === i)); if (!LB.busy) labForm('new'); }
 };
-$('#brParams').onclick = e => {
-  const el = e.target, v = BD.v; let k;
-  if (k = el.dataset.pc) v.params[k] = ''; else if (k = el.dataset.pn) { v.params[k] = '#168BFF'; v.params.background = 'neon'; }
-  else if (k = el.dataset.rx) v.params[k].splice(+el.dataset.i, 1);
-  else if (k = el.dataset.ra) { const d = BRC.templates[v.template].params[k]; v.params[k].push(Object.fromEntries(Object.entries(d.fields).map(([f, fd]) => [f, fd.default]))); }
-  else return; brForm();
+$('#labEdit').onclick = () => labForm('edit');
+$('#labNew').onclick = () => { labForm('new'); $('#labAsk').value = ''; $('#labAsk').focus(); };
+$('#labIn').onclick = () => {
+  const c = LB.cur; if (!c || !P) return; if (view !== 'live') setView('live');
+  const T = Math.max(0, Math.min(headT, tlTotal() - .5)), v = { id: newId(), v: 2, clip: c.id, title: c.title, at: r3(srcAt(T)), secs: c.seconds, skip: 0, box: { x: .5, y: .5, scale: 1 }, volume: 1, enabled: true };
+  edit.visuals = [...(edit.visuals || []), v]; closeLab(); if (step < 2) setStep(3); changed(); rnPick(v.id); seekOut(Math.min(tlTotal() - .05, T + 0.01));
+  toast(`On a new lane above your video, from ${fmt(T)}. Your own sound keeps playing.${c.clear ? ' Drag it on the video to move it, or its corner to size it.' : ''}`, 7000);
 };
-for (const [id, k] of [['#brFrom', 'word'], ['#brTo', 'until'], ['#brEmph', 'emph']]) $(id).onchange = e => { const v = BD.v; v[k] = e.target.value === '' ? null : +e.target.value; if (v.until < v.word) k === 'word' ? v.until = v.word : v.word = v.until; if (v.emph != null && (v.emph < v.word || v.emph > v.until)) v.emph = null; brForm(); };
-for (const [id, i] of [['#brT0', 0], ['#brT1', 1]]) $(id).oninput = e => { const x = Math.max(0, Math.min(30, +e.target.value || 0)); BD.v.trim = [...(BD.v.trim || [0, 0])]; BD.v.trim[i] = x; brPreview(true); };
-for (const [id, k, lo, hi] of [['#brX', 'x', 0, 1], ['#brY', 'y', 0, 1], ['#brS', 'scale', .2, 1.5]]) $(id).oninput = e => { BD.v.box = { ...BD.v.box, [k]: Math.max(lo, Math.min(hi, +e.target.value / 100)) }; brPreview(true); };
-$('#brMode').onclick = e => { const m = e.target.dataset.m; if (!m || e.target.disabled) return; BD.v.mode = m; BD.v.box = BD.v.box || { x: .5, y: .5, scale: .6 }; brForm(); };
-$('#brShapes').onclick = e => { if (!e.target.dataset.s) return; BD.shape = e.target.dataset.s; brShapes(); brPreview(); };
-$('#brPlay').onclick = () => { BD.playing = !BD.playing; if (BD.playing) BD.t0 = performance.now() - (BD.at || 0) * 1000; $('#brPlay').textContent = BD.playing ? '⏸' : '▶'; };
-$('#brScrub').oninput = e => { BD.playing = false; $('#brPlay').textContent = '▶'; BD.at = +e.target.value / 1000 * (BD.frames - 1) / BD.fps + 1e-4; };
-$('#brVary').onclick = () => { BD.v.seed = (BD.v.seed || 1) % 9999 + 1; brPreview(); };
-$('#brStage').onpointerdown = e => { if (BD.v.mode !== 'overlay') return; e.preventDefault(); $('#brStage').setPointerCapture(e.pointerId); const r = $('#brStage').getBoundingClientRect(), b = { ...BD.v.box }, x0 = e.clientX, y0 = e.clientY;
-  $('#brStage').onpointermove = m => { BD.v.box = { ...b, x: Math.max(0, Math.min(1, b.x + (m.clientX - x0) / r.width)), y: Math.max(0, Math.min(1, b.y + (m.clientY - y0) / r.height)) }; brPosShow(); if (BD.scene) { BD.redraw = true; } brPreview(true); };
-  $('#brStage').onpointerup = () => { $('#brStage').onpointermove = $('#brStage').onpointerup = null; brPreview(); }; };
-$('#brCancel').onclick = closeBroll;
-$('#brDel').onclick = () => { edit.visuals.splice(BD.index, 1); closeBroll(); changed(); toast('Animation removed. Ctrl+Z brings it back.'); };
-$('#brOff').onclick = () => { const v = { ...edit.visuals[BD.index], enabled: BD.v.enabled === false }, c = brClash(v, BD.index); if (c) return brClashMsg(c); edit.visuals[BD.index] = v; closeBroll(); changed(); toast(v.enabled ? 'Animation is on again.' : 'Animation turned off. It stays on the timeline, dimmed.'); };
-$('#brDup').onclick = () => { brCopy = structuredClone(BD.v); closeBroll(); selected.clear(); renderPhrases(); renderTarget(); toast('Copied. Now click the phrase(s) it should also cover, then ✨ Animated B-roll.', 7000); };
-$('#brApply').onclick = async () => {
-  const d = BD; clearTimeout(d.timer); $('#brApply').disabled = true;
-  const { ok, data } = await api(`/api/broll/check?${q()}`, { method: 'POST', body: JSON.stringify({ ...d.v, title: d.v.title || brName(d.v.template) }) });
-  $('#brApply').disabled = false; if (BD !== d) return;
-  if (!ok) { $('#brMsg').innerHTML = `<span class="bad">${esc(data.error)}</span>`; return; }
-  if (d.onApply) { closeBroll(); return d.onApply(data.entry); }
-  let i = d.index, c;
-  while ((c = brClash(data.entry, i))) { if (!d.swap) return brClashMsg(c); const k = edit.visuals.indexOf(c); edit.visuals.splice(k, 1); if (i != null && k < i) i--; }
-  edit.visuals = edit.visuals || []; if (i != null) edit.visuals[i] = data.entry; else edit.visuals.push(data.entry);
-  closeBroll(); changed(); toast(i != null ? 'Animation changed. Ctrl+Z undoes it.' : 'Animation added. Your voice keeps playing under it.');
-};
-$('#brAskBtn').onclick = () => {
-  const text = $('#brAsk').value.trim(); if (!text) { $('#brAsk').focus(); return toast('Describe what you\'d like to see first.'); }
-  const d = BD, v = d.v; closeBroll(); $('#noteDetails').open = true;
-  aiSend(d.index != null ? `Change the animation ${v.id} ("${v.title}") with update_animated_broll: ${text}` : `Make one animation with add_animated_broll over words ${v.word} to ${v.until}: ${text}`);
-};
-$('#brModal').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeBroll(); } });
-$('#addBroll').onclick = () => openBroll();
-brReady().catch(() => {});
+$('#labSwap').onclick = () => { const c = LB.cur, v = (edit?.visuals || []).find(x => x.id === LB.swap); if (!c || !v) return; const all = labGot.get(v.clip)?.seconds; v.clip = c.id; v.title = c.title; v.skip = Math.min(v.skip, c.seconds - .1); v.secs = v.secs + v.skip >= (all ?? 0) - .01 ? r3(c.seconds - v.skip) : Math.min(v.secs, r3(c.seconds - v.skip)); closeLab(); changed(); rnPick(v.id); toast('Replaced on the timeline. Ctrl+Z undoes it.'); };
+$('#labX').onclick = closeLab; $('#labOpen').onclick = $('#addRender').onclick = () => openLab();
+$('#labOpen').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLab(); } };
+
 
 // ================= notes =================
 function sendNote() {
@@ -3701,11 +3688,11 @@ function tick() {
     if (!video.seeking && !seekWant) seekT = null;
     moveHead(seekT ?? outTime(t)); $('#tlTime').textContent = $('#time').textContent;
     highlightWord(t);
-    drawLive(seekT ?? outTime(t)); liveCues(outTime(t)); trShow(seekT ?? outTime(t)); showVisual(seekT ?? outTime(t)); fxShow(seekT ?? outTime(t));
+    drawLive(seekT ?? outTime(t)); liveCues(outTime(t)); trShow(seekT ?? outTime(t)); showVisual(seekT ?? outTime(t)); rnShow(seekT ?? outTime(t)); fxShow(seekT ?? outTime(t));
   } else if (P) {
     if (view === 'preview') drawLive(renderToOut(video.currentTime));   // a preview has no text in it: it's drawn live here too
     else { if (liveKey) { $('#liveLayer').innerHTML = ''; liveKey = ''; } liveOn = []; txShow(); }
-    trShow(-1); showVisual(-1); fxShow(-1);
+    trShow(-1); showVisual(-1); rnShow(-1); fxShow(-1);
     $('#time').textContent = `${fmt(video.currentTime)} / ${fmt(video.duration || 0)}`;
     moveHead(renderToOut(video.currentTime));
   }
@@ -3754,7 +3741,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Home') { e.preventDefault(); toStart(); }
   if (step === 2 && (e.key === 'x' || e.key === 'X')) $('#tCut').click();
   if (step === 2 && (e.key === 'k' || e.key === 'K')) $('#tKeep').click();
-  if (e.key === 'Escape') { closeFx(); closeTr(); endPicking(); clearPicked(); selected.clear(); renderPhrases(); renderTarget(); }
+  if (e.key === 'Escape') { closeFx(); closeTr(); rnPick(null); endPicking(); clearPicked(); selected.clear(); renderPhrases(); renderTarget(); }
 });
 window.addEventListener('resize', () => layoutVideo(currentZoom()));
 
@@ -3913,46 +3900,7 @@ function showAnswer(plan) {   // no changes in the reply: the AI has a question,
   $('#planHint').textContent = 'There are no changes to apply. Your video is as it was.';
   $('#planOut').innerHTML = `<div style="white-space:pre-wrap">${esc(plan.description || 'Could you say more about what you want?')}</div><div class="hint" style="margin-top:8px">${planSource === 'manual' ? "Answer it in your AI chat, then paste its next reply here." : 'To answer or try something else, press OK and change what you wrote in the box.'}</div>`;
 }
-// ---- animations inside an AI plan: each one plays, and can be edited or left out before you apply ----
-let planCand = null, planRun = 0;
-const isBrollOp = o => o && (o.op === 'add_animated_broll' || o.op === 'update_animated_broll');
-const brollOp = (e, o) => ({ op: o.op, ...(o.broll ? { broll: o.broll } : {}), template: e.template, title: e.title, word: e.word, until: e.until, ...(e.emph != null ? { emphasis_word: e.emph } : {}), mode: e.mode, position: e.box, trim: e.trim, seed: e.seed, params: e.params, ...(o.reason ? { reason: o.reason } : {}) });
-async function planCards(plan, visuals) {
-  const run = ++planRun, had = new Set((edit.visuals || []).map(v => v.id)), fresh = (visuals || []).filter(v => !had.has(v.id));
-  if (!plan.operations.some(isBrollOp)) { planCand = null; return; }
-  const adds = plan.operations.filter(o => o.op === 'add_animated_broll' || o.op === 'duplicate_animated_broll');
-  planCand = plan.operations.map(op => ({ op, on: true, entry: !isBrollOp(op) ? null : op.op === 'add_animated_broll' ? fresh[adds.indexOf(op)] : (visuals || []).find(v => v.id === op.broll) }));
-  if (plan.operations.every(isBrollOp)) $('#planSum').style.display = 'none';      // the cards say it all
-  $('#planOut').insertAdjacentHTML('beforeend', '<div class="planVis"></div>');
-  const box = document.querySelector('.planVis');
-  for (const [i, c] of planCand.entries()) if (c.entry) {
-    const e = c.entry, tm = brTime(e);
-    box.insertAdjacentHTML('beforeend', `<div class="planCard"><canvas width="110" height="${Math.round(110 * FRAMES[frameName()][1] / FRAMES[frameName()][0])}"></canvas><div>
-      <label><input type="checkbox" data-pk="${i}" checked> <b>${esc(e.title)}</b></label> · ${esc(brName(e.template))}${e.mode === 'overlay' ? ', overlay' : ''}${tm ? ` · ${fmt(tm.a)} to ${fmt(tm.b)}` : ''}<br>
-      <q>${esc(P.words.slice(e.word, e.until + 1).map(w => w.w.trim()).join(' ').slice(0, 180))}</q>${c.op.reason ? `<br>${esc(String(c.op.reason).slice(0, 240))}` : ''}<br><button type="button" data-pe="${i}" style="margin-top:6px">Edit</button></div></div>`);
-  }
-  const play = [];
-  for (const [n, c] of planCand.filter(c => c.entry).entries()) {   // small, looping, one after the other so nothing stalls
-    const cvs = box.querySelectorAll('canvas')[n], tm = brTime(c.entry); if (!tm || n > 7) continue;
-    const [w, h] = FRAMES[frameName()], k = 270 / Math.min(w, h), fps = 24, frames = Math.max(1, Math.round((tm.b - tm.a) * fps));
-    try { await brReady(); const s = await brScene(c.entry, { canvas: cvs, w: Math.round(w * k), h: Math.round(h * k), fps, frames, emph: Math.round(tm.emph * fps), ctx: P.brollCtx }); if (run !== planRun) { s.dispose(); break; } play.push([s, frames, fps]); s.drawFrame(Math.round(frames * .7)); } catch {}
-  }
-  const t0 = performance.now(); let last = -1;
-  const loop = () => { if (run !== planRun || !$('#planModal').classList.contains('show')) return play.forEach(([s]) => s.dispose()); const f = Math.floor((performance.now() - t0) / 1000 * 24); if (f !== last && !BD) { last = f; for (const [s, n] of play) try { s.drawFrame(f % (n + 12)); } catch {} } requestAnimationFrame(loop); };
-  loop();
-}
-async function planRecheck() {  // after leaving one out or editing it: check the rest again
-  const ops = planCand.filter(c => c.on).map(c => c.op); planChecked = null; $('#planApply').disabled = true;
-  $('#planSum').style.display = ''; if (!ops.length) { $('#planSum').innerHTML = 'Nothing is ticked.'; return; }
-  const plan = { ...planBase, operations: ops }, { data } = await api(`/api/plan?${q()}&dry=1`, { method: 'POST', body: JSON.stringify(plan) });
-  if (!data.ok) { $('#planSum').innerHTML = `<div class="bad">${(data.errors || []).map(esc).join('<br>')}</div>`; return; }
-  $('#planSum').innerHTML = planSummary(data); planChecked = { ...plan, base_version: data.version }; $('#planApply').disabled = false;
-}
-let planBase = null;
 const planSummary = data => `<div class="good">${data.summary.length} change${data.summary.length === 1 ? '' : 's'}:</div><ul>${data.summary.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
-$('#planOut').addEventListener('change', e => { if (e.target.dataset.pk == null) return; planCand[+e.target.dataset.pk].on = e.target.checked; planRecheck(); });
-$('#planOut').addEventListener('click', e => { if (e.target.dataset.pe == null) return; const c = planCand[+e.target.dataset.pe];
-  openBroll(null, c.entry, async v => { c.op = brollOp(v, c.op); const ops = planCand.filter(x => x.on).map(x => x.op), off = planCand.filter(x => !x.on).map(x => x.op); planBase = { ...planBase, operations: planCand.map(x => x.op) }; $('#planIn').value = JSON.stringify(planBase, null, 1); if (off.length) { planBase = { ...planBase, operations: ops }; $('#planIn').value = JSON.stringify(planBase, null, 1); } $('#planCheck').click(); }); });
 function openPlan(reply, source, assistant) {   // a plan from the AI assistant on this PC: check it straight away
   planChecked = null; planSource = source; $('#planOut').innerHTML = ''; $('#planApply').disabled = true;
   $('#planHint').textContent = 'The studio checked every change. Nothing is applied until you click Apply, and you can undo it afterwards.';
@@ -3987,7 +3935,6 @@ $('#planCheck').onclick = async () => {
   $('#planOut').innerHTML = `${desc}<div id="planSum">${planSummary(data)}</div>${stale}`;
   planChecked = { ...plan, base_version: data.version };   // approved against the edit as it is now
   $('#planApply').disabled = false; $('#planApply').focus();
-  planBase = plan; planCards(plan, data.visuals);
 };
 $('#planApply').onclick = async () => {
   if (!planChecked) return;

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-import test_broll_browser as base
+import test_lab_browser as base
 
 SMALL = "(el => { const c = document.createElement('canvas'); c.width = 27; c.height = 48; const x = c.getContext('2d'); x.drawImage(el, 0, 0, 27, 48); return [...x.getImageData(0, 0, 27, 48).data].filter((_, i) => i % 4 < 3); })"
 JOIN = "document.querySelector('.join[data-join=\"8\"]').click(); await until(() => trOpen && trPics); "

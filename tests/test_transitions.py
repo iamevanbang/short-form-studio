@@ -12,7 +12,7 @@ sys.path.insert(0, str(fixture.APP / "scripts"))
 import cv2  # noqa: E402
 import numpy as np  # noqa: E402
 
-import broll  # noqa: E402
+import renders  # noqa: E402
 import cut  # noqa: E402
 import live_fx  # noqa: E402
 import transitions as tr  # noqa: E402
@@ -98,7 +98,7 @@ class Transitions(unittest.TestCase):
         cut.render(self.name, "preview")
         was, plain = length(), self.movie()
         cut.save_edit(self.name, self.edit)
-        with self.assertRaises(broll.Missing):
+        with self.assertRaises(renders.Missing):
             cut.render(self.name, "preview")
         cut.render(self.name, "preview", flat=True)
         now = self.movie()

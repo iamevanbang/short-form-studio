@@ -33,15 +33,15 @@ Claude downloads the studio, checks your computer, tells you what's missing and 
 | **2 · Import** | Bring in your take (.MOV, .MP4, HDR or not). Every word is transcribed automatically, on your computer. Choose a vertical short, a wide or a square video (it matches your clip unless you pick), and switch any time with **Shape** under the video. A tall phone clip in a wide video can show whole, on **blurred sides**. |
 | **3 · Words** | Your video becomes text. Untick a phrase or click a word to cut it. **✨ Clean up** removes ums, stutters and restarted lines in one click. |
 | **4 · Text** | Add hook titles, big stats and lists right as you say them. Captions are added for you. Add effects like glitch, VHS or a flash (60 to choose from): click a clip, click an effect, and it plays. |
-| **5 · Preview** | Press Play and watch it through: cuts, text, effects and animations are all live, with nothing to render. **🔊 Hear the final sound** is optional: it mixes in the voice cleanup and loudness. |
+| **5 · Preview** | Press Play and watch it through: cuts, text, effects and renders are all live, with nothing to render. **🔊 Hear the final sound** is optional: it mixes in the voice cleanup and loudness. |
 | **6 · Export** | Full-quality export (1080×1920, 1920×1080 wide or 1080×1080 square), checked automatically by re-transcribing it, so no word gets clipped. Tick **Also export** to get the same video in other shapes too. |
 
 You also get:
 - **A timeline like a video editor.** Drag the playhead to scrub. Drag a block's front or back handle to make it shorter or longer, or drag the whole block to move it. Caption handles choose which words of a phrase get captions; sound effects can be dragged earlier or later.
-- **Slice, select and remove on the timeline.** **✂ Slice** above the timeline (or `S`) cuts what's at the playhead in two: the clip, or a text, effect or animation, which carries on across the cut. Drag a box around blocks and press `Delete` to remove them; the space stays open (black and silent) until you click **⇤ Close gap**, which moves everything after it left. To drop a stretch in one go, drag the red **[ ]** beside the playhead around it and click **✂ Remove selected area**. Text, effects, captions and sounds stay in sync.
+- **Slice, select and remove on the timeline.** **✂ Slice** above the timeline (or `S`) cuts what's at the playhead in two: the clip, or a text, effect or render, which carries on across the cut. Drag a box around blocks and press `Delete` to remove them; the space stays open (black and silent) until you click **⇤ Close gap**, which moves everything after it left. To drop a stretch in one go, drag the red **[ ]** beside the playhead around it and click **✂ Remove selected area**. Text, effects, captions and sounds stay in sync.
 - **Effects you see right away.** Click a clip on the timeline, click **✨ Effect**, and click one: it's on the clip and plays by itself in a few seconds. Click another to swap it, and drag its block to move or stretch it. The studio draws the real effect in the background, only where it plays; heavy ones on a long stretch take longer the first time.
 - **⧓ Transitions between clips.** Point between two clips on the timeline, click the square that appears, and click a transition: cross dissolve, fade to or from black or white, whip pan, zoom blur, paper tear, glitch, film burn and more (35 in all). It plays right away, you can set its duration, and your voice and captions stay put. All but the four fades come from the open [GL Transitions](https://github.com/gl-transitions/gl-transitions) collection; see [CREDITS.md](CREDITS.md) for each author.
-- **✨ Animated B-roll.** Click a sentence, click **✨ Animated B-roll**, and a drawn animation covers it (or floats over the picture) while your voice keeps playing: a 3D phone being scrolled, notifications, a clock or countdown, a big number, a chart, a search being typed, or steps. The number lands as you say it, and the animation follows its words when you cut. No AI needed. Or describe it and your AI assistant sets it up. See [Animated B-roll](#animated-b-roll).
+- **🧪 Render Lab.** Describe a clip, pick a style (Particle Energy, The Throwback, Neo Brutalism, Cinematic Metallic, Holographic HUD, Liquid Glass, or your video's own look), 3, 5 or 7 seconds, with or without sound, and your own AI writes it for you in 3D, on your computer. Watch it, then click **＋ Insert on new video lane** or **✎ Edit render**. It sits above your video, so your own sound keeps playing. See [Render Lab](#render-lab).
 - **Text you edit right on the video.** Captions and titles follow the playhead as you scrub or play. Click one to change its font, size and colors under the video, drag it to move it, or double-click it to retype it. Change one caption, a few selected phrases, or all of them. Text is only added to the file when you export, so it's never stuck in a preview.
 - **Undo, redo and a full history.** Go back to any saved version of an edit.
 - **Guidance for first-timers.** A two-minute welcome video and tip bubbles on each step. Tick *"don't pop up tips anymore"* once you're comfortable; **？ Tour** brings them back.
@@ -75,21 +75,35 @@ stays on your computer.
 
 ---
 
-## Animated B-roll
+## Render Lab
 
-1. In the **Text** step, click the phrase(s) it should cover, then **✨ Animated B-roll**.
-2. Pick a kind, change the words, number, color and motion, and choose the word it lands on. See it in 9:16, 16:9 and 1:1.
-3. Click **Apply**. It's on the live draft right away. Click it on the timeline's **🎞 B-roll** row to change, turn off or
-   delete it, or drag its ends. Undo works as always.
-4. Render or export as usual. The studio first draws the animations at full size (**✨ Prepare animations** in the Export
-   step does that ahead of time), so keep the tab open until the render itself starts. One edit gives all three shapes.
+Nothing in it is ready-made: every clip is written for you by your own AI assistant, so it needs Claude Code or Codex
+connected in ⚙ Settings.
 
-**What leaves your computer.** Making, previewing and exporting animations works offline. Only when you ask the AI for one
-does text go to your AI provider: your request, the transcript and the edit, as with any AI request. It counts toward your plan's usage. Your video and sound are never
-sent. Reopening or exporting never asks the AI again.
+1. Click **🧪 Render Lab** on the left and describe the clip. Say what it shows and any words or numbers in it.
+2. Pick a style, a length (3, 5 or 7 seconds), a full or see-through background, and whether it has sound effects.
+3. Click **Create render**. It usually takes two to four minutes; you can close Render Lab and keep editing meanwhile. The
+   studio checks that the clip draws in every video shape, and sends it back to be fixed if it doesn't.
+4. Watch it. **✎ Edit render** makes a new version from what you say should change and keeps the old one.
+   **＋ Insert on new video lane** puts it above your video at the playhead.
+5. On the timeline, drag it to move it, drag an end to trim it, or slice it. Select it to move and size it on the video and
+   to set its volume. Renders that overlap get a lane each.
+6. Export as usual. The studio first draws the clips at full size (**✨ Prepare renders** in the Export step does that ahead
+   of time), so keep the tab open until the render itself starts. One edit gives all three shapes.
+
+Clips are kept in `renders` in your projects folder and can go on any of your videos. **✕** in **My renders** only takes one
+out of the list; videos that use it keep it.
+
+**What leaves your computer.** Your description, the choices you made, your style's colors and fonts and the studio's notes and
+sample picture for the style you picked go to your AI provider (when editing, the clip's code too), and it counts toward your
+plan's usage. Your video, sound and transcript aren't sent. Playing, placing and exporting a clip works offline and never
+asks the AI again.
+
+**Is it safe to run?** A clip is a small program, so it runs in a sealed frame with no access to the studio, your files or the
+internet, and one that hangs is stopped.
 
 **What it isn't.** These are drawings. The studio doesn't make realistic footage of people or places and has no stock
-library; film those yourself. A person scrolling becomes a phone that scrolls.
+library; film those yourself. A person scrolling becomes, say, a phone that scrolls.
 
 ## Install (Windows)
 
@@ -154,9 +168,9 @@ If you already have styles of your own, updates never change or add to them.
 |---|---|
 | The browser says it can't reach the page | Run `setup\check.ps1` and install whatever it marks `[NEED]`, then start the studio again. |
 | The first import says "Downloading the speech model" | That's about 470 MB and happens once. Keep the PC online until it's done. |
-| "3D isn't available" in ✨ Animated B-roll | The browser can't use the graphics card right now. The flat version of the phone works everywhere. For 3D, turn on hardware acceleration in the browser's settings and restart it. |
-| "The animation … isn't drawn yet" | Open the project in the studio and click **✨ Prepare animations** in the Export step, then render again. This happens when rendering from a terminal. |
-| Drawing animations stops with "Not enough disk space" | Full-size clips are large while they're kept (about 100 MB for five seconds). Free some space, or click **Clear drawn animations** in ⚙ Settings; they're drawn again when needed. |
+| Render Lab says it needs the graphics card | The browser can't use it right now. Close other tabs or turn on hardware acceleration in the browser's settings and restart it. |
+| "… isn't drawn yet" | Open the project in the studio and click **✨ Prepare renders** in the Export step, then render again. This happens when rendering from a terminal. |
+| Drawing renders stops with "Not enough disk space" | Full-size clips are large while they're kept (about 100 MB for five seconds). Free some space, or click **Clear drawn renders and effects** in ⚙ Settings; they're drawn again when needed. |
 | An import takes very long | Look at which step it's on. Making the editable copy is slow for long 4K or HDR clips; filming in 1080p is much faster. |
 | The Style step is empty, or has no **🎨 New style from a theme** button | That was a fault in version 1.0.0. Click **⬆ Update**, then reload the page. |
 | Captions are missing from the exported video | FFmpeg is a build without libass. Install the full build (`setup\install.ps1 -FFmpeg`). |

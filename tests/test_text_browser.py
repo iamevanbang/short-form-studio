@@ -9,7 +9,7 @@ from pathlib import Path
 
 import browser
 import fixture
-import test_broll_browser as base
+import test_lab_browser as base
 
 sys.path.insert(0, str(fixture.APP / "scripts"))
 import numpy as np  # noqa: E402

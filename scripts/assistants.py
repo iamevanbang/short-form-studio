@@ -7,6 +7,7 @@ studio checks and shows before anything is applied.
 
 Chosen in ⚙ Settings ("aiAssistant"): "auto" (Claude Code if found, else Codex, else copy & paste), "claude",
 "codex" or "paste" (copy the request into any AI chat by hand)."""
+import base64
 import json
 import os
 import re
@@ -149,8 +150,33 @@ def _command(kind, exe, work, out_file, images):
             cmd += ["-i", str(img)]
         return cmd + ["-"]
     # Claude Code: print mode, no tools that could touch files, the web or commands. It only answers.
-    return [exe, "-p", "--output-format", "text", "--max-turns", "3", "--disallowedTools",
+    # Pictures come with the question itself, so it needs no way to open files for them either.
+    how = ["--input-format", "stream-json", "--output-format", "stream-json", "--verbose"] if images else ["--output-format", "text"]
+    return [exe, "-p", *how, "--max-turns", "3", "--disallowedTools",
             "Bash Edit Write MultiEdit NotebookEdit WebFetch WebSearch Task Read Glob Grep"]
+
+
+def _question(kind, prompt, images):
+    """What goes in on stdin: the prompt, or for Claude Code with pictures one message holding both."""
+    if kind == "codex" or not images:
+        return prompt.encode("utf-8")
+    pics = [{"type": "image", "source": {"type": "base64", "media_type": f"image/{Path(f).suffix[1:].lower().replace('jpg', 'jpeg')}",
+                                         "data": base64.b64encode(Path(f).read_bytes()).decode()}} for f in images]
+    return (json.dumps({"type": "user", "message": {"role": "user", "content": [*pics, {"type": "text", "text": prompt}]}}) + "\n").encode("utf-8")
+
+
+def _answer(out, kind, images):
+    """The reply from what the tool printed."""
+    if kind == "codex" or not images:
+        return out
+    for line in reversed(out.splitlines()):
+        try:
+            m = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(m, dict) and m.get("type") == "result":
+            return str(m.get("result") or "")
+    return ""
 
 
 def ask(project, kind, prompt, images=()):
@@ -170,7 +196,7 @@ def ask(project, kind, prompt, images=()):
         with _lock:
             _running[project] = p
         try:
-            out, err = p.communicate(prompt.encode("utf-8"), timeout=TIMEOUT)
+            out, err = p.communicate(_question(kind, prompt, images), timeout=TIMEOUT)
         except subprocess.TimeoutExpired:
             _kill(p)
             p.communicate()
@@ -181,7 +207,7 @@ def ask(project, kind, prompt, images=()):
         if getattr(p, "cancelled", False):
             raise RuntimeError("Cancelled.")
         reply = out_file.read_text(encoding="utf-8", errors="replace") if out_file.exists() else ""
-        reply = reply or out.decode("utf-8", errors="replace")
+        reply = reply or _answer(out.decode("utf-8", errors="replace"), kind, images)
         low = reply.lower()
         if p.returncode != 0 and (not reply.strip() or "not logged in" in low or "/login" in low):
             why = (err.decode("utf-8", errors="replace") + out.decode("utf-8", errors="replace")).strip() or reply

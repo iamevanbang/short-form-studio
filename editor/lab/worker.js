@@ -65,14 +65,20 @@ function tools(T, short, o) {
     if (paint) tex.repaint(paint); return tex;
   }
   const meter = new OffscreenCanvas(8, 8).getContext('2d');
-  function text(str, { size = 1, color = o.colors.ink, font = 'title', maxWidth = 0, align = 'center', lineHeight = 1.15 } = {}) {
-    const face = `"${font === 'body' ? 'clip-body' : 'clip-title'}", sans-serif`, wide = s => { meter.font = `100px ${face}`; return meter.measureText(s).width / 100 * size; };
+  function text(str, { size = 1, color = o.colors.ink, font = 'title', maxWidth = 0, align = 'center', lineHeight = 1.15, italic = false, spacing = 0, gradient = null, outline = null, outlineWidth = .08 } = {}) {
+    const face = `"${font === 'body' ? 'clip-body' : 'clip-title'}", sans-serif`, slant = italic ? 'italic ' : '', set = (x, n) => { x.font = `${slant}${n}px ${face}`; x.letterSpacing = `${spacing * n}px`; }, wide = s => { set(meter, 100); return meter.measureText(s).width / 100 * size; }, edge = size * (.15 + (outline ? outlineWidth : 0) + (italic ? .12 : 0));
     const lay = s => String(s).split('\n').flatMap(l => { if (!maxWidth) return [l]; const out = []; let cur = ''; for (const w of l.split(/\s+/)) { const n = cur ? cur + ' ' + w : w; if (cur && wide(n) > maxWidth) { out.push(cur); cur = w; } else cur = n; } return [...out, cur]; });
     const mat = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false }), mesh = new T.Mesh(new T.PlaneGeometry(1, 1), mat); let last = null;
     mesh.setText = (s, c = color) => {
       if (last === s + '|' + c) return mesh; last = s + '|' + c;
-      const lines = lay(s), w = Math.max(.05, ...lines.map(wide)) + size * .3, h = (lines.length * lineHeight + .3) * size;
-      mat.map?.dispose(); mat.map = picture(w, h, x => { x.font = `${size}px ${face}`; x.fillStyle = c; x.textAlign = align; x.textBaseline = 'middle'; lines.forEach((l, i) => x.fillText(l, align === 'left' ? size * .15 : align === 'right' ? w - size * .15 : w / 2, (i + .5) * size * lineHeight + size * .15)); }); mat.needsUpdate = true;
+      const lines = lay(s), w = Math.max(.05, ...lines.map(wide)) + edge * 2, h = lines.length * lineHeight * size + edge * 2;
+      mat.map?.dispose(); mat.map = picture(w, h, x => { set(x, size); x.textAlign = align; x.textBaseline = 'middle'; x.lineJoin = 'round';
+        lines.forEach((l, i) => {
+          const at = align === 'left' ? edge : align === 'right' ? w - edge : w / 2, y = (i + .5) * size * lineHeight + edge;
+          if (outline) { x.strokeStyle = outline; x.lineWidth = outlineWidth * size * 2; x.strokeText(l, at, y); }
+          if (gradient) { const g = x.createLinearGradient(0, y - size * .42, 0, y + size * .42); gradient.forEach((k, n) => g.addColorStop(n / Math.max(1, gradient.length - 1), k)); x.fillStyle = g; } else x.fillStyle = c;
+          x.fillText(l, at, y);
+        }); }); mat.needsUpdate = true;
       mesh.geometry.dispose(); mesh.geometry = new T.PlaneGeometry(w, h); mesh.size = { w, h }; return mesh;
     };
     return mesh.setText(str);
@@ -83,5 +89,13 @@ function tools(T, short, o) {
     s.lineTo(x + r, y + h); s.absarc(x + r, y + h - r, r, Math.PI / 2, Math.PI); s.lineTo(x, y + r); s.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5);
     const g = new T.ExtrudeGeometry(s, { depth: Math.max(.001, depth - 2 * Math.max(0, b)), bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: 4, curveSegments: 20 }); g.center(); return g;
   }
-  return { ease, step, clamp, lerp, picture, text, rounded };
+  function plate(w, h, depth = .3, { cut = 0, lean = 0, bevel = .03, corners = 'all' } = {}) {   // an angular slab, centered: corners cut off by `cut`, leaning right by `lean`
+    const s = new T.Shape(), x = w / 2, y = h / 2, k = Math.min(cut, w / 2 - 1e-3, h / 2 - 1e-3), L = v => v / h * lean, b = Math.max(0, Math.min(bevel, depth / 2 - 1e-3)), on = c => corners === 'all' || (corners === 'diagonal' && c % 2 === 0);
+    const pts = []; [[-x, -y, 0, 1, 1, 0], [x, -y, -1, 0, 0, 1], [x, y, 0, -1, -1, 0], [-x, y, 1, 0, 0, -1]].forEach(([a, c, i, j, m, n], q) => { const z = on(q) ? k : 0; if (z > 0) pts.push([a + i * z, c + j * z], [a + m * z, c + n * z]); else pts.push([a, c]); });
+    pts.forEach(([a, c], i) => i ? s.lineTo(a + L(c), c) : s.moveTo(a + L(c), c)); s.closePath();
+    const g = new T.ExtrudeGeometry(s, { depth: Math.max(.001, depth - 2 * b), bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: 3 }); g.center(); g.userData.outline = pts.map(([a, c]) => new T.Vector3(a + L(c), c, 0)); return g;
+  }
+  let soft = null;   // a round soft dot, white: tint it with the material's color, use AdditiveBlending for glows and particles
+  const dot = () => soft = soft || picture(2, 2, x => { const g = x.createRadialGradient(1, 1, 0, 1, 1, 1); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.55)'); g.addColorStop(.6, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 2, 2); }, 1);
+  return { ease, step, clamp, lerp, picture, text, rounded, plate, dot };
 }
