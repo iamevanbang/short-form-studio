@@ -50,6 +50,10 @@ def check(name, model_name="small.en"):
     words = words_data["words"]
     kept = [i for i in range(len(words)) if i in tl.kept]
     final = cut.paths(name)["final"]
+    if not kept:        # a video without speech: nothing to compare
+        result = {"score": 1.0, "threshold": THRESHOLD, "passed": True, "expected_words": 0, "heard_words": 0, "problems": []}
+        final.with_suffix(".check.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
+        return result
     if _model is None:
         _model = WhisperModel(model_name, device="cpu", compute_type="int8")
     # no initial_prompt: feeding the script makes Whisper skip words it "already heard"

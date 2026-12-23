@@ -221,7 +221,7 @@ def word_segments(words_data, edit):
     cut_p, cut_w = set(edit["cutPhrases"]), set(edit["cutWords"])
     zoom_of = lambda i: float(edit["zoom"].get(str(phrase_of[i]), 1.0))
     kept = [i for i in range(len(words)) if phrase_of[i] not in cut_p and i not in cut_w]
-    if edit.get("keepTiming"):
+    if edit.get("keepTiming") or not words:      # nobody speaks: there are no pauses to shorten, so all of it is the video
         return keep_timing_segments(words, duration, kept, zoom_of)
 
     runs = []
@@ -301,7 +301,7 @@ def render_segments(name, words_data, edit):
             segs.pop()
         return timeline.join(segs, edit)
 
-    if edit.get("preciseCuts", True) and not edit.get("keepTiming"):
+    if edit.get("preciseCuts", True) and not edit.get("keepTiming") and words_data["words"]:
         try:
             return timed(contentskills.precise_segments(name, words_data, edit))
         except Exception as e:  # never block a render on it
@@ -415,7 +415,7 @@ def render(name, mode="preview", progress=None, frame=None, flat=False, text=Fal
     audio = edit.get("audio") or {}
     prog = (lambda f: progress(f * 0.8)) if progress else None
     segs = render_segments(name, words_data, edit)
-    voice = str(contentskills.levelled_audio(name, words_data)) if audio.get("level", True) else src
+    voice = str(contentskills.levelled_audio(name, words_data)) if audio.get("level", True) and words_data["words"] else src   # it levels speech
     if not segs:
         raise ValueError("Nothing kept: every phrase is cut.")
     out_w, out_h = size(edit, mode)
@@ -444,7 +444,7 @@ def render(name, mode="preview", progress=None, frame=None, flat=False, text=Fal
             f"afade=t=in:d={FADE},afade=t=out:st={max(0, d - FADE):.3f}:d={FADE}[a{n}]"
         )
     joined = "".join(f"[v{n}][a{n}]" for n in range(len(segs)))
-    hold = 0.0 if edit.get("keepTiming") else edit["holdSec"]  # an already-edited video has its own ending
+    hold = 0.0 if edit.get("keepTiming") or not words_data["words"] else edit["holdSec"]  # an already-edited video has its own ending
     style = graphics.style_for(edit)
     shown = renders.ready(overlays(words_data, edit, segs, info["fps"], (out_w, out_h), flat))   # stops here if one isn't drawn yet
     chains.append(f"{joined}concat=n={len(segs)}:v=1:a=1[{'vj' if shown else 'vc'}][ac]")

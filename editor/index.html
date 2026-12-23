@@ -2484,7 +2484,7 @@ function wordSegments() {
   const W = P.words, pof = {}; P.phrases.forEach(p => p.words.forEach(i => pof[i] = p.id));
   const cp = new Set(edit.cutPhrases), cw = new Set(edit.cutWords);
   const zoomOf = i => +((edit.zoom || {})[String(pof[i])] || 1);
-  if (edit.keepTiming) return keepTimingLocal(W, cp, cw, pof, zoomOf);
+  if (edit.keepTiming || !W.length) return keepTimingLocal(W, cp, cw, pof, zoomOf);
   const runs = [];
   W.forEach((_, i) => {
     if (cp.has(pof[i]) || cw.has(i)) return;
@@ -2771,7 +2771,7 @@ function renderCheck() {
   if (!c) { el.style.display = 'none'; return; }
   el.style.display = 'block';
   el.className = c.passed ? 'pass' : 'fail';
-  el.innerHTML = `<b>${c.passed ? '✓ Final check passed' : '⚠ Final check: needs a look'}</b> · ${(c.score * 100).toFixed(1)}% of your approved words were heard in the export (needs ${c.threshold * 100}%)` +
+  el.innerHTML = c.expected_words === 0 ? '<b>✓ Exported</b> · No spoken words in this video, so there was nothing to check.' : `<b>${c.passed ? '✓ Final check passed' : '⚠ Final check: needs a look'}</b> · ${(c.score * 100).toFixed(1)}% of your approved words were heard in the export (needs ${c.threshold * 100}%)` +
     c.problems.map(p => `<div class="prob" data-ph="${p.phrase}">${fmt(p.at)} · phrase #${p.phrase} · ${p.type}: “${esc(p.expected)}”${p.heard ? ` heard “${esc(p.heard)}”` : ''}</div>`).join('');
   el.onclick = e => {
     const d = e.target.closest('.prob'); if (!d) return;
@@ -4069,7 +4069,7 @@ setInterval(async () => {
       status(job.mode === 'final' ? (c && c.passed ? 'Final exported · check passed' : 'Final exported · check needs a look') : 'Preview ready');
       if (job.mode === 'final' && job.exported) setTimeout(() => toast(`Saved to ${job.exported}` + (job.shapes && job.shapes.length ? `, plus ${job.shapes.length} more shape${job.shapes.length > 1 ? 's' : ''}` : '')), 3500);
       if (job.mode === 'final' && job.exportError) setTimeout(() => toast(job.exportError), 3500);
-      toast(job.mode === 'final' ? (c && c.passed ? 'Exported, and every approved word checks out.' : 'Exported, but some words may be clipped. See the check in the Export step.') : 'Preview ready. Press Play.');
+      toast(job.mode === 'final' ? (c && c.expected_words === 0 ? 'Exported.' : c && c.passed ? 'Exported, and every approved word checks out.' : 'Exported, but some words may be clipped. See the check in the Export step.') : 'Preview ready. Press Play.');
       setStep(job.mode === 'final' ? 5 : 4);
       setView(job.mode);
     } else { status('Render failed'); toast('Render failed: ' + job.message.slice(0, 160)); console.error(job.message); updateRenderButtons(false); }
