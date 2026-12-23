@@ -394,6 +394,10 @@ def ready(todo):
     for i in todo:
         f = asset(i)
         if not f:
+            if i["entry"]["template"] == "transition":
+                import transitions
+                out.append((i, transitions.draw_flat(i)))
+                continue
             f = folder() / f"{i['key']}.mkv"
             job = Job(i)
             try:

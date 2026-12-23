@@ -149,6 +149,12 @@ Invoke-RestMethod "http://127.0.0.1:8765/api/plan?name=my%20video&dry=1&source=a
 - The page draws the clips. If a render or `cut.py` says one isn't drawn yet, ask the person to click ✨ Prepare animations.
 - Adding a template: `editor/broll/README.md`.
 
+## Transitions
+
+`edit.transitions` is `{"<first word after a join>": {"t": "WhipPan", "dur": 0.5}}`; `GET /api/transitions` lists the ids. There's
+no editing operation for them yet: tell the person to click the ⧓ between two clips on the timeline. The page draws them for a
+render, so a command-line render may ask for ✨ Prepare animations first.
+
 ## Notes from the person
 
 In the studio, the person writes notes on phrases (✎ Ask AI). Each note has an `id`, the phrases it covers, the

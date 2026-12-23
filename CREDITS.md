@@ -62,6 +62,31 @@ Created by **Sabrina Ramonov**, founder of Blotato, who introduces it in her tut
   license gives no right to use a person's likeness or voice. Product looks in its UI kits belong to their owners.
 - "Blotato" and "ContentSkills" are names of their owner. This project isn't made, endorsed or supported by Blotato.
 
+## GL Transitions
+
+**GL Transitions**: https://github.com/gl-transitions/gl-transitions (gallery: https://gl-transitions.com).
+MIT License, Copyright (c) 2017-present gl-transitions contributors. An open collection of transitions, written by its
+community as small graphics-card programs.
+
+- **⧓ Transitions** in the studio are theirs: 29 files (commit `e3b8076`), all **unmodified**, in
+  `third_party/gl-transitions/` with the collection's `LICENSE`. Each file starts with its author and license; all 29 are MIT.
+  Some appear twice with different settings (Dip to black and Dip to white, Push left and Push up). Their authors, by the
+  name each file gives:
+  - **gre** (Gaëtan Renaudeau, who started the collection): BrushWipe, CircleOpen, DirectionalWipe, Fade, FadeColor, FlashFade, InkBleed, LightStreaks, LightWipe, PaperTear, Pixelize, SlashSplit, StretchSlide, VhsTracking, WhipPan, WhipSpin, WhipTilt, WindowSlices
+  - **0gust1**: SimpleZoom
+  - **Anastasia Dunbar**: FilmBurn
+  - **Brandon Anzaldi**: TvStatic
+  - **Fernando Kuteken**: ClockWipe
+  - **Gaëtan Renaudeau**: Directional
+  - **Gunnar Roth**: GlitchMemories
+  - **Matt DesLauriers**: GlitchDisplace
+  - **rectalogic**: CrossZoom
+  - **Sergey Kosarevsky**: DefocusBlur, Swirl
+  - **Zeh Fernando**: DreamyZoom
+- Ours: which ones the studio offers, their labels, lengths and settings, and the code that finds the cuts, reads both
+  clips' frames and runs the transitions (`scripts/transitions.py`, `editor/transitions.js`).
+- This project isn't made, endorsed or supported by the GL Transitions project.
+
 ## Research (ideas only, nothing copied)
 
 - **Captions (captions.ai)**: we read its public help docs to learn which editing features feel friendly

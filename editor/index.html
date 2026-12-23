@@ -80,13 +80,17 @@
     background: #0d2e2ecc; color: #c9f4ef; border: 1px solid #3aa; border-radius: 999px; padding: 3px 10px; font-size: 12px; white-space: nowrap; }
   #fxCan { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; }
   #stage.rendered #fxCan, #stage.styleMode #fxCan, #stage.styleMode #fxBadge { display: none !important; }
-  #fxPanel { display: none; flex: 1; min-height: 0; flex-direction: column; gap: 10px; padding: 12px 16px; }
-  #right.fxOpen > :not(#fxPanel) { display: none !important; } #right.fxOpen #fxPanel { display: flex; }
-  .fxHead { display: flex; align-items: center; justify-content: space-between; font-size: 17px; } #fxLead { font-size: 13px; color: var(--dim); min-height: 34px; } #fxLead b { color: var(--text); }
-  #fxTabs { display: flex; gap: 6px; flex-wrap: wrap; } #fxTabs .on { border-color: var(--accent); color: var(--accent); }
-  #fxBar { display: none; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; } #fxBar label { display: flex; gap: 8px; align-items: center; } #fxBar input { width: 84px; } #fxAmtV { min-width: 36px; }
-  #fxGrid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; align-content: start; grid-auto-rows: max-content; }
-  #fxBar button { padding: 4px 9px; font-size: 13px; }
+  #trCan { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; } #stage.rendered #trCan, #stage.styleMode #trCan { display: none !important; }
+  .join { position: absolute; top: -3px; z-index: 4; width: 15px; height: 15px; margin-left: -8px; padding: 0; min-height: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; line-height: 1; font-style: normal; border-radius: 4px; border: 1px solid #0008; background: #d9dde3; color: #16181b; cursor: pointer; opacity: .55; }
+  .join:hover, .join.on { opacity: 1; box-shadow: 0 0 0 2px #fff; } .join.has { background: var(--accent); opacity: 1; }
+  .fxc canvas { display: block; width: 100%; background: #222; }
+  .pickPanel { display: none; flex: 1; min-height: 0; flex-direction: column; gap: 10px; padding: 12px 16px; }
+  #right.fxOpen > :not(#fxPanel), #right.trOpen > :not(#trPanel) { display: none !important; } #right.fxOpen #fxPanel, #right.trOpen #trPanel { display: flex; }
+  .fxHead { display: flex; align-items: center; justify-content: space-between; font-size: 17px; } .pickLead { font-size: 13px; color: var(--dim); min-height: 34px; } .pickLead b { color: var(--text); }
+  .pickTabs { display: flex; gap: 6px; flex-wrap: wrap; } .pickTabs .on { border-color: var(--accent); color: var(--accent); }
+  .pickBar { display: none; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; } .pickBar label { display: flex; gap: 8px; align-items: center; } .pickBar input { width: 84px; } .pickBar output { min-width: 36px; }
+  .pickGrid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; align-content: start; grid-auto-rows: max-content; }
+  .pickBar button { padding: 4px 9px; font-size: 13px; }
   .fxc { padding: 0; border: 2px solid transparent; border-radius: 8px; background: #15171a; overflow: hidden; cursor: pointer; text-align: center; font-size: 12px; }
   .fxc img { display: block; width: 100%; aspect-ratio: 9/16; object-fit: cover; background: #222; }
   .fxc span { display: block; padding: 4px 2px 5px; } .fxc:hover { border-color: #3aa8; } .fxc.on { border-color: var(--accent); }
@@ -471,7 +475,7 @@
       <video id="bgVid" muted playsinline preload="auto" aria-hidden="true"></video>
       <video id="video" preload="auto" playsinline></video>
       <div id="gapVeil"></div>
-      <canvas id="visCan" aria-hidden="true"></canvas><div id="visWait"></div><canvas id="fxCan" aria-hidden="true"></canvas>
+      <canvas id="trCan" aria-hidden="true"></canvas><canvas id="visCan" aria-hidden="true"></canvas><div id="visWait"></div><canvas id="fxCan" aria-hidden="true"></canvas>
       <img id="sampleImg" alt="Style sample">
       <div id="safe"></div>
       <div class="snapG v" id="snapV"></div><div class="snapG h" id="snapH"></div>
@@ -537,6 +541,7 @@
         <button class="gfx" id="addBroll" title="Cover the picture with an animation while you keep talking: a 3D phone, a clock, a chart… timed to your words">✨ Animated B-roll</button>
         <button class="gfx" id="suggestBroll" title="Your AI reads the words (not the video) and suggests where an animation would help. You choose which to keep.">💡 Suggest B-roll</button>
         <button class="gfx" id="addFx" title="Glitch, flash, VHS, light leaks, lighting looks… (ContentSkills effects by Blotato)">✨ Effect</button>
+        <button class="gfx" id="addTr" title="Crossfade, whip pan, zoom, film burn, glitch… between two clips (gl-transitions)">⧓ Transition</button>
         <label title="Word-by-word captions with the spoken word in yellow"><input type="checkbox" id="capOn"> Captions</label>
         <label title="A pop, whoosh or hit when each title, stat and list item appears (change it per graphic in its dialog)"><input type="checkbox" id="sfxOn"> 🔊 Sound effects</label>
       </span>
@@ -552,13 +557,21 @@
     </div>
     <div id="phrases"></div>
     <div id="stylePanel"></div>
-    <div id="fxPanel" aria-label="Effects">
+    <div id="trPanel" class="pickPanel" aria-label="Transitions">
+      <div class="fxHead"><b>⧓ Transitions</b><button id="trDone" class="primary" title="Back to your words and titles (Esc)">Done</button></div>
+      <div id="trLead" class="pickLead"></div>
+      <div id="trTabs" class="pickTabs"></div>
+      <div id="trBar" class="pickBar"><label title="How long it takes. Short clips on either side make it shorter">Length <input type="range" id="trDur" min="0.2" max="2" step="0.1"><output id="trDurV"></output></label>
+        <button id="trAgain" title="Play this transition again">▶ Again</button><button id="trDel" title="Take this transition off">🗑 Remove</button></div>
+      <div id="trGrid" class="pickGrid"></div>
+    </div>
+    <div id="fxPanel" class="pickPanel" aria-label="Effects">
       <div class="fxHead"><b>✨ Effects</b><button id="fxDone" class="primary" title="Back to your words and titles (Esc)">Done</button></div>
-      <div id="fxLead"></div>
-      <div id="fxTabs"></div>
-      <div id="fxBar"><label title="How strong the effect is">Strength <input type="range" id="fxAmt" min="0.1" max="1" step="0.05"><output id="fxAmtV"></output></label>
+      <div id="fxLead" class="pickLead"></div>
+      <div id="fxTabs" class="pickTabs"></div>
+      <div id="fxBar" class="pickBar"><label title="How strong the effect is">Strength <input type="range" id="fxAmt" min="0.1" max="1" step="0.05"><output id="fxAmtV"></output></label>
         <button id="fxAgain" title="Play this effect again">▶ Again</button><button id="fxMore" title="Keep this one and put another effect on the same clip">＋ Add another</button><button id="fxDel" title="Take this effect off">🗑 Remove</button></div>
-      <div id="fxGrid"></div>
+      <div id="fxGrid" class="pickGrid"></div>
     </div>
     <input type="file" id="refIn" accept="video/*,.mov,.mp4,.m4v" hidden>
     <div id="notebox">
@@ -817,7 +830,7 @@ const GUIDE = {
       'Aim for <b>under 60 seconds</b>. The total length is under the video.',
     ], next: 'Words look good: add text →' },
   3: { title: 'Text & graphics', sub: 'Step 4 of 6: hook, stats, lists, captions',
-    do: '<b>Select the phrase(s)</b> where you want a graphic, then click <b>＋ Hook title</b>, <b>＋ Big stat</b>, <b>＋ List</b> or <b>✨ Effect</b>. Captions are added automatically.',
+    do: '<b>Select the phrase(s)</b> where you want a graphic, then click <b>＋ Hook title</b>, <b>＋ Big stat</b>, <b>＋ List</b> or <b>✨ Effect</b>. For the cut between two clips, click <b>⧓</b> on the timeline. Captions are added automatically.',
     tips: [
       '<b>Hook title:</b> select your first sentence. Use 1–3 punchy words; the first line is huge and the next lines are smaller. Each line pops in when you <i>say</i> its first word.',
       '<b>Big stat:</b> select the phrase with the number ("5X", "ZERO", "$10K"). It pops in mid-screen on that word. Use at most one every 10 seconds or it loses punch.',
@@ -827,6 +840,7 @@ const GUIDE = {
       'Want something custom? Open <b>✎ Ask AI</b> at the bottom, write a note on the selected phrases, add a <b>📸 Screenshot</b> of the frame, then click <b>📋 Copy notes for AI</b> and paste them to your AI assistant. It works through them all at once.',
       'Click a purple tag to <b>edit</b> a graphic, or ✕ to remove it.',
       '<b>✨ Effect:</b> click a clip on the timeline (or a phrase), then click an effect. It\'s on right away and plays by itself; click another to swap it. <b>Moments</b> (flash, glitch, whip…) are a quick hit as the clip starts; <b>looks</b> (VHS, grain, lighting…) cover all of it. On the ✨ Effects row of the timeline, drag one to move it, drag either end to make it shorter or longer, click it to change it. Use them sparingly.',
+      '<b>⧓ Transition:</b> click the ⧓ between two clips on the timeline, then click a transition. It plays right away. Your voice and captions don\'t move. Point at one in the list to see it on your own clips. A whip or a zoom suits a new point; a crossfade or dip suits a pause.',
       '<b>Click any word</b> for quick actions: <b>★ Emphasize</b> (bigger, in your emphasis color), <b>fix spelling</b>, <b>＋ Big stat</b> on that word, or hide captions for that phrase.',
       'Your text is live on the video: <b>click</b> it to change its font, size and colors right under the video, <b>drag</b> it to move it, <b>double-click</b> it to change the words. It\'s only added to the file when you export.',
     ], next: 'Watch it through →' },
@@ -855,7 +869,7 @@ function renderGuide() {
   if (step === 1) extra = `<div class="row"><button class="primary" onclick="openImport()">＋ Import video</button></div>`;
   if (step === 2 && P) extra = cleanReviewHtml();
   if (step === 4) extra = `<div class="row"><button class="primary" id="gPlay" title="Play your video from the start">▶ Play from the start</button><button id="gRender" title="Optional: makes a low-res file with the voice cleanup, loudness and sound effects mixed in, as in the export. You don't need it to see your edit.">🔊 ${previewStale && P && P.renders.preview ? 'Update the final sound (you made changes)' : 'Hear the final sound'}</button>${P && P.renders.preview ? '<button onclick="setView(\'preview\', true, true)" title="Play the last low-res file you made">Play it again</button>' : ''}</div>`;
-  if (step === 5) extra = `<div class="row"><button class="primary" id="gExport" title="Full quality in this video's shape, plus any shapes ticked under Also export. Checked automatically.">Export final</button>${P && (edit.visuals || []).length ? '<button id="gPrep" title="Draw every animation for the preview and all export shapes now. Export does this by itself; use it before a command-line render.">✨ Prepare animations</button>' : ''}${P && P.renders.final ? '<button onclick="setView(\'final\', true, true)" title="Watch the last full-quality export">Watch final</button><button id="gReveal" title="Open the folder with your exported video">Show in folder</button>' : ''}</div>${P ? alsoExportHtml() : ''}<div id="check"></div>`;
+  if (step === 5) extra = `<div class="row"><button class="primary" id="gExport" title="Full quality in this video's shape, plus any shapes ticked under Also export. Checked automatically.">Export final</button>${P && ((edit.visuals || []).length || Object.keys(edit.transitions || {}).length) ? '<button id="gPrep" title="Draw every animation and transition for the preview and all export shapes now. Export does this by itself; use it before a command-line render.">✨ Prepare animations</button>' : ''}${P && P.renders.final ? '<button onclick="setView(\'final\', true, true)" title="Watch the last full-quality export">Watch final</button><button id="gReveal" title="Open the folder with your exported video">Show in folder</button>' : ''}</div>${P ? alsoExportHtml() : ''}<div id="check"></div>`;
   $('#guide').innerHTML = `
     <h2>${g.title} <span class="sub">${g.sub}</span></h2>
     <p class="do">${g.do}</p>
@@ -893,7 +907,7 @@ function setStep(n) {
     for (let i = 2; i < n; i++) st[i] = true;
     localStorage.setItem('steps:' + P.name, JSON.stringify(st));
   }
-  if (n !== 3) closeFx();
+  if (n !== 3) { closeFx(); closeTr(); }
   step = n;
   if (P) localStorage.setItem('step:' + P.name, n);
   document.querySelectorAll('.step').forEach(el => {
@@ -1774,7 +1788,7 @@ function closeProject() {
   stage.classList.remove('rendered', 'blurFill'); bgVid.pause();
   document.body.classList.add('noVideo'); document.body.classList.remove('wide', 'square'); nextShape(); fitStage();
   ['#liveLayer', '#trV', '#trB', '#trT', '#trF', '#trC', '#trS', '#ruler', '#notes'].forEach(s => $(s) && ($(s).innerHTML = ''));
-  $('#txBar').classList.remove('on'); closeFx(); fxShow(-1); $('#fxBadge').style.display = 'none';
+  $('#txBar').classList.remove('on'); closeFx(); closeTr(); trShow(-1); fxShow(-1); $('#fxBadge').style.display = 'none';
   $('#time').textContent = '0:00.0 / 0:00.0'; $('#tlTime').textContent = '';
   const n = $('#project').options.length - 1;
   $('#phrases').innerHTML = `<div id="startCard"><h3>Start a new video</h3><p>Bring in the take you just filmed. The studio transcribes every word, then walks you through the rest.</p>
@@ -1788,7 +1802,7 @@ function closeProject() {
 
 async function loadProject(name, fresh) {
   const { data } = await api(`/api/project?name=${encodeURIComponent(name)}`);
-  P = data; edit = data.edit; segs = data.segments; fxNew(data.fx); liveKey = ''; if (fresh) closeFx(); fxCur = null; txG = null; previewStale = false; if (fresh) view = 'live'; previewState(data); picked.clear(); area = null;
+  P = data; edit = data.edit; segs = data.segments; fxNew(data.fx); trShown = ''; liveKey = ''; if (fresh) { closeFx(); closeTr(); trGot.clear(); } fxCur = null; txG = null; previewStale = false; if (fresh) view = 'live'; previewState(data); picked.clear(); area = null;
   $('#stageEmpty').classList.remove('on'); $('#projDel').disabled = false;
   if (fresh) resetUndo(); else lastSnap = snapOf();
   brDrop(); brShown = '';
@@ -1972,7 +1986,7 @@ function renderTimeline() {
     const a = acc; acc += sg.end - sg.start;
     const z = sg.zoom >= 1.3 ? 'z2' : sg.zoom > 1 ? 'z1' : '';
     return `<div class="clip v ${z} ${selected.has(ph.id) ? 'sel' : ''}" data-ph="${ph.id}" data-seg="${j}" style="left:${pct(a)};width:calc(${pct(sg.end - sg.start)} - 2px)" title="#${ph.id} ${esc(ph.text || '')}${sg.zoom > 1 ? ` · zoom ${sg.zoom}×` : ''} · drag a handle to trim words or bring them back">${HDL}${sg.zoom > 1 ? '🔍 ' : ''}${esc(sg.words.map(i => P.words[i].w).join(' '))}</div>`;
-  }).join('') + gapGroups().map((g, n) => `<div class="gap" style="left:${pct(g.at)};width:calc(${pct(g.len)} - 2px)"><button data-gap="${n}" title="Close this ${g.len.toFixed(1)}s gap: every clip, text, effect, caption and sound after it moves left. Left open, it plays as black and silent">⇤${g.len / T * $('#tlInner').offsetWidth > 84 ? ' Close gap' : ''}</button></div>`).join('');
+  }).join('') + trMarks(T) + gapGroups().map((g, n) => `<div class="gap" style="left:${pct(g.at)};width:calc(${pct(g.len)} - 2px)"><button data-gap="${n}" title="Close this ${g.len.toFixed(1)}s gap: every clip, text, effect, caption and sound after it moves left. Left open, it plays as black and silent">⇤${g.len / T * $('#tlInner').offsetWidth > 84 ? ' Close gap' : ''}</button></div>`).join('');
   const groups = (kind, key) => { const m = new Map(); (P.overlay || []).filter(i => i.kind === kind).forEach(i => { const k = i[key]; const g = m.get(k) || { a: i.a, b: i.b, it: i }; g.a = Math.min(g.a, i.a); g.b = Math.max(g.b, i.b); m.set(k, g); }); return [...m.entries()]; };
   $('#trT').innerHTML = groups('gfx', 'g').map(([gi, g]) => { const gr = edit.graphics[gi]; const lab = gr ? `${gr.type}: ${gLabel(gr)}` : g.it.type;
     return `<div class="clip t" data-edit="${gi}" style="left:${pct(g.a)};width:calc(${pct(g.b - g.a)} - 2px)" title="Click to edit · drag to move · drag a handle to start earlier/later or stay longer · ${esc(lab)}">${HDL}${esc(lab)}</div>`; }).join('');
@@ -1984,6 +1998,11 @@ function renderTimeline() {
     `<div class="clip c" data-ph="${ph}" style="left:${pct(g.a)};width:calc(${pct(g.b - g.a)} - 2px)" title="Drag a handle to start or end this phrase's captions on a different word">${HDL}${esc((phrase(+ph) || {}).text || '')}</div>`).join('');
   $('#trS').innerHTML = (P.cues || []).map(c => `<div class="clip s" data-snd="${c.g}" style="left:${pct(c.at)};width:calc(${pct(c.dur || 0.3)} - 1px)" title="${esc(c.name)} at ${fmt(c.at)} · drag to move it earlier or later · click to change or mute it">🔊 ${esc(c.name)}</div>`).join('');
   showPicked();
+}
+function trMarks(T) {   // ⧓ on the joins: always where there's a transition, elsewhere when both clips are wide enough to leave their handles free
+  const px = $('#tlInner').offsetWidth / T, wide = j => (segs[j].end - segs[j].start) * px;
+  return trJoins().map(jn => { const cur = trOn(jn), on = trOpen && jn.after === trAt; if (!cur && !on && Math.min(wide(jn.j), wide(jn.j - 1)) < 44) return '';
+    return `<button class="join${cur ? ' has' : ''}${on ? ' on' : ''}" data-join="${jn.after}" style="left:${(jn.at / T * 100).toFixed(3)}%" title="${cur ? 'Transition: click to change or remove it' : 'Click to put a transition between these clips'}" aria-label="Transition between two clips">⧓</button>`; }).join('');
 }
 // A render cuts at its own (sound-aware) points, a little off the live draft's. Map through its real cut points.
 const rSegs = () => (view !== 'live' && P && P.renderSegs && P.renderSegs[view]) || null;
@@ -2011,6 +2030,7 @@ function seekOut(T) {
 }
 $('#tlInner').addEventListener('click', e => {
   if (!P || tlDragged) { tlDragged = false; return; }
+  const jb = e.target.closest('.join'); if (jb) { picked.clear(); area = null; showPicked(); return openTr(+jb.dataset.join); }
   const gb = e.target.closest('[data-gap]'); if (gb) return closeGaps([gapGroups()[+gb.dataset.gap]]);
   const cl = e.target.closest('.clip');
   if (cl && (e.ctrlKey || e.metaKey || e.shiftKey)) { const k = clipKey(cl); picked.has(k) ? picked.delete(k) : picked.add(k); area = null; return showPicked(); }
@@ -2446,7 +2466,7 @@ function rangeLabel(ids) {
 }
 function renderTarget() {
   document.querySelectorAll('#trV .clip').forEach(c => c.classList.toggle('sel', selected.has(+c.dataset.ph)));
-  fxRetarget();
+  fxRetarget(); trRetarget();
   const ids = [...selected].sort((a, b) => a - b);
   $('#noteTarget').innerHTML = ids.length
     ? `${document.body.classList.contains('aiDirect') ? 'About' : 'Note for'} <b>${rangeLabel(ids)}</b>: “${esc(quoteOf(ids).slice(0, 90))}${quoteOf(ids).length > 90 ? '…' : ''}” <a href="#" id="selClear" title="Unselect (Esc)">✕ whole video instead</a>`
@@ -2750,7 +2770,7 @@ async function save() {
   saving = false;
   if (ok) {
     edit.version = data.edit.version;
-    if (!dirty) { segs = data.segments; P.layouts = data.layouts; P.style = data.style; P.overlay = data.overlay; P.cues = data.cues; P.visuals = data.visuals; fxNew(data.fx); P.brollCtx = data.brollCtx; previewState(data); if (JSON.stringify(edit.visuals) !== JSON.stringify(data.edit.visuals)) { edit.visuals = data.edit.visuals; lastSnap = snapOf(); } brDrop(); brShown = ''; liveKey = ''; renderTimeline(); }
+    if (!dirty) { segs = data.segments; P.layouts = data.layouts; P.style = data.style; P.overlay = data.overlay; P.cues = data.cues; P.visuals = data.visuals; P.trans = data.trans; trShown = ''; fxNew(data.fx); P.brollCtx = data.brollCtx; previewState(data); if (JSON.stringify(edit.visuals) !== JSON.stringify(data.edit.visuals)) { edit.visuals = data.edit.visuals; lastSnap = snapOf(); } brDrop(); brShown = ''; liveKey = ''; renderTimeline(); }
     status('Saved');
   } else if (code === 409) {
     toast('Your AI assistant just updated this edit, so it was reloaded.');
@@ -3028,24 +3048,27 @@ function fxShow(tOut) {
 let fxWait = '', fxTok = 0, fxRest = null;
 const fxStop = () => { fxTok++; fxWait = ''; if (fxRest != null) { fxRest = null; playUntil = null; } };
 async function playFx(i) {
+  const s = fxSpan(edit.effects[i]); if (!s) return;
+  const kind = fxInfo(edit.effects[i].fx)?.kind, from = Math.max(0, s[0] - 0.5), to = Math.min(s[1] + 0.3, s[0] + 4, tlTotal() - 0.05), peak = kind === 'pulse' ? (s[0] + s[1]) / 2 : Math.min(s[0] + 0.6, (s[0] + s[1]) / 2);
+  const need = () => (P.fx?.chunks || []).filter(c => c.f0 / P.fx.fps < Math.min(s[1], s[0] + 1) && (c.f0 + c.n) / P.fx.fps > s[0]);
+  playSpan({ from, to, peak, name: fxLabel(edit.effects[i].fx), ready: () => need().every(c => c.ready || fxBad[c.key]), loaded: () => need().every(c => !c.ready || fxGot.get(c.key)?.pics) });
+}
+async function playSpan({ from, to, peak, name, ready, loaded, after }) {   // get it ready, play from just before it, then rest on it
   fxStop(); const tok = fxTok, late = () => tok !== fxTok || !P, pause = ms => new Promise(r => setTimeout(r, ms));
   if (view !== 'live') setView('live');
   video.pause(); playUntil = null;
-  const s = fxSpan(edit.effects[i]); if (!s) return;
-  const kind = fxInfo(edit.effects[i].fx)?.kind, from = Math.max(0, s[0] - 0.5), to = Math.min(s[1] + 0.3, s[0] + 4, tlTotal() - 0.05), peak = kind === 'pulse' ? (s[0] + s[1]) / 2 : Math.min(s[0] + 0.6, (s[0] + s[1]) / 2);
-  fxWait = `✨ Getting ${fxLabel(edit.effects[i].fx)} ready…`; seekOut(peak);     // it shows here first, as a still
+  fxWait = `✨ Getting ${name} ready…`; seekOut(peak);     // it shows here first, as a still
   await flushSave(); if (late()) return;
-  const t0 = performance.now(), need = () => (P.fx?.chunks || []).filter(c => c.f0 / P.fx.fps < Math.min(s[1], s[0] + 1) && (c.f0 + c.n) / P.fx.fps > s[0]);
-  fxAsk = 0;
-  while (!late() && (dirty || saving || need().some(c => !c.ready && !fxBad[c.key])) && performance.now() - t0 < 15000) await pause(40);
+  after?.(); fxAsk = 0;
+  const t0 = performance.now(); while (!late() && (dirty || saving || !ready()) && performance.now() - t0 < 15000) await pause(40);
   if (late()) return;
-  const chunks = need(); seekOut(from); await pause(60);
-  const t1 = performance.now(); while (!late() && (video.seeking || chunks.some(c => c.ready && !fxGot.get(c.key)?.pics)) && performance.now() - t1 < 4000) await pause(30);
+  seekOut(from); await pause(60);
+  const t1 = performance.now(); while (!late() && (video.seeking || (loaded && !loaded())) && performance.now() - t1 < 4000) await pause(30);
   if (late()) return;
   fxWait = ''; playUntil = srcAt(to, true); fxRest = peak;
   video.play().catch(() => {});
 }
-document.addEventListener('pointerdown', e => { if (!e.target.closest('#fxPanel')) fxStop(); }, true);
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.pickPanel')) fxStop(); }, true);
 
 // ---- the panel: select a clip, click an effect, it's on and it plays ----
 let fxOn = false, fxCur = null, fxTo = null, fxTab = localStorage.getItem('fxTab') || 'Moments';   // fxCur: the effect being tried or changed; fxTo: the words it covers
@@ -3064,7 +3087,7 @@ async function openEffect(editIndex = null) {
   if (!FX) return toast('Could not load the effects list.');
   if (!FX.ok) return toast('Effects need OpenCV, which isn\'t installed: ' + FX.error);
   if (step !== 3) setStep(3);
-  fxOn = true; fxCur = editIndex;
+  closeTr(); fxOn = true; fxCur = editIndex;
   if (editIndex != null) { fxTab = fxInfo(edit.effects[editIndex].fx)?.group || fxTab; picked = new Set(['f' + editIndex]); area = null; showPicked(); const s = fxSpan(edit.effects[editIndex]); if (s && video.paused && (headT < s[0] || headT >= s[1])) seekOut((s[0] + s[1]) / 2); }
   $('#right').classList.add('fxOpen');
   api(`/api/fx/want?${q()}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"keys":[]}' });   // wakes the effects engine, so the first click is quick
@@ -3104,6 +3127,7 @@ async function fxThumbs() {   // the little pictures, two at a time and never wh
   };
   try { await Promise.all([one(), one()]); } finally { fxThumbing = false; }
 }
+function trRetarget() { if (!trOpen) return; const k = [...picked].find(k => k[0] === 'v'), L = trJoins(), h = k && (L.find(x => x.j === +k.slice(1)) || L.find(x => x.j > +k.slice(1))); if (h && h.after !== trAt) { trAt = h.after; drawTrGrid(); renderTimeline(); } else drawTrPanel(); }
 function fxRetarget() { if (!fxOn) return; if ([...picked].some(k => k[0] !== 'f')) fxCur = null; drawFxPanel(); if (fxCur == null) drawFxGrid(); }   // another clip was clicked: the next effect goes there
 function applyFx(id) {
   const pulse = fxInfo(id).kind === 'pulse', L = edit.effects = edit.effects || [];
@@ -3131,6 +3155,141 @@ $('#fxMore').onclick = () => { fxCur = null; fxStop(); picked.clear(); showPicke
 $('#fxDel').onclick = () => { fxStop(); edit.effects.splice(fxCur, 1); fxCur = null; changed(); toast('Effect removed. Ctrl+Z brings it back.'); };
 loadFx();
 
+// ================= ⧓ transitions between clips (gl-transitions, scripts/transitions.py, editor/transitions.js) =================
+let TR = null, trMix = null, trMixT = null, trLoading = null;
+function trReady() {
+  return trLoading = trLoading || Promise.all([import('/transitions.js'), api('/api/transitions')]).then(([m, c]) => { if (!c.ok) throw new Error(c.data.error); TR = c.data; trMix = m.mixer(TR.code); trMixT = m.mixer(TR.code); }).catch(e => { trLoading = null; throw e; });
+}
+const trInfo = id => { for (const g of (TR?.groups || [])) { const t = g.items.find(x => x.id === id); if (t) return { ...t, group: g.name }; } return null; };
+function trJoins() {   // same rule as joins() in scripts/transitions.py: where one clip ends and the next begins
+  const out = []; let last = null, at = 0;
+  segs.forEach((s, j) => { if (s.words.length) { if (j && last != null) out.push({ j, before: last, after: s.words[0], at }); last = s.words.at(-1); } at += s.end - s.start; });
+  return out;
+}
+const trKey = jn => Object.keys(edit.transitions || {}).map(Number).filter(k => jn.before < k && k <= jn.after).sort((a, b) => b - a)[0];   // same rule as on_join()
+const trOn = jn => { const k = trKey(jn); return k == null ? null : edit.transitions[k]; };
+
+// ---- live: both clips' frames around the join come from the studio; the graphics card mixes them ----
+const trCan = $('#trCan'), trGot = new Map();   // trGot: footage key -> { from, to, busy }
+let trShown = '', trClock = null;
+async function trLoad(key) {
+  let g = trGot.get(key); if (g) return g.busy;
+  g = { from: null, to: null, used: performance.now() }; trGot.set(key, g);
+  g.busy = (async () => {
+    const r = await fetch(`/api/tr/frames?${q()}&key=${key}`); if (!r.ok) throw new Error((await r.json()).error || 'No pictures');
+    const pics = await Promise.all(trUnpack(await r.arrayBuffer()).map(b => createImageBitmap(b)));
+    g.from = pics.slice(0, pics.length / 2); g.to = pics.slice(pics.length / 2); trShown = '';
+  })().catch(e => { trGot.delete(key); g.err = e.message; });
+  if (trGot.size > 8) { const old = [...trGot].filter(([, x]) => x.from).sort((a, b) => a[1].used - b[1].used)[0]; if (old && old[0] !== key) { [...old[1].from, ...old[1].to].forEach(p => p.close()); trGot.delete(old[0]); trMix?.forget(); trMixT?.forget(); } }
+  return g.busy;
+}
+function trUnpack(buf) {
+  const dv = new DataView(buf), n = dv.getUint32(0, true), out = []; let at = 4 + 4 * n;
+  for (let i = 0; i < n; i++) { const s = dv.getUint32(4 + 4 * i, true); out.push(new Blob([new Uint8Array(buf, at, s)], { type: 'image/jpeg' })); at += s; }
+  return out;
+}
+function trShow(tOut) {
+  const L = tOut >= 0 && P ? P.trans || [] : [], hide = () => { if (trShown !== 'off') { trCan.style.display = 'none'; trShown = 'off'; } };
+  if (!L.length) { trClock = null; return hide(); }
+  if (!TR) { trReady().catch(() => {}); return hide(); }
+  for (const x of L) if (tOut > x.a - 4 && tOut < x.b && !trGot.has(x.fkey)) trLoad(x.fkey);
+  // the player stops for a moment while it jumps to the next clip: the transition keeps going meanwhile
+  const now = performance.now(); let T = tOut;
+  if (!video.paused && video.playbackRate) { if (trClock && T >= trClock.t0 - .05 && T < trClock.t + .3) T = Math.max(T, Math.min(trClock.t + (now - trClock.now) / 1000, T + .25)); trClock = { t: T, t0: tOut, now }; } else trClock = null;
+  const it = L.find(x => T >= x.a - 1e-4 && T < x.b), cur = it && trOn({ before: it.before, after: it.word }), t = cur && trInfo(cur.t), g = it && trGot.get(it.fkey);
+  if (!t || !trMix || !g?.from) return hide();
+  const n = it.f1 - it.f0, k = Math.max(0, Math.min(n - 1, Math.floor(T * it.fps + 0.02) - it.f0)), sig = it.fkey + cur.t + k; if (sig === trShown) return;
+  g.used = now;
+  try {
+    const cv = trMix.draw(t.file, t.params, g.from[k], g.to[k], (k + .5) / n, it.w, it.h);
+    if (trCan.width !== it.w || trCan.height !== it.h) { trCan.width = it.w; trCan.height = it.h; }
+    trCan.getContext('2d').drawImage(cv, 0, 0); trCan.style.display = 'block'; trCan.dataset.k = k; trShown = sig;
+  } catch (e) { console.warn('transition', e); hide(); }
+  if (trMix.lost()) { trLoading = null; TR = null; trMix = trMixT = null; hide(); }    // the graphics driver restarted: set it up again
+}
+async function trScene(entry, out) {   // one transition at full size, for a render
+  await trReady(); const t = trInfo(entry.t), mix = (await import('/transitions.js')).mixer(TR.code); if (!t || !mix) throw new Error('This browser can\'t draw transitions.');
+  const r = await fetch(`/api/tr/frames?${q()}&item=${out.key}`); if (!r.ok) throw new Error((await r.json()).error || 'No pictures');
+  const b = trUnpack(await r.arrayBuffer()), n = b.length / 2, cv = out.canvas; cv.width = out.w; cv.height = out.h; const c = cv.getContext('2d', { willReadFrequently: true });
+  return { async drawFrame(k) { const [x, y] = await Promise.all([createImageBitmap(b[k]), createImageBitmap(b[n + k])]); c.drawImage(mix.draw(t.file, t.params, x, y, (k + .5) / n, out.w, out.h), 0, 0); x.close(); y.close(); mix.forget(); if (mix.lost()) throw new Error('The graphics driver restarted'); },
+    dispose() { mix.canvas.getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext(); } };
+}
+
+// ---- the panel: click a join, click a transition, it's on and it plays ----
+let trOpen = false, trAt = null, trTab = localStorage.getItem('trTab') || 'Smooth', trPics = null, trAnim = 0;   // trAt: the first word after the join
+const trHere = () => trJoins().find(jn => jn.after === trAt) || trJoins().find(jn => jn.before < trAt && trAt <= jn.after) || null;
+async function openTr(word = null) {
+  if (!P) return;
+  try { await trReady(); } catch (e) { return toast('The transitions didn\'t load. Reload the page and try again.'); }
+  if (!trMix) return toast('Transitions need WebGL, which this browser can\'t use right now. Restarting the browser often helps.');
+  const L = trJoins(); if (!L.length) return toast('A transition goes between two clips, and this video is one clip. Cut something or slice it at the playhead first.');
+  if (step !== 3) setStep(3);
+  closeFx();
+  const clip = [...picked].find(k => k[0] === 'v'), j = clip && +clip.slice(1);
+  trAt = word ?? (L.find(x => x.j === j) || (j != null && L.find(x => x.j > j)) || [...L].sort((a, b) => Math.abs(a.at - headT) - Math.abs(b.at - headT))[0]).after;
+  trOpen = true; $('#right').classList.add('trOpen');
+  const cur = trOn(trHere()); if (cur) trTab = trInfo(cur.t)?.group || trTab;
+  drawTrPanel(); drawTrGrid(); renderTimeline(); trAim();
+}
+function closeTr() { if (!trOpen) return; trOpen = false; fxStop(); $('#right').classList.remove('trOpen'); renderTimeline(); }
+function trAim() { const h = trHere(); if (h && video.paused && Math.abs(headT - h.at) > .02) seekOut(h.at); document.querySelector('.join.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+function drawTrPanel() {
+  if (!trOpen) return; const h = trHere(); if (!h) return closeTr();
+  trAt = h.after; const cur = trOn(h), near = (i, d) => { const w = []; for (let k = i; w.length < 3 && P.words[k] && k >= 0; k += d) if (!isCutW(k)) d < 0 ? w.unshift(P.words[k].w) : w.push(P.words[k].w); return esc(w.join(' ')); };
+  $('#trLead').innerHTML = `Between “…<b>${near(h.before, -1)}</b>” and “<b>${near(h.after, 1)}</b>…”. ${cur ? 'Click another to swap it.' : 'Click one to put it here.'} For another spot, click a ⧓ between clips on the timeline.`;
+  $('#trTabs').innerHTML = TR.groups.map(g => `<button data-tab="${esc(g.name)}" class="${g.name === trTab ? 'on' : ''}" title="${esc(g.hint)}">${esc(g.name)}</button>`).join('');
+  $('#trBar').style.display = cur ? 'flex' : 'none';
+  if (cur) { const d = cur.dur || trInfo(cur.t).dur; $('#trDur').value = d; $('#trDurV').textContent = (+d).toFixed(1) + ' s'; }
+  document.querySelectorAll('#trGrid .fxc').forEach(b => { const on = !!cur && b.dataset.tr === cur.t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+}
+async function drawTrGrid() {   // each transition halfway through, on your own two clips; it moves while you point at it
+  const g = TR.groups.find(x => x.name === trTab) || TR.groups[0], [FW, FH] = FRAMES[frameName()], w = Math.round(200 * Math.min(1, FW / FH)), hh = Math.round(200 * Math.min(1, FH / FW));
+  $('#trGrid').innerHTML = g.items.map(t => `<button class="fxc" data-tr="${t.id}" title="${esc(t.label)} · by ${esc(t.author)} (gl-transitions)"><canvas width="${w}" height="${hh}"></canvas><span>${esc(t.label)}</span></button>`).join('');
+  drawTrPanel(); const at = trAt, tab = trTab; trPics = null;
+  await flushSave(); if (!trOpen || at !== trAt) return;
+  const { ok, data } = await api(`/api/tr/join?${q()}&word=${at}`); if (!ok || !trOpen || at !== trAt) return;
+  await trLoad(data.fkey); const got = trGot.get(data.fkey); if (!got?.from || at !== trAt || tab !== trTab) return;
+  trPics = got; document.querySelectorAll('#trGrid .fxc').forEach(b => trThumb(b, .5));
+}
+function trThumb(b, p) {
+  const t = trInfo(b.dataset.tr), cv = b.querySelector('canvas'), n = trPics?.from?.length; if (!n || !trMixT) return;
+  const k = Math.min(n - 1, Math.floor(p * n));
+  try { cv.getContext('2d').drawImage(trMixT.draw(t.file, t.params, trPics.from[k], trPics.to[k], p, cv.width, cv.height), 0, 0); } catch (e) { console.warn('transition', t.file, e); }
+}
+$('#trGrid').addEventListener('pointerover', e => {
+  const b = e.target.closest('.fxc'); if (!b || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const id = ++trAnim, t0 = performance.now(), d = 1000 * Math.max(.6, trInfo(b.dataset.tr).dur * 1.5);
+  const go = now => { if (id !== trAnim || !b.isConnected) return b.isConnected && trThumb(b, .5); const p = ((now - t0) % (d + 700)) / d; trThumb(b, Math.min(.999, Math.max(0, p))); requestAnimationFrame(go); }; requestAnimationFrame(go);
+});
+$('#trGrid').addEventListener('pointerleave', () => trAnim++);
+function trPut(v) {   // one transition per join
+  const h = trHere(); if (!h) return; edit.transitions = { ...(edit.transitions || {}) };
+  for (const k of Object.keys(edit.transitions)) if (h.before < +k && +k <= h.after) delete edit.transitions[k];
+  if (v) edit.transitions[h.after] = v;
+  changed(); drawTrPanel();
+}
+function applyTr(id) {
+  const cur = trOn(trHere());
+  if (cur?.t !== id) trPut({ t: id, dur: trInfo(id).dur });
+  playTr();
+}
+function playTr() {
+  const h = trHere(), cur = h && trOn(h); if (!cur) return;
+  const here = () => (P.trans || []).find(x => x.word === h.after), d = (cur.dur || .5) / 2;
+  playSpan({ from: Math.max(0, h.at - d - .7), to: Math.min(tlTotal() - .05, h.at + d + .6), peak: h.at + .001, name: trInfo(cur.t).label,
+    ready: () => { const it = here(); if (!it) return true; trLoad(it.fkey); return !!trGot.get(it.fkey)?.from; },
+    after: () => { if (!here()) toast('These clips are too short for a transition.'); } });
+}
+$('#addTr').onclick = () => openTr();
+$('#trDone').onclick = closeTr;
+$('#trTabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; trTab = b.dataset.tab; localStorage.setItem('trTab', trTab); drawTrGrid(); $('#trGrid').scrollTop = 0; };
+$('#trGrid').onclick = e => { const b = e.target.closest('.fxc'); if (b) applyTr(b.dataset.tr); };
+$('#trDur').oninput = () => { $('#trDurV').textContent = (+$('#trDur').value).toFixed(1) + ' s'; };
+$('#trDur').onchange = () => { const cur = trOn(trHere()); if (cur) { trPut({ ...cur, dur: +$('#trDur').value }); playTr(); } };
+$('#trAgain').onclick = playTr;
+$('#trDel').onclick = () => { fxStop(); trPut(null); toast('Transition removed. Ctrl+Z brings it back.'); };
+$('#trV').addEventListener('pointerdown', e => { if (e.target.closest('.join')) e.stopPropagation(); });
+
 // ================= ✨ Animated B-roll: animations over the picture (scripts/broll.py, drawn by editor/broll/scenes.js) =================
 let BRM = null, BRC = null, brLoading = null, brFlat = false;   // the scene module, the catalog; brFlat: 3D isn't available here
 function brReady() {
@@ -3150,6 +3309,7 @@ function brTime(v) {  // same rule as resolve() in scripts/broll.py, on the live
   return { a, b, emph: Math.max(0, (kept.includes(v.emph) ? outTime(W[v.emph].start) : a + (b - a) * .42) - a) };
 }
 async function brScene(entry, out) {  // one scene ready to draw; custom ones come from the studio as small pictures
+  if (entry.template === 'transition') return trScene(entry, out);
   if (entry.template !== 'custom') { await brReady(); return BRM.prepare(entry, { ...out, flat: out.flat || brFlat }); }
   const n = Math.max(1, Math.min(120, Math.ceil(out.frames / out.fps * 10)));
   const { ok, data } = await api(`/api/broll/still?${q()}`, { method: 'POST', body: JSON.stringify({ scene: entry.params.scene, frames: n, frame: out.shape || frameName() }) });
@@ -3201,9 +3361,9 @@ async function prepareAnimations(mode, flat = false) {  // true when every clip 
     const m = await post(`/api/broll/manifest?${nm}&mode=${mode}&flat=${flat ? 1 : 0}`); if (!m.ok) throw new Error(m.data.error);
     const todo = m.data.items.filter(i => !i.ready), all = todo.reduce((s, i) => s + i.frames, 0); let done = 0;
     if (todo.length) await brReady();
-    if (!flat && brFlat && todo.some(i => BRM.NEEDS_3D(i.entry))) {
+    if (!flat && brFlat && todo.some(i => i.entry.template === 'transition' || BRM.NEEDS_3D(i.entry))) {
       brProgress('');
-      if (!confirm("This browser can't show 3D right now, so the 3D phone can't be drawn as designed.\n\nOK: use the flat version of it for this render.\nCancel: stop, so you can try again (closing other tabs or restarting the browser often helps).")) return false;
+      if (!confirm("This browser can't use the graphics card right now, so 3D phones and transitions can't be drawn as designed.\n\nOK: use the flat version of the phone and plain crossfades for this render.\nCancel: stop, so you can try again (closing other tabs or restarting the browser often helps).")) return false;
       brJob = null; const r = await prepareAnimations(mode, true); return r && 'flat';
     }
     for (const [k, it] of todo.entries()) {
@@ -3211,12 +3371,12 @@ async function prepareAnimations(mode, flat = false) {  // true when every clip 
       const st = await post(`/api/broll/start?${nm}&key=${it.key}`); if (!st.ok) throw new Error(st.data.error);
       if (st.data.ready) { done += it.frames; continue; }
       job.token = st.data.job;
-      const cv = document.createElement('canvas'), scene = await BRM.prepare(it.entry, { canvas: cv, w: it.w, h: it.h, fps: it.fps, frames: it.frames, emph: it.emph, ctx: it.ctx, read: true, flat: it.flat });
+      const cv = document.createElement('canvas'), scene = it.entry.template === 'transition' ? await trScene(it.entry, { canvas: cv, w: it.w, h: it.h, key: it.key }) : await BRM.prepare(it.entry, { canvas: cv, w: it.w, h: it.h, fps: it.fps, frames: it.frames, emph: it.emph, ctx: it.ctx, read: true, flat: it.flat });
       try {
         const c = cv.getContext('2d'), size = it.w * it.h * 4; let sent = Promise.resolve({ ok: true });
         for (let f = 0; f < it.frames;) {
           const n = Math.min(st.data.batch, it.frames - f), buf = new Uint8Array(n * size), first = f;
-          for (let j = 0; j < n; j++, f++) { scene.drawFrame(f); buf.set(c.getImageData(0, 0, it.w, it.h).data, j * size); }
+          for (let j = 0; j < n; j++, f++) { await scene.drawFrame(f); buf.set(c.getImageData(0, 0, it.w, it.h).data, j * size); }
           const r = await sent; if (!r.ok) throw new Error(r.data.error);      // one batch on its way while the next is drawn, never more
           if (job.cancelled) return false;
           sent = post(`/api/broll/frames?job=${job.token}&first=${first}`, buf); done += n;
@@ -3530,11 +3690,11 @@ function tick() {
     if (!video.seeking && !seekWant) seekT = null;
     moveHead(seekT ?? outTime(t)); $('#tlTime').textContent = $('#time').textContent;
     highlightWord(t);
-    drawLive(seekT ?? outTime(t)); liveCues(outTime(t)); showVisual(seekT ?? outTime(t)); fxShow(seekT ?? outTime(t));
+    drawLive(seekT ?? outTime(t)); liveCues(outTime(t)); trShow(seekT ?? outTime(t)); showVisual(seekT ?? outTime(t)); fxShow(seekT ?? outTime(t));
   } else if (P) {
     if (view === 'preview') drawLive(renderToOut(video.currentTime));   // a preview has no text in it: it's drawn live here too
     else { if (liveKey) { $('#liveLayer').innerHTML = ''; liveKey = ''; } liveOn = []; txShow(); }
-    showVisual(-1); fxShow(-1);
+    trShow(-1); showVisual(-1); fxShow(-1);
     $('#time').textContent = `${fmt(video.currentTime)} / ${fmt(video.duration || 0)}`;
     moveHead(renderToOut(video.currentTime));
   }
@@ -3582,7 +3742,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Home') { e.preventDefault(); toStart(); }
   if (step === 2 && (e.key === 'x' || e.key === 'X')) $('#tCut').click();
   if (step === 2 && (e.key === 'k' || e.key === 'K')) $('#tKeep').click();
-  if (e.key === 'Escape') { closeFx(); endPicking(); clearPicked(); selected.clear(); renderPhrases(); renderTarget(); }
+  if (e.key === 'Escape') { closeFx(); closeTr(); endPicking(); clearPicked(); selected.clear(); renderPhrases(); renderTarget(); }
 });
 window.addEventListener('resize', () => layoutVideo(currentZoom()));
 
@@ -3609,7 +3769,7 @@ async function startRender(mode) {
   if (dirty || saving) { clearTimeout(saveTimer); await save(); }
   let flat = false, r = null;
   for (let go = 0; go < 3; go++) {   // the animations' clips first; again only if the edit changed meanwhile
-    if ((edit.visuals || []).length) { const p = await prepareAnimations(mode, flat); if (!p || !P) return; flat = flat || p === 'flat'; }
+    if ((edit.visuals || []).length || Object.keys(edit.transitions || {}).length) { const p = await prepareAnimations(mode, flat); if (!p || !P) return; flat = flat || p === 'flat'; }
     r = await api(`/api/render?${q()}&mode=${mode}${flat ? '&flat=1' : ''}`, { method: 'POST' });
     if (!r.data.needsAnimations) break;
   }

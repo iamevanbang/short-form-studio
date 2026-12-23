@@ -47,6 +47,7 @@ DEFAULT_EDIT = {
     "lead": 0.08,       # seconds kept before a word after a cut
     "tail": 0.15,       # seconds kept after a word before a cut
     "holdSec": 0.8,     # freeze on the last frame at the end
+    "transitions": {},  # {"<first word after a join>": {"t": "WhipPan", "dur": 0.5}} between clips (scripts/transitions.py)
     "effects": [],  # video effects on words (scripts/effects.py, ContentSkills effects engine)
     "keepTiming": False,  # True = keep the video's own pacing: no pause shortening or trimming, only cut what you cut
     "captionX": None,   # caption left-right spot for the whole video (0.5 = centered); None = centered
@@ -171,12 +172,26 @@ def save_edit(name, edit):
 def probe(video):
     out = subprocess.run(
         ["ffprobe", "-v", "error", "-select_streams", "v:0",
-         "-show_entries", "stream=width,height,r_frame_rate", "-of", "json", str(video)],
+         "-show_entries", "stream=width,height,r_frame_rate,color_space", "-of", "json", str(video)],
         capture_output=True, text=True, check=True,
     ).stdout
     s = json.loads(out)["streams"][0]
     num, den = s["r_frame_rate"].split("/")
-    return {"width": s["width"], "height": s["height"], "fps": round(int(num) / int(den), 3)}
+    return {"width": s["width"], "height": s["height"], "fps": round(int(num) / int(den), 3), "matrix": s.get("color_space") or "unknown"}
+
+
+def as_players_do(info):
+    """A filter that turns the picture into RGB. Many phone and screen videos don't say which kind of color they use: players
+    take HD ones for bt709, FFmpeg takes them for bt601, and the colors would come out a little different."""
+    return "scale=in_color_matrix=bt709,format=bgr24" if info.get("matrix", "unknown") == "unknown" and info["height"] >= 720 else "null"
+
+
+def drawn_colors(info):
+    """The start of the filters that lay a drawn clip over the take: the same kind of color as the take, tag included.
+    With a tag the take doesn't have, FFmpeg would convert the clip once more and its colors would come out too strong."""
+    known = info.get("matrix", "unknown") != "unknown"
+    matrix = "bt709" if known or info["height"] >= 720 else "bt601"
+    return f"scale=out_color_matrix={matrix}:out_range=tv:flags=accurate_rnd+full_chroma_int,{'' if known else 'setparams=colorspace=unknown,'}"
 
 
 def crop_box(W, H, cropX, cropY, zoom, ratio=9 / 16):
@@ -295,15 +310,21 @@ def render_segments(name, words_data, edit):
     return timeline.join(live, edit)
 
 
+def overlays(words_data, edit, segs, fps, wh, style, flat=False):
+    """What goes over the joined clips, in order: transitions, then animations."""
+    import transitions
+    return [*transitions.items(words_data, edit, segs, fps, wh, flat), *broll.items(words_data, edit, segs, fps, wh, style, flat)]
+
+
 def animations(name, mode, frame=None, flat=False):
     """The animations one render needs (scripts/broll.py items): the same cut points, size and frame rate it will use."""
     words_data, edit = load(name)
-    if not edit.get("visuals"):
+    if not edit.get("visuals") and not edit.get("transitions"):
         return []
     if frame:
         edit = in_frame(edit, frame)
     segs = render_segments(name, words_data, edit)
-    return broll.items(words_data, edit, segs, probe(words_data["video"])["fps"], size(edit, mode), graphics.style_for(edit), flat)
+    return overlays(words_data, edit, segs, probe(words_data["video"])["fps"], size(edit, mode), graphics.style_for(edit), flat)
 
 
 # what only changes the text. The page draws text live over the preview, so these never make a preview out of date
@@ -428,7 +449,7 @@ def render(name, mode="preview", progress=None, frame=None, flat=False, text=Fal
     joined = "".join(f"[v{n}][a{n}]" for n in range(len(segs)))
     hold = 0.0 if edit.get("keepTiming") else edit["holdSec"]  # an already-edited video has its own ending
     style = graphics.style_for(edit)
-    shown = broll.ready(broll.items(words_data, edit, segs, info["fps"], (out_w, out_h), style, flat))   # stops here if one isn't drawn yet
+    shown = broll.ready(overlays(words_data, edit, segs, info["fps"], (out_w, out_h), style, flat))   # stops here if one isn't drawn yet
     chains.append(f"{joined}concat=n={len(segs)}:v=1:a=1[{'vj' if shown else 'vc'}][ac]")
     ass = final_out.with_suffix(".ass")
     first, under = (2 * k if voice != src else k), "vj"
@@ -439,7 +460,7 @@ def render(name, mode="preview", progress=None, frame=None, flat=False, text=Fal
         cmd += ["-i", str(clip)]
         # frame numbers, not seconds: f0 is the first frame it covers, f1 the first it doesn't. The quarter frame makes
         # sure frame k of the clip is there when frame f0 + k of the video is drawn, whatever the rounding.
-        chains.append(f"[{first + n}:v]scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,"
+        chains.append(f"[{first + n}:v]{drawn_colors(info)}"
                       f"format={'yuva420p' if it['entry']['mode'] == 'overlay' else 'yuv420p'},setsar=1,settb=1/90000,setpts=(N+{it['f0']}-0.25)/{info['fps']}/TB[mg{n}]")
         top = "vc" if n == len(shown) - 1 else f"vj{n}"
         chains.append(f"[{under}][mg{n}]overlay=eof_action=pass:enable='between(n,{it['f0']},{it['f1'] - 1})'[{top}]")
@@ -456,7 +477,7 @@ def render(name, mode="preview", progress=None, frame=None, flat=False, text=Fal
     graph = final_out.with_suffix(".filter.txt")
     fx_spans = effects.spans(words_data, edit, segs) if edit.get("effects") else []
     if fx_spans:  # effects (ContentSkills effects engine): frames go through Python before captions are drawn
-        render_with_effects(cmd, chains, fx_spans, ass, hold, out_w, out_h, info["fps"], encode, total, graph, out, prog)
+        render_with_effects(cmd, [*chains, f"[vc]{as_players_do(info)}[vr]"], fx_spans, ass, hold, out_w, out_h, info["fps"], encode, total, graph, out, prog)
     else:
         chains.append(f"[vc]ass=filename='{esc(ass)}':fontsdir='{esc(FONTS)}'[vg]")
         chains.append(f"[vg]tpad=stop_mode=clone:stop_duration={hold}[vo]")
@@ -501,7 +522,7 @@ def render_with_effects(cmd, chains, fx_spans, ass, hold, w, h, fps, encode, tot
     graph.write_text(";\n".join(chains), encoding="utf-8")
     tmp = Path(tempfile.mkdtemp(prefix="fx-"))
     wav, err1, err2 = tmp / "sound.wav", tmp / "cut.log", tmp / "draw.log"
-    first = [*cmd, "-/filter_complex", str(graph), "-map", "[vc]", "-f", "rawvideo", "-pix_fmt", "bgr24", "pipe:1",
+    first = [*cmd, "-/filter_complex", str(graph), "-map", "[vr]", "-f", "rawvideo", "-pix_fmt", "bgr24", "pipe:1",
              "-map", "[ac]", "-c:a", "pcm_s16le", str(wav)]
     draw = (f"[0:v]ass=filename='{esc(ass)}':fontsdir='{esc(FONTS)}',"
             f"tpad=stop_mode=clone:stop_duration={hold}[vo]")
@@ -512,6 +533,8 @@ def render_with_effects(cmd, chains, fx_spans, ass, hold, w, h, fps, encode, tot
             mid = tmp / "fx.mkv"
             p2 = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24",
                                    "-s", f"{w}x{h}", "-r", str(fps), "-i", "pipe:0",
+                                   # back from RGB: say which kind of color this is, or players show it a little too strong
+                                   "-vf", "scale=out_color_matrix=bt709:out_range=tv,setparams=colorspace=bt709:range=tv",
                                    "-c:v", "libx264", "-preset", "ultrafast", "-crf", "8", "-pix_fmt", "yuv420p", str(mid)],
                                   stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=e2)
             frames = int(round((total - hold) * fps))

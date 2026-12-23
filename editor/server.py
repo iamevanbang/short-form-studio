@@ -33,6 +33,7 @@ import themes  # noqa: E402
 import timeline  # noqa: E402
 import broll  # noqa: E402
 import live_fx  # noqa: E402
+import transitions  # noqa: E402
 import visuals  # noqa: E402
 import effects  # noqa: E402
 import contact_sheet  # noqa: E402
@@ -80,7 +81,8 @@ def project_payload(name):
         "overlay": overlay,
         "cues": cues_for(edit, overlay),
         "visuals": (vis := broll_live(words, edit, segs, style)),
-        "fx": fx_live(name, words, edit, segs, vis),
+        "trans": trans_public(tr := trans_live(name, words, edit, segs)),
+        "fx": fx_live(name, words, edit, segs, [*tr, *vis]),
         "brollCtx": broll.context(edit, style),
         "layouts": [graphics.layout(g, style) for g in edit.get("graphics", [])],
         "style": style_payload(style),
@@ -100,6 +102,37 @@ def broll_live(words, edit, segs, style):
     return broll.items(words, edit, segs, cut.probe(words["video"])["fps"], (w // 2, h // 2), style)
 
 
+TR_FEEDS = {}   # name -> {key: footage}: the page may only ask for the frames around the edit's own joins
+
+
+def trans_live(name, words, edit, segs):
+    """The transitions on the live view."""
+    w, h = cut.size(edit, "preview")
+    its = transitions.items(words, edit, segs, cut.probe(words["video"])["fps"], (w, h)) if edit.get("transitions") else []
+    known = TR_FEEDS.setdefault(name, {})
+    known.update({i["feed"]["key"]: i["feed"] for i in its})
+    while len(known) > 2000:
+        known.pop(next(iter(known)))
+    before = {after: b for _, b, after in transitions.joins(segs)}
+    return [{**i, "before": before[i["word"]]} for i in its]
+
+
+def trans_public(its):
+    return [{**{k: i[k] for k in ("word", "before", "f0", "f1", "a", "b", "fps", "w", "h")}, "fkey": i["feed"]["key"]} for i in its]
+
+
+def trans_join(name, word):
+    """The footage around one join, for the panel's little pictures."""
+    words, edit = cut.load(name)
+    segs = cut.build_segments(words, edit)
+    j = next((j for j, _, after in transitions.joins(segs) if after == word), None)
+    got = j is not None and transitions.feed(words, edit, segs, j, .5, cut.probe(words["video"])["fps"], cut.size(edit, "preview"))
+    if not got:
+        return None
+    TR_FEEDS.setdefault(name, {})[got[2]["key"]] = got[2]
+    return got[2]["key"]
+
+
 FX_PLANS = {}   # name -> {key: chunk}: the page may only ask for effect pictures the studio planned
 
 
@@ -113,7 +146,7 @@ def fx_live(name, words, edit, segs, visuals):
 def fx_replan(name):
     words, edit = cut.load(name)
     segs = cut.build_segments(words, edit)
-    return fx_live(name, words, edit, segs, broll_live(words, edit, segs, graphics.style_for(edit)))
+    return fx_live(name, words, edit, segs, [*trans_live(name, words, edit, segs), *broll_live(words, edit, segs, graphics.style_for(edit))])
 
 
 def fx_want(name, keys):
@@ -696,7 +729,7 @@ def broll_manifest(name, mode, flat=False):
         fx_replan(name)
         under = {o["key"] for c in FX_PLANS[name].values() for o in c["over"]}
         segs = cut.build_segments(words, edit)
-        todo = [i for i in broll_live(words, edit, segs, graphics.style_for(edit)) if i["key"] in under]
+        todo = [i for i in [*trans_live(name, words, edit, segs), *broll_live(words, edit, segs, graphics.style_for(edit))] if i["key"] in under]
         broll.ready([i for i in todo if not i["browser"]])
     else:
         for m in ("preview", "final") if mode == "all" else (mode if mode == "final" else "preview",):
@@ -983,6 +1016,35 @@ class Handler(BaseHTTPRequestHandler):
                 words, _ = cut.load(name)
                 self.send_file(Path(words["video"]))
             return
+        if u.path == "/transitions.js":
+            return self.send_file(HERE / "transitions.js")
+        if u.path == "/api/transitions":
+            try:
+                return self.send_json(transitions.catalog())
+            except OSError as e:
+                return self.send_json({"error": f"The transitions are missing from the studio's folder: {e}"}, 500)
+        if u.path in ("/api/tr/join", "/api/tr/frames"):
+            name = self.project_name(q)
+            if not name:
+                return
+            try:
+                if u.path == "/api/tr/join":
+                    key = trans_join(name, int(q.get("word", ["-1"])[0]))
+                    return self.send_json({"fkey": key} if key else {"error": "These clips are too short for a transition."}, 200 if key else 404)
+                item = MANIFESTS.get(name, {}).get(q.get("item", [""])[0])
+                fd = item.get("feed") if item else TR_FEEDS.get(name, {}).get(q.get("key", [""])[0])
+                if not fd:
+                    return self.send_json({"error": "The video changed since this was asked for."}, 404)
+                data = transitions.pictures(fd, final=bool(item))
+            except Exception as e:
+                return self.send_json({"error": str(e)[-300:]}, 500)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if u.path == "/api/broll/catalog":
             return self.send_json(broll.public_catalog())
         if u.path == "/api/broll/cache":
@@ -1187,7 +1249,8 @@ class Handler(BaseHTTPRequestHandler):
                                       "overlay": (ov := graphics.build_events(words, edit, segs, style)),
                                       "cues": cues_for(edit, ov),
                                       "visuals": (vis := broll_live(words, edit, segs, style)),
-                                      "fx": fx_live(name, words, edit, segs, vis),
+                                      "trans": trans_public(tr := trans_live(name, words, edit, segs)),
+                                      "fx": fx_live(name, words, edit, segs, [*tr, *vis]),
                                       "brollCtx": broll.context(edit, style),
                                       "previewState": cut.preview_state(name, edit),
                                       "layouts": [graphics.layout(g, style) for g in edit.get("graphics", [])],
@@ -1265,7 +1328,7 @@ class Handler(BaseHTTPRequestHandler):
                 todo = broll_manifest(name, q.get("mode", ["preview"])[0], q.get("flat", ["0"])[0] == "1")
             except Exception as e:
                 return self.send_json({"ok": False, "error": str(e)[-300:]}, 500)
-            return self.send_json({"ok": True, "version": cut.load(name)[1]["version"], "items": todo})
+            return self.send_json({"ok": True, "version": cut.load(name)[1]["version"], "items": [{k: v for k, v in i.items() if k != "feed"} for i in todo]})
         if u.path == "/api/snapshot":
             _, edit = cut.load(name)
             snapshot(name, edit, q.get("label", ["Saved"])[0][:60])

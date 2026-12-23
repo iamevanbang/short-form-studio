@@ -26,7 +26,7 @@ import cut
 import effects
 import settings
 
-VERSION = 1                 # change it when the same chunk would be drawn differently
+VERSION = 2                 # change it when the same chunk would be drawn differently
 CHUNK = 12                  # frames
 WORKERS = max(1, min(4, (os.cpu_count() or 2) // 2))
 KEEP_BYTES, KEEP_DAYS, NEED_FREE = 2 * 1024 ** 3, 30, 500 * 1024 ** 2
@@ -174,10 +174,11 @@ def base_frames(c):
     chains.append("".join(f"[v{i}]" for i in range(k)) + f"concat=n={k}:v=1:a=0,fps={fps}[o0]")
     for i, o in enumerate(c["over"]):       # animations go under the effects, as in the export
         cmd += ["-i", str(broll.folder() / f"{o['key']}.mkv")]
-        chains.append(f"[{k + i}:v]trim=start_frame={o['from']}:end_frame={o['from'] + o['n']},scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,"
+        chains.append(f"[{k + i}:v]trim=start_frame={o['from']}:end_frame={o['from'] + o['n']},{cut.drawn_colors(info)}"
                       f"format={'yuva420p' if o['overlay'] else 'yuv420p'},setsar=1,settb=1/90000,setpts=(N+{o['at']}-0.25)/{fps}/TB[a{i}]")
         chains.append(f"[o{i}][a{i}]overlay=eof_action=pass:enable='between(n,{o['at']},{o['at'] + o['n'] - 1})'[o{i + 1}]")
-    cmd += ["-filter_complex", ";".join(chains), "-map", f"[o{len(c['over'])}]", "-frames:v", str(c["n"]), "-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
+    chains.append(f"[o{len(c['over'])}]{cut.as_players_do(info)}[rgb]")
+    cmd += ["-filter_complex", ";".join(chains), "-map", "[rgb]", "-frames:v", str(c["n"]), "-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
     r = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, **FLAGS)     # never this helper's own input: FFmpeg would wait on it
     got = np.frombuffer(r.stdout, np.uint8)
     n = got.size // (w * h * 3)
