@@ -141,6 +141,24 @@ class LiveText(base.Phone.__base__):   # just its tools, not its tests
         self.assertEqual(self.saved()["look"], {})
         self.assertEqual(js("ERR"), [])
 
+    def test_text_is_always_on_the_video(self):
+        b, js = self.b, self.b.js
+        js("localStorage.liveText = '0'; 0")        # an old "hide text" setting must not hide it any more
+        self.open()
+        at = js("(P.overlay.find(i => i.phrase === 2).a + .1)")
+        for step in (2, 3, 4, 5):                    # every step, with nothing rendered
+            js(f"setStep({step}); 0")
+            self.assertIn("THEN", " ".join(x["text"] for x in self.at(at)).upper(), f"step {step + 1}")
+            self.assertIn("Then I put it away", js("$('#txWho').textContent"))
+        js("setStep(4); $('#play').click(); await until(() => !video.paused && outTime(video.currentTime) > %f); const t = $('#liveLayer').textContent; video.pause(); window.T = t; 0" % (at + .3))
+        self.assertTrue(js("T"), "and while it plays")
+        # switched off for the whole video: the bar says so and turns them back on
+        js("edit.captions = false; changed(); await flushSave(); 0")
+        self.assertEqual(self.at(at), [])
+        js("$('#txOn').click(); await flushSave(); 0")
+        self.assertEqual(len(self.at(at)), 1)
+        self.assertEqual(js("ERR"), [])
+
     def test_a_preview_from_an_older_version_is_never_shown(self):
         prev, *_ = self.render("preview")
         f = prev.with_suffix(".segs.json")

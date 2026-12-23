@@ -544,7 +544,8 @@ def build_events(words_data, edit, segs, style=None):
             c_end = tl.out(words[chunk[-1]]["end"])
             if c + 1 < len(chunks):
                 nxt = start_of(chunks[c + 1][0])
-                if nxt - c_end < 0.3:
+                # it stays up until the next line of the same phrase, so text never blinks out in the middle of a sentence
+                if nxt - c_end < 0.3 or phrase_of.get(chunks[c + 1][0]) == phrase_of.get(chunk[0]):
                     c_end = nxt
             else:
                 c_end += 0.3

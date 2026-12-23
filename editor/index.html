@@ -184,7 +184,7 @@
   #txBar.on { display: flex; }
   body #left > #txBar { max-width: 780px; }
   .txBreak { flex-basis: 100%; height: 0; } .txBtns { display: inline-flex; gap: 5px; align-items: center; white-space: nowrap; }
-  #txWho { flex: 1 1 130px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 18px; height: 18px; } #txWho b { color: #fff; font-weight: 600; }
+  #txWho { flex: 1 1 130px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 22px; height: 22px; } #txWho b { color: #fff; font-weight: 600; }
   #txBar label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
   #txBar select { width: 130px; padding: 3px 6px; } #txBar input[type=range] { width: 96px; } #txBar output { width: 38px; font-variant-numeric: tabular-nums; }
   #txBar input[type=color] { width: 30px; height: 24px; padding: 0; border: 1px solid var(--line); background: none; }
@@ -477,7 +477,7 @@
       <button id="toStart" class="icon" title="Back to the start (Home key)" aria-label="Back to the start of the video"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="5" y="5" width="2.6" height="14" rx="1"/><path d="M19 6.2v11.6a1 1 0 0 1-1.55.83L9.2 12.83a1 1 0 0 1 0-1.66l8.25-5.8A1 1 0 0 1 19 6.2z"/></svg></button>
       <button id="play" class="primary playBtn" title="Play or pause (Space)">Play</button>
       <span id="time">0:00.0 / 0:00.0</span>
-      <span class="tgl"><label title="Show captions and titles on the video. They're only added to the file when you export."><input type="checkbox" id="textOn"> Text</label><label id="safeLbl" title="Shade the parts of the screen that the Reels/TikTok app covers with buttons and text" style="margin-left:0"><input type="checkbox" id="safeOn"> Safe zones</label></span>
+      <span class="tgl"><label id="safeLbl" title="Shade the parts of the screen that the Reels/TikTok app covers with buttons and text" style="margin-left:0"><input type="checkbox" id="safeOn"> Safe zones</label></span>
       <span class="seg" id="views">
         <button data-view="live" class="on" title="Plays your take, skipping cuts instantly, with your text on it. Change anything right here.">Live edit</button>
         <button data-view="preview" title="A low-res render with the real effects and sound. Your text stays live on top.">Preview</button>
@@ -1234,7 +1234,7 @@ function hexA(hex, pct) { const h = hex.replace('#', ''); return `rgba(${parseIn
 function drawLive(tOut) {
   if (liveBusy) return;
   const layer = $('#liveLayer'), S = stl();
-  if (!S || !P.overlay || !$('#textOn').checked || step === 0) { if (liveKey) { layer.innerHTML = ''; liveKey = ''; } liveOn = []; return txShow(); }
+  if (!S || !P.overlay || step === 0) { if (liveKey) { layer.innerHTML = ''; liveKey = ''; } liveOn = []; return txShow(); }
   const act = []; P.overlay.forEach((it, n) => { if (tOut >= it.a && tOut < it.b) act.push(n); });
   liveOn = act; txShow();
   const sel = n => { const it = P.overlay[n]; return !!txTo && (it.kind === 'cap' ? !!txTo.ids && txTo.ids.includes(it.phrase) : txTo.g === it.g); };
@@ -2503,8 +2503,13 @@ function txShow() {
   txTo = to;
   const L = to && txLook(), g = to && to.g != null ? edit.graphics[to.g] : null, sig = JSON.stringify([to, L, g, edit.captions, edit.capPos?.[to?.at], STY?.fonts?.length]);
   if (sig === txSig) return; txSig = sig; setTimeout(fitStage, 0);   // the bar may have grown a row
-  bar.classList.toggle('none', !to); bar.querySelectorAll('select, input, button').forEach(e => e.disabled = !to);
-  if (!to) { $('#txWho').textContent = edit.captions === false ? 'Captions are off for this video. Turn them on in the Text step.' : 'No text here. Move the playhead to a caption or title to change it.'; return; }
+  bar.classList.toggle('none', !to); bar.querySelectorAll('select, input, button').forEach(e => e.disabled = !to && e.id !== 'txOn');
+  if (!to) { 
+    const off = edit.captions === false;   // text is never hidden just on screen: what's missing here is missing from the export too
+    $('#txWho').innerHTML = off ? 'Captions are off for this video. <button id="txOn">Turn captions on</button>' : 'Nobody is speaking here, so there\'s no caption. Move the playhead onto a caption to change it.';
+    if (off) { $('#txOn').onclick = () => { edit.captions = true; changed(); }; }
+    return;
+  }
   const many = to.ids && to.ids.length > 1;
   $('#txWho').innerHTML = g ? `<b>${{ hook: 'Hook title', stat: 'Big stat', list: 'List' }[g.type]}</b> “${esc(gLabel(g))}”` : `<b>${many ? `Captions of ${to.ids.length} selected phrases` : 'Caption'}</b> “${esc(to.ids.flatMap(id => phrase(id).words).filter(i => !isCutW(i)).map(i => (edit.fixes || {})[i] ?? P.words[i].w).join(' '))}”`;
   const f = $('#txFont'), fonts = Object.keys(stl().fontEm);
@@ -2819,8 +2824,6 @@ $('#cropX').oninput = e => {
 };
 $('#safeOn').onchange = e => $('#safe').classList.toggle('on', e.target.checked);
 $('#cropX').addEventListener('change', () => recordUndo());
-$('#textOn').checked = localStorage.getItem('liveText') !== '0';
-$('#textOn').onchange = e => { localStorage.setItem('liveText', e.target.checked ? '1' : '0'); liveKey = ''; };
 
 // ================= graphics dialog =================
 let gDraft = null;

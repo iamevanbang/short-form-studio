@@ -46,6 +46,14 @@ class Looks(unittest.TestCase):
                 size = i.get("look", {}).get("size") or graphics.style_for(e)["captions"]["size"]
                 self.assertLessEqual(graphics.text_width("Audiowide-Regular.ttf", " ".join(i["texts"]), size), w - 50)
 
+    def test_a_phrase_never_loses_its_caption_halfway(self):
+        self.words = {**self.words, "words": [dict(w) for w in self.words["words"]]}
+        self.words["words"][2].update(start=1.2)      # a pause in the middle of the first phrase
+        self.words["words"][1].update(end=0.8)
+        mine = [i for i in self.events() if i["phrase"] == 1]
+        for a, b in zip(mine, mine[1:]):
+            self.assertAlmostEqual(a["b"], b["a"], delta=.011)
+
     def test_a_word_can_be_left_out(self):
         said = {t for i in self.events(fixes={"1": ""}) for t in i["texts"]}
         self.assertNotIn("THE", {t.upper() for t in said})
