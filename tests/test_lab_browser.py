@@ -52,6 +52,7 @@ class Smoke(unittest.TestCase):
     FLAGS = ()
 
     def setUp(self):
+        shutil.rmtree(Path(ENV["SFS_TEST_ROOT"]) / "data" / "renders", ignore_errors=True)   # no clips left from the test before
         fixture.add_broll_project(NAME)
         self.server = fixture.start_server(self.PORT)
         self.addCleanup(fixture.stop_server, self.server)
