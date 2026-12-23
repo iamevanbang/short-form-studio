@@ -170,5 +170,17 @@ class LiveText(base.Phone.__base__):   # just its tools, not its tests
         self.assertEqual(self.b.js("setStep(4); [view, P.previewState, P.renders.preview]"), ["live", "none", None])
 
 
+    def test_play_always_shows_the_captions(self):
+        js = self.b.js
+        js("edit.captions = true; edit.graphics = []; changed(); await flushSave(); setStep(0); 0")
+        js("await loadProject(P.name, true); await until(() => video.readyState > 1); 0")
+        self.assertEqual(js("step"), 4)         # left on Style: it opens where you can watch it
+        for start in range(6):
+            r = js(f"""setStep({start}); seekOut(P.overlay.find(i => i.kind === 'cap').a); await until(() => !video.seeking); video.muted = true; $('#play').click();
+                await until(() => !video.paused && [...document.querySelectorAll('#liveLayer .lv')].some(e => e.offsetWidth), 8); const at = step; video.pause(); at""")
+            self.assertEqual(r, start or 4)
+        self.assertEqual(js("ERR"), [])
+
+
 if __name__ == "__main__":
     unittest.main()

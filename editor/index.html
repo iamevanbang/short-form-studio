@@ -1819,7 +1819,8 @@ async function loadProject(name, fresh) {
     document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.view === 'live'));
     $('#badge').textContent = 'Live edit';   // text is drawn by the page, and only becomes part of the video on export
     renderAll();
-    setStep(+(localStorage.getItem('step:' + name) || 2));
+    const last = +(localStorage.getItem('step:' + name) || 2);
+    setStep(last < 2 ? 4 : last);     // never back on Style or Import: those don't show your video with its captions
     return;
   }
   renderAll();
@@ -3763,6 +3764,7 @@ function togglePlay() {
   if (!P) return;
   fxStop();
   if (video.paused) {
+    if (step === 0) setStep(4);     // the Style step shows a sample, not your captions: watch it in Preview
     if (view === 'live' && segs.length && video.currentTime >= segs.at(-1).end - 0.05) video.currentTime = segs[0].start;
     video.play();
   } else video.pause();
