@@ -137,7 +137,6 @@
   #brMsg { min-height: 20px; margin-top: 8px; font-size: 13px; } #brModal .actions { margin-top: 4px; display: flex; gap: 8px; }
   #brPrep { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 90; display: none; align-items: center; gap: 10px; background: #1c1f26; border: 1px solid var(--line, #333); border-radius: 10px; padding: 10px 14px; box-shadow: 0 8px 30px rgba(0,0,0,.5); font-size: 14px; }
   @media (max-width: 760px) { #brBody { flex-direction: column; overflow: auto; } #brLeft { width: 100%; } #brSide { overflow: visible; } .brRow { grid-template-columns: 120px 1fr; } }
-  #sgText { max-height: 24vh; overflow: auto; background: #0f1013; border-radius: 8px; padding: 10px; font-size: 13px; white-space: pre-wrap; } #sgMsg { min-height: 20px; } #sgMsg a { color: var(--accent); } #sgScope label { display: flex; gap: 6px; align-items: center; margin-right: 14px; } #sgScope input { width: auto; } #sgModal input[type=text] { background: #0f1013; color: inherit; border: 1px solid #33363e; border-radius: 6px; padding: 6px 8px; font: inherit; }
   .planVis { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; } .planCard { display: flex; gap: 12px; background: #141518; border-radius: 8px; padding: 8px; font-size: 13px; } .planCard canvas { width: 110px; align-self: flex-start; border-radius: 6px; background: #0b0c0e; flex: none; } .planCard > div { min-width: 0; } .planCard q { color: var(--dim); }
   #gapVeil { position: absolute; inset: 0; background: #000; display: none; pointer-events: none; } #stage.inGap:not(.rendered) #gapVeil { display: block; }
   #tlZoomBox { display: flex; gap: 6px; align-items: center; justify-content: flex-end; padding: 2px 12px 6px; }
@@ -543,7 +542,6 @@
         <button class="gfx" data-add="stat" title="One giant word or number mid-screen">＋ Big stat</button>
         <button class="gfx" data-add="list" title="Heading + numbered items that build as you say them">＋ List</button>
         <button class="gfx" id="addBroll" title="Cover the picture with an animation while you keep talking: a 3D phone, a clock, a chart… timed to your words">✨ Animated B-roll</button>
-        <button class="gfx" id="suggestBroll" title="Your AI reads the words (not the video) and suggests where an animation would help. You choose which to keep.">💡 Suggest B-roll</button>
         <button class="gfx" id="addFx" title="Glitch, flash, VHS, light leaks, lighting looks… (ContentSkills effects by Blotato)">✨ Effect</button>
         <button class="gfx" id="addTr" title="Cross dissolve, fade to black, whip pan, zoom, film burn, glitch… between two clips (gl-transitions)">⧓ Transition</button>
         <label title="Word-by-word captions with the spoken word in yellow"><input type="checkbox" id="capOn"> Captions</label>
@@ -738,16 +736,6 @@
   </div>
   <div id="brMsg" role="status"></div>
   <div class="actions"><button type="button" id="brDel">🗑 Delete</button><button type="button" id="brOff"></button><button type="button" id="brDup" title="Use this animation on other words too">⧉ Copy to…</button><span style="flex:1"></span><button type="button" id="brCancel">Cancel</button><button type="button" class="primary" id="brApply">Apply</button></div>
-</div></div>
-<div class="modal" id="sgModal" role="dialog" aria-modal="true" aria-labelledby="sgTitle"><div class="card" style="width:min(620px,94vw)">
-  <h2 id="sgTitle" style="margin:0 0 4px">💡 Suggest animated B-roll</h2>
-  <p class="hint" style="margin:0 0 10px">You see every suggestion playing first and choose which to keep. Nothing is added by itself.</p>
-  <div class="brRow" id="sgScope"><span>Look at</span><span class="brBar"><label><input type="radio" name="sgs" value="selection"> the selected phrases</label><label><input type="radio" name="sgs" value="all"> the whole video</label></span></div>
-  <label class="brRow"><span>How many</span><select id="sgDensity"><option value="few" selected>a few</option><option value="some">some</option><option value="many">many</option></select></label>
-  <label class="brRow"><span>Look or wishes (optional)</span><input type="text" id="sgWish" maxlength="400" placeholder="e.g. dark, neon blue, calm"></label>
-  <div class="hint" style="margin:10px 0 4px">Words that will be sent <b id="sgCount"></b></div><div id="sgText" tabindex="0"></div>
-  <p class="hint" id="sgNote"></p><div id="sgMsg" role="status"></div>
-  <div class="actions" style="display:flex;gap:8px;justify-content:flex-end"><button type="button" id="sgCancel">Cancel</button><button type="button" id="sgCopy"></button><button type="button" class="primary" id="sgAsk"></button></div>
 </div></div>
 <div id="brPrep" role="status"><span class="spin"></span><span id="brPrepMsg"></span><button type="button" id="brPrepX">Cancel</button></div>
 <div class="modal" id="themeModal"><div class="card" style="width:min(980px,96vw)">
@@ -3611,36 +3599,6 @@ $('#brAskBtn').onclick = () => {
 };
 $('#brModal').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeBroll(); } });
 $('#addBroll').onclick = () => openBroll();
-// ---- suggestions: the AI reads the words you chose (never the video) and proposes animations; you pick ----
-async function openSuggest() {
-  if (!P) return; try { await brReady(); } catch {}
-  const has = selWords().length > 0, ai = AI && AI_SHORT[AI.active];
-  document.querySelector(`#sgScope input[value="${has ? 'selection' : 'all'}"]`).checked = true; document.querySelector('#sgScope input[value="selection"]').disabled = !has;
-  $('#sgAsk').style.display = ai ? '' : 'none'; $('#sgAsk').textContent = `✨ Ask ${ai || ''}`; $('#sgCopy').textContent = ai ? '📋 Copy instead' : '📋 Copy request';
-  $('#sgNote').textContent = ai ? `The words above go to ${ai}, signed in with your account, with the list of animations, and count toward your plan's usage. Your video, sound and pictures stay on this computer.` : 'No AI app is connected. Copy the request into any AI chat, then paste its reply with 📥 Import AI Editing Plan. Your video, sound and pictures stay on this computer.';
-  $('#sgModal').classList.add('show'); sgLoad();
-}
-const sgBody = () => { const sel = document.querySelector('#sgScope input:checked').value === 'selection', ws = sel ? selWords() : []; return { words: sel ? [ws[0], ws.at(-1)] : null, density: $('#sgDensity').value, wish: $('#sgWish').value.trim() }; };
-async function sgLoad() {
-  await flushSave(); const { ok, data } = await api(`/api/broll/request?${q()}`, { method: 'POST', body: JSON.stringify(sgBody()) });
-  $('#sgText').textContent = ok ? data.words : data.error; $('#sgCount').textContent = ok ? `${data.count} words, up to ${data.most} suggestion${data.most === 1 ? '' : 's'}` : ''; $('#sgModal').dataset.full = ok ? data.text : '';
-}
-$('#sgModal').addEventListener('change', sgLoad); $('#sgWish').addEventListener('input', () => { clearTimeout(sgLoad.t); sgLoad.t = setTimeout(sgLoad, 400); });
-$('#sgCancel').onclick = () => $('#sgModal').classList.remove('show');
-$('#sgModal').addEventListener('keydown', e => { if (e.key === 'Escape') $('#sgCancel').click(); });
-$('#sgCopy').onclick = async () => { clearTimeout(sgLoad.t); await sgLoad(); await navigator.clipboard.writeText($('#sgModal').dataset.full); $('#sgModal').classList.remove('show'); toast('Copied. Paste it into your AI chat, then paste the reply with 📥 Import AI Editing Plan (under AI Editing Notes).', 8000); };
-$('#sgAsk').onclick = async () => {
-  if (aiBusy) return toast('The AI is still working on your last request.'); const body = sgBody(), nm = AI_SHORT[AI.active]; await flushSave();
-  aiBusy = true; $('#sgAsk').disabled = true; $('#sgMsg').innerHTML = `<span class="spin"></span>${esc(nm)} is reading your words. This usually takes under a minute. <a href="#" id="sgStop">Cancel</a>`;
-  $('#sgStop').onclick = e => { e.preventDefault(); api(`/api/ai-cancel?${q()}`, { method: 'POST' }); };
-  const { data } = await api(`/api/ai-ask?${q()}`, { method: 'POST', body: JSON.stringify({ broll: body }) });
-  aiBusy = false; $('#sgAsk').disabled = false; $('#sgMsg').innerHTML = '';
-  if (data && data.needsSignIn) return signInRow($('#sgMsg'), data.needsSignIn, data.errors[0]);
-  if (!data || !data.ok) { const why = (data && data.errors || ["It didn't answer."]).join(' '); if (why !== 'Cancelled.') $('#sgMsg').innerHTML = `<span class="bad">${esc(why)}</span>`; return; }
-  $('#sgModal').classList.remove('show'); lastAsk = 'Suggest animated B-roll' + (body.wish ? ': ' + body.wish : ''); openPlan(data.reply, data.source, data.assistant);
-};
-$('#suggestBroll').onclick = openSuggest;
-
 brReady().catch(() => {});
 
 // ================= notes =================

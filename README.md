@@ -84,12 +84,8 @@ stays on your computer.
 4. Render or export as usual. The studio first draws the animations at full size (**✨ Prepare animations** in the Export
    step does that ahead of time), so keep the tab open until the render itself starts. One edit gives all three shapes.
 
-**Ideas from your AI.** **💡 Suggest B-roll** reads the words you selected, or the whole transcript, and proposes a few
-animations. You see each one playing, with its reason, and tick, edit or skip it. Nothing is added until you apply.
-
 **What leaves your computer.** Making, previewing and exporting animations works offline. Only when you ask the AI for one
-does text go to your AI provider: the words shown in the dialog plus the list of animations (or, in the AI notes box, the
-transcript and edit, as with any AI request). It counts toward your plan's usage. Your video and sound are never
+does text go to your AI provider: your request, the transcript and the edit, as with any AI request. It counts toward your plan's usage. Your video and sound are never
 sent. Reopening or exporting never asks the AI again.
 
 **What it isn't.** These are drawings. The studio doesn't make realistic footage of people or places and has no stock
