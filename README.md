@@ -33,14 +33,14 @@ Claude downloads the studio, checks your computer, tells you what's missing and 
 | **2 · Import** | Bring in your take (.MOV, .MP4, HDR or not). Every word is transcribed automatically, on your computer. Choose a vertical short, a wide or a square video (it matches your clip unless you pick), and switch any time with **Shape** under the video. A tall phone clip in a wide video can show whole, on **blurred sides**. |
 | **3 · Words** | Your video becomes text. Untick a phrase or click a word to cut it. **✨ Clean up** removes ums, stutters and restarted lines in one click. |
 | **4 · Text** | Add hook titles, big stats and lists right as you say them. Captions are added for you. Add effects like glitch, VHS or a flash (60 to choose from). |
-| **5 · Preview** | Render the real thing at low resolution and check it. |
+| **5 · Preview** | See the real effects and final sound at low resolution. Your text stays live on top, so you can still change it. |
 | **6 · Export** | Full-quality export (1080×1920, 1920×1080 wide or 1080×1080 square), checked automatically by re-transcribing it, so no word gets clipped. Tick **Also export** to get the same video in other shapes too. |
 
 You also get:
 - **A timeline like a video editor.** Drag the playhead to scrub. Drag a block's front or back handle to make it shorter or longer, or drag the whole block to move it. Caption handles choose which words of a phrase get captions; sound effects can be dragged earlier or later.
 - **Slice, select and remove on the timeline.** **✂ Slice at playhead** (or `S`) cuts a clip in two. Drag a box around blocks and press `Delete` to remove them; the space stays open (black and silent) until you click **⇤ Close gap**, which moves everything after it left. To drop a stretch in one go, drag the red **[ ]** beside the playhead around it and click **✂ Remove selected area**. Text, effects, captions and sounds stay in sync.
 - **✨ Animated B-roll.** Click a sentence, click **✨ Animated B-roll**, and a drawn animation covers it (or floats over the picture) while your voice keeps playing: a 3D phone being scrolled, notifications, a clock or countdown, a big number, a chart, a search being typed, or steps. The number lands as you say it, and the animation follows its words when you cut. No AI needed. Or describe it and your AI assistant sets it up. See [Animated B-roll](#animated-b-roll).
-- **A live draft.** Plays your edit instantly, skipping cuts, with captions and titles drawn on top.
+- **Text you edit right on the video.** Captions and titles follow the playhead as you scrub or play. Click one to change its font, size and colors under the video, drag it to move it, or double-click it to retype it. Change one caption, a few selected phrases, or all of them. Text is only added to the file when you export, so it's never stuck in a preview.
 - **Undo, redo and a full history.** Go back to any saved version of an edit.
 - **Guidance for first-timers.** A two-minute welcome video and tip bubbles on each step. Tick *"don't pop up tips anymore"* once you're comfortable; **？ Tour** brings them back.
 - **Edit with AI (optional).** Works with any AI assistant, or none. See [Edit with AI](#edit-with-ai).

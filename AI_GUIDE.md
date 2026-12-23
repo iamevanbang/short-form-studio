@@ -39,6 +39,11 @@ person can undo.
    each change in plain words, or every problem found.
 3. Apply it with `POST /api/plan?name=<name>`. A plan applies completely or not at all. If the person edited in the
    meantime, it's refused as a conflict: read again and rebuild the plan.
+   Text looks: `look.captions` (every caption), `capLook["<phrase id>"]` (one phrase) and a graphic's own `look` each take any of
+   `font` (a file in `fonts/`), `scale` (1 = the style's size, 0.3 to 3), `color`, `edge` and, for captions, `highlight`.
+   A `fixes` entry of `""` leaves that word out of the captions.
+   A preview has **no captions or titles in it**: the studio draws them live on top, and only the export burns them in.
+   To look at a preview with its text, run `python scripts/cut.py <name> --text`, then render a normal one again.
 4. Render a preview (`POST /api/render?name=<name>&mode=preview`) for anything significant, and let the person
    look before a final export.
 5. `POST /api/ai-undo?name=<name>` restores the edit from just before the last AI plan.

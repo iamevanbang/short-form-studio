@@ -11,6 +11,7 @@ Writes review/<name>-preview.mp4  or  final/<name>.mp4  (other shapes: final/<na
 """
 import argparse
 import copy
+import hashlib
 import json
 import subprocess
 from pathlib import Path
@@ -52,6 +53,8 @@ DEFAULT_EDIT = {
     "captionY": None,   # caption height override (0 = top, 1 = bottom); None = the style's
     "style": None,      # styles/<id>.json; None = the default style
     "capPos": {},       # {"<phrase id>": {"x": 0.5, "y": 0.6}} caption position per phrase
+    "look": {},         # {"captions": {...}} this video's own caption font, size and colors (graphics.py LOOKS)
+    "capLook": {},      # {"<phrase id>": {...}} the same for one phrase's captions
     "captions": True,   # running word-by-word captions (style in graphics.py / styles/)
     "graphics": [],     # hook titles, stats, lists: see graphics.py
     "visuals": [],      # ✨ Animated B-roll: animations over some words (scripts/broll.py)
@@ -303,6 +306,34 @@ def animations(name, mode, frame=None, flat=False):
     return broll.items(words_data, edit, segs, probe(words_data["video"])["fps"], size(edit, mode), graphics.style_for(edit), flat)
 
 
+# what only changes the text. The page draws text live over the preview, so these never make a preview out of date
+TEXT_ONLY = ("version", "notes", "alsoExport", "autoCuts", "captions", "capPos", "captionX", "captionY", "fixes", "emph",
+             "hideCaps", "capRange", "look", "capLook", "style")
+
+
+def picture_mark(edit):
+    """Changes when the picture or the sound of a preview would. Kept with each preview."""
+    e = {k: v for k, v in {**DEFAULT_EDIT, **edit}.items() if k not in TEXT_ONLY}
+    e["graphics"] = [{k: ([{"word": x.get("word")} for x in v] if k in ("lines", "items") else v) for k, v in g.items()
+                      if k not in ("dx", "dy", "look", "text", "heading")} for g in e["graphics"]]      # their sounds are in it
+    if e["visuals"]:   # animations follow the style's colors and keep clear of the captions
+        e["drawn"] = broll.context(edit, graphics.style_for(edit))
+    return hashlib.sha1(json.dumps(e, sort_keys=True).encode()).hexdigest()
+
+
+def preview_state(name, edit):
+    """"none", "old" (something in the picture or sound changed since) or "ok". A preview with text burned in
+    (from version 1.0.2 and before) counts as none: its captions would sit under the live ones."""
+    f = paths(name)["preview"]
+    try:
+        d = json.loads(f.with_suffix(".segs.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return "none"
+    if not f.exists() or d.get("text", True):
+        return "none"
+    return "ok" if d.get("mark") == picture_mark(edit) else "old"
+
+
 def frame_shot(name, view, t, out, drawn=None):
     """One frame exactly as the viewer would see it, saved as a JPEG for a note to Claude.
     view 'live': t is a time in the source take; the frame gets the crop, zoom, captions and graphics
@@ -312,9 +343,17 @@ def frame_shot(name, view, t, out, drawn=None):
     out.parent.mkdir(parents=True, exist_ok=True)
     words_data, edit = load(name)
     if view in ("preview", "final"):
-        src = paths(name)[view]
-        subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{t:.3f}", "-i", str(src), "-frames:v", "1",
-                        "-q:v", "3", str(out)], check=True, capture_output=True)
+        src, draw, ass = paths(name)[view], [], out.with_suffix(".ass")
+        if view == "preview" and preview_state(name, edit) != "none":     # its text is drawn live, so draw it here too
+            style = graphics.style_for(edit)
+            ass.write_text(graphics.events_to_ass(graphics.build_events(words_data, edit, render_segments(name, words_data, edit), style), style), encoding="utf-8")
+            esc = lambda p: p.resolve().as_posix().replace(":", "\\:")
+            draw = ["-vf", f"setpts=PTS-STARTPTS+{t:.3f}/TB,ass=filename='{esc(ass)}':fontsdir='{esc(FONTS)}'"]
+        try:
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{t:.3f}", "-i", str(src), *draw, "-frames:v", "1",
+                            "-q:v", "3", str(out)], check=True, capture_output=True)
+        finally:
+            ass.unlink(missing_ok=True)
         return out
     src = words_data["video"]
     info = probe(src)
@@ -344,8 +383,9 @@ def frame_shot(name, view, t, out, drawn=None):
     return out
 
 
-def render(name, mode="preview", progress=None, frame=None, flat=False):
-    """Render the preview or final. frame: the final in another shape (final/<name>.wide.mp4 and so on).
+def render(name, mode="preview", progress=None, frame=None, flat=False, text=False):
+    """Render the preview or final. Only the final has captions and titles in it: the studio draws them live over a
+    preview, where they can still be edited (text=True burns them into a preview too, for looking at it elsewhere). frame: the final in another shape (final/<name>.wide.mp4 and so on).
     flat: 3D animations in their flat version (this computer can't show 3D)."""
     words_data, edit = load(name)
     if frame and frame != graphics.frame_of(edit):
@@ -405,7 +445,8 @@ def render(name, mode="preview", progress=None, frame=None, flat=False):
         chains.append(f"[{under}][mg{n}]overlay=eof_action=pass:enable='between(n,{it['f0']},{it['f1'] - 1})'[{top}]")
         under = top
     events = graphics.build_events(words_data, edit, segs, style)
-    ass.write_text(graphics.events_to_ass(events, style), encoding="utf-8")
+    burn = mode == "final" or text
+    ass.write_text(graphics.events_to_ass(events if burn else [], style), encoding="utf-8")
     esc = lambda p: p.resolve().as_posix().replace(":", "\\:")
     quality = (["-preset", "veryfast", "-crf", "28", "-b:a", "96k"] if mode == "preview"
                else ["-preset", "slow", "-crf", "17", "-b:a", "192k"])
@@ -444,7 +485,8 @@ def render(name, mode="preview", progress=None, frame=None, flat=False):
         out.replace(final_out)
     # the render's real cut points, so the studio's playhead and markers line up with what plays
     final_out.with_suffix(".segs.json").write_text(json.dumps(
-        {"segments": [[round(s["start"], 4), round(s["end"], 4)] for s in segs], "hold": hold}), encoding="utf-8")
+        {"segments": [[round(s["start"], 4), round(s["end"], 4)] for s in segs], "hold": hold,
+         "text": burn, "mark": picture_mark(edit)}), encoding="utf-8")
     if progress:
         progress(1.0)
     return final_out
@@ -497,9 +539,10 @@ def main():
     ap.add_argument("--mode", choices=SIZES, default="preview")
     ap.add_argument("--frame", choices=list(graphics.FRAMES), help="final export in another shape")
     ap.add_argument("--flat", action="store_true", help="3D animations in their flat version")
+    ap.add_argument("--text", action="store_true", help="draw captions and titles into a preview (the studio draws them live instead)")
     args = ap.parse_args()
     try:
-        out = render(args.name, args.mode, lambda f: print(f"\r{f:5.0%}", end=""), args.frame, args.flat)
+        out = render(args.name, args.mode, lambda f: print(f"\r{f:5.0%}", end=""), args.frame, args.flat, args.text)
     except broll.Missing as e:
         raise SystemExit("\n" + str(e).replace("✨ ", "").replace("“", '"').replace("”", '"'))   # any console can print this
     print(f"\n-> {out}")

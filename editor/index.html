@@ -158,16 +158,13 @@
   #safe .z { position: absolute; background: repeating-linear-gradient(45deg, #e8b04a33 0 8px, #0000 8px 16px); border: 1px dashed #e8b04a88; }
   #safe .z.soft { background: repeating-linear-gradient(45deg, #e8b04a14 0 8px, #0000 8px 16px); border-style: dotted; }
   #safe span { position: absolute; left: 6px; font-size: 11px; color: #f3cf86; text-shadow: 0 0 3px #000; }
-  #capLine { position: absolute; left: 10%; right: 10%; height: 0; border-top: 2px dashed #ffe14d; z-index: 2; display: none; pointer-events: none; }
   .snapG { position: absolute; z-index: 6; pointer-events: none; display: none; background: #ff4fd8; box-shadow: 0 0 6px #ff4fd8; }
   .snapG.v { top: 0; bottom: 0; left: 50%; width: 1px; margin-left: -0.5px; }
   .snapG.h { left: 0; right: 0; top: 50%; height: 1px; margin-top: -0.5px; }
   .snapG.show { display: block; }
   .snapG.h.cap { background: #ffe14d; box-shadow: 0 0 6px #ffe14d; }
-  #capLine span { position: absolute; right: 0; top: -18px; font-size: 10px; color: #ffe14d; background: #000a; padding: 0 4px; border-radius: 3px; }
   @font-face { font-family: 'PoppinsBold'; src: url('/fonts/Poppins-Bold.ttf'); }
   @font-face { font-family: 'PoppinsXB'; src: url('/fonts/Poppins-ExtraBold.ttf'); }
-  #stage.playing #capDrag, #stage.playing #gfxLayer, #stage.playing #capLine { visibility: hidden !important; }
   #sampleImg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; z-index: 5; display: none; }
   #stage.styleMode #sampleImg { display: block; }
   #stage.styleMode.playing #sampleImg { display: none; }
@@ -183,31 +180,19 @@
   .knobs label { color: var(--dim); } .knobs select, .knobs input[type=range] { width: 100%; min-width: 0; }
   .knobs input[type=color] { width: 48px; height: 26px; padding: 0; border: 1px solid var(--line); background: none; }
   .knobs output { color: var(--dim); font-variant-numeric: tabular-nums; }
-  #gfxLayer { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
-  .gGroup { position: absolute; inset: 0; pointer-events: none; }
-  .gEl { position: absolute; white-space: nowrap; pointer-events: auto; cursor: grab; touch-action: none; user-select: none;
-    color: #fff; paint-order: stroke fill; -webkit-text-stroke-color: #000; line-height: 1;
-    outline: 2px dashed #d6a8ef; outline-offset: 3px; border-radius: 2px; }
-  .gEl.c { transform: translate(-50%, -50%); }
-  .gEl.l { transform: translate(0, -50%); }
-  .gEl.hook { font-family: 'PoppinsXB', sans-serif; font-weight: 800; }
-  .gEl.list { font-family: 'PoppinsBold', sans-serif; font-weight: 700; }
-  .gGroup.dragging .gEl { cursor: grabbing; outline-color: #fff; }
-  .gHint { position: absolute; transform: translate(-50%, 0); pointer-events: auto; font: 11px system-ui, sans-serif; color: #1a1020;
-    background: #d6a8ef; padding: 1px 6px; border-radius: 8px; white-space: nowrap; display: flex; gap: 6px; align-items: center; }
-  .gHint button { font-size: 11px; padding: 2px 7px; background: #1a1020; color: #d6a8ef; border: 0; border-radius: 6px; }
-  #capDrag { position: absolute; transform: translate(-50%, -50%); z-index: 4; display: none; cursor: grab; touch-action: none;
-    font-family: 'PoppinsBold', sans-serif; font-weight: 700; color: #fff; white-space: nowrap; letter-spacing: 0;
-    text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000, 2px 2px 3px #000a;
-    outline: 2px dashed #ffe14d; outline-offset: 4px; border-radius: 2px; padding: 0 2px; user-select: none; }
-  #capDrag.dragging { cursor: grabbing; outline-color: #fff; }
-  #capDrag .y { color: #ffe14d; }
-  #capDrag .hint { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 8px; font: 11px system-ui, sans-serif;
-    color: #111; background: #ffe14d; padding: 1px 6px; border-radius: 8px; text-shadow: none; white-space: nowrap; display: flex; gap: 6px; align-items: center; }
-  #capDrag .hint button { font-size: 11px; padding: 2px 7px; background: #111; color: #ffe14d; border: 0; border-radius: 6px; }
+  #txBar { display: none; flex-wrap: wrap; align-items: center; gap: 4px 12px; width: 100%; font-size: 13px; color: var(--dim); background: #17191c; border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; }
+  #txBar.on { display: flex; }
+  body #left > #txBar { max-width: 780px; }
+  .txBreak { flex-basis: 100%; height: 0; } .txBtns { display: inline-flex; gap: 5px; align-items: center; white-space: nowrap; }
+  #txWho { flex: 1 1 130px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 18px; height: 18px; } #txWho b { color: #fff; font-weight: 600; }
+  #txBar label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  #txBar select { width: 130px; padding: 3px 6px; } #txBar input[type=range] { width: 96px; } #txBar output { width: 38px; font-variant-numeric: tabular-nums; }
+  #txBar input[type=color] { width: 30px; height: 24px; padding: 0; border: 1px solid var(--line); background: none; }
+  #txBar button { font-size: 12px; padding: 3px 8px; }
+  #txBar.none label, #txBar.none button { opacity: .4; }
   #transport { display: flex; align-items: center; gap: 10px; width: 100%; justify-content: center; }
   .playBtn { min-width: 64px; }
-  #views button { font-size: 13px; padding: 4px 9px; }
+  #views button { white-space: nowrap; font-size: 13px; padding: 4px 9px; }
   .tgl { display: inline-flex; gap: 12px; margin-left: auto; color: var(--dim); font-size: 13px; } .tgl label { display: inline-flex; gap: 5px; align-items: center; } .tgl input { width: 16px; height: 16px; }
   #viewOpts { display: flex; gap: 14px; align-items: center; width: 100%; color: var(--dim); font-size: 13px; }
   #viewOpts label { display: inline-flex; gap: 5px; align-items: center; }
@@ -338,7 +323,13 @@
   .gfxPreview b { color: var(--purple); }
 
   /* live text over the draft */
+  .w.nocap { opacity: .5; text-decoration: underline dotted; }
   #liveLayer { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+  .lv { pointer-events: auto; cursor: grab; touch-action: none; user-select: none; }
+  .lv::before { content: ''; position: absolute; inset: -6px -8px; border-radius: 4px; }   /* easier to grab, and the outline */
+  #stage:not(.playing) .lv:hover::before { outline: 1px dashed #fff9; } #stage:not(.playing) .lv.sel::before { outline: 2px dashed #ffe14d; }
+  .lv.dragging { cursor: grabbing; }
+  #txInput { position: absolute; z-index: 7; transform: translate(-50%, -50%); text-align: center; background: #000c; color: #fff; border: 2px solid #ffe14d; border-radius: 6px; padding: 4px 10px; max-width: 96%; }
   .lv { position: absolute; white-space: nowrap; line-height: 1; paint-order: stroke fill; -webkit-text-stroke-color: #000; }
   .lv.c { transform: translate(-50%, -50%); } .lv.l { transform: translate(0, -50%); }
   .lv .wd { display: inline-block; }
@@ -476,30 +467,37 @@
       <canvas id="visCan" aria-hidden="true"></canvas><div id="visWait"></div>
       <img id="sampleImg" alt="Style sample">
       <div id="safe"></div>
-      <div id="capLine"><span>captions</span></div>
       <div class="snapG v" id="snapV"></div><div class="snapG h" id="snapH"></div>
       <div id="liveLayer"></div>
       <div id="fxBadge"></div>
       <div id="stageEmpty"><div style="font-size:34px">🎬</div><div>No video open.<br>Import a new one, or pick one from <b>Open a video…</b> at the top.</div></div>
-      <div id="gfxLayer"></div>
-      <div id="capDrag" title="Drag to move the captions for the selected phrase(s)"><span id="capText"></span><span class="hint">drag to move <button id="capAll" title="Every caption from here to the end of the video sits in this same spot">⇣ Use from here on</button> <button id="capReset" title="Put these captions back to the default spot">reset</button></span></div>
-      <span class="badge" id="badge">Live draft</span>
+      <span class="badge" id="badge">Live edit</span>
     </div>
     <div id="transport">
       <button id="toStart" class="icon" title="Back to the start (Home key)" aria-label="Back to the start of the video"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="5" y="5" width="2.6" height="14" rx="1"/><path d="M19 6.2v11.6a1 1 0 0 1-1.55.83L9.2 12.83a1 1 0 0 1 0-1.66l8.25-5.8A1 1 0 0 1 19 6.2z"/></svg></button>
       <button id="play" class="primary playBtn" title="Play or pause (Space)">Play</button>
       <span id="time">0:00.0 / 0:00.0</span>
-      <span class="tgl"><label title="Show captions and titles over the live draft (a close preview; Render preview is exact)"><input type="checkbox" id="textOn"> Text</label><label id="safeLbl" title="Shade the parts of the screen that the Reels/TikTok app covers with buttons and text" style="margin-left:0"><input type="checkbox" id="safeOn"> Safe zones</label></span>
+      <span class="tgl"><label title="Show captions and titles on the video. They're only added to the file when you export."><input type="checkbox" id="textOn"> Text</label><label id="safeLbl" title="Shade the parts of the screen that the Reels/TikTok app covers with buttons and text" style="margin-left:0"><input type="checkbox" id="safeOn"> Safe zones</label></span>
       <span class="seg" id="views">
-        <button data-view="live" class="on" title="Plays your take, skipping cuts instantly">Live draft</button>
-        <button data-view="preview" title="The low-res render with real captions, graphics and sound">Preview</button>
+        <button data-view="live" class="on" title="Plays your take, skipping cuts instantly, with your text on it. Change anything right here.">Live edit</button>
+        <button data-view="preview" title="A low-res render with the real effects and sound. Your text stays live on top.">Preview</button>
         <button data-view="final" title="The full-quality export">Final</button>
       </span>
+    </div>
+    <div id="txBar">
+      <div id="txWho"></div>
+      <span class="txBtns"><button id="txWords" title="Retype this text (or double-click it on the video)">✎ Words</button><button id="txAll"></button><button id="txReset">Reset look</button></span>
+      <span class="txBtns" id="txSpots">Spot: <button id="txFrom" title="Every caption from here to the end of the video sits in this same spot">from here on</button><button id="txEvery" title="Every caption in the video sits in this same spot">all captions</button><button id="txSpot" title="Put this text back in its usual place">reset</button></span>
+      <span class="txBreak"></span>
+      <label title="Font of this text">Font <select id="txFont"></select></label>
+      <label title="Size, compared with the style's">Size <input type="range" id="txSize" min="30" max="300" step="5"><output id="txSizeV"></output></label>
+      <label title="Color of the text">Color <input type="color" id="txColor"></label>
+      <label id="txHiL" title="Color of the word being said">Spoken word <input type="color" id="txHi"></label>
+      <label title="Color of the line around the letters">Outline <input type="color" id="txEdge"></label>
     </div>
     <div class="sliderRow" id="shapeRow"><span>Shape</span><span class="shapePick"><button data-frame="9:16" title="Vertical 1080×1920, for Reels, TikTok and Shorts. Cuts, captions and titles are kept.">▯ Vertical 9:16</button><button data-frame="16:9" title="Wide 1920×1080, for YouTube, websites and slides. Cuts, captions and titles are kept and re-placed.">▭ Wide 16:9</button><button data-frame="1:1" title="Square 1080×1080, for feed posts. Cuts, captions and titles are kept and re-placed.">◻ Square 1:1</button></span></div>
     <div class="sliderRow" id="fillRow"><span>Fill</span><span class="shapePick"><button data-fill="crop" title="Zoom the shot in until it fills the frame. Some of the picture is cut off; Framing picks which part.">✂ Crop to fit</button><button data-fill="blur" title="Show the whole shot, with a blurred copy of it filling the empty sides">◫ Blurred sides</button></span></div>
     <div class="sliderRow" id="cropRow" title="Slide to move the frame across your video"><span>Framing</span><input type="range" id="cropX" min="0" max="1" step="0.01"><span id="cropVal"></span></div>
-    <div class="sliderRow" id="capRow" title="How far down the screen the captions sit"><span>Caption height</span><input type="range" id="capY" min="0.3" max="0.92" step="0.01"><span id="capVal"></span></div>
   </section>
   <section id="dock">
     <div id="tlBar"><span id="tlTime"></span><span id="tlPick"></span><button id="gapsBtn" style="display:none" title="Close every gap: all the clips, text, effects, captions and sounds move left to line up"></button><span class="spacer"></span><span class="hint">Drag the playhead or the ruler to scrub · drag a box around blocks to select them, Delete removes them · drag the red [ ] beside the playhead to select an area to remove · drag a block's handles to trim it</span><button class="icon" id="tlOut" aria-label="Zoom out" title="Zoom out">−</button><input type="range" id="tlZoom" min="1" max="6" step="0.25" value="1" style="width:110px" title="Zoom the timeline"><button class="icon" id="tlIn" aria-label="Zoom in" title="Zoom in">＋</button></div>
@@ -807,7 +805,7 @@ const GUIDE = {
       'Made a mistake? <b>Ctrl+Z</b> undoes it (or ↶ Undo at the top). <b>🕘 History</b> goes back further, to any saved version.',
       '<b>Your first phrase is your hook.</b> If you warmed up with "So, today…", cut it so the video opens on your strongest line.',
       'Said a line twice? <b>Keep the last good take</b> and cut the earlier ones.',
-      'Press <b>Space</b> to play. The live draft skips cuts instantly, so you hear the edit right away. <b>▶ Play selection</b> checks one spot.',
+      'Press <b>Space</b> to play. The live view skips cuts instantly, so you hear the edit right away. <b>▶ Play selection</b> checks one spot.',
       '<b>Zoom punch-ins</b> add energy. Switch between 1× and 1.15× every 2–3 phrases, and use 1.3× on your biggest line.',
       'On the timeline: <b>✂ Slice at playhead</b> (or <b>S</b>) cuts a clip in two, dragging a box selects blocks and <b>Delete</b> removes them. The space stays open until you click <b>⇤ Close gap</b>.',
       'To drop a stretch in one go, drag the red <b>[ ]</b> beside the playhead around it, then click <b>✂ Remove selected area</b>. The rest moves left by itself.',
@@ -826,16 +824,16 @@ const GUIDE = {
       'Click a purple tag to <b>edit</b> a graphic, or ✕ to remove it.',
       '<b>✨ Effect:</b> select a phrase and pick one. <b>Moments</b> (flash, glitch, whip…) are a quick hit as the phrase starts; <b>looks</b> (VHS, grain, lighting…) cover the selection. They sit on the ✨ Effects row of the timeline: drag to move, drag the handle at either end to make it shorter or longer, click to change. The live draft only labels them: render a <b>Preview</b> to see them. Use them sparingly.',
       '<b>Click any word</b> for quick actions: <b>★ Emphasize</b> (bigger, in your emphasis color), <b>fix spelling</b>, <b>＋ Big stat</b> on that word, or hide captions for that phrase.',
-      'The live draft now shows your text and plays its <b>🔊 sound effects</b> as you play. Pick a different sound (or none) in each graphic\'s dialog. <b>Render preview</b> is exact.',
+      'Your text is live on the video: <b>click</b> it to change its font, size and colors right under the video, <b>drag</b> it to move it, <b>double-click</b> it to change the words. It\'s only added to the file when you export.',
     ], next: 'Render a preview →' },
   4: { title: 'Preview', sub: 'Step 5 of 6: watch the real thing',
-    do: 'Click <b>Render preview</b>. In about 10 seconds you\'ll see the actual video with captions and graphics, at low resolution.',
+    do: 'Click <b>Render preview</b>. You\'ll see the video with its real effects and sound, at low resolution. Your text stays live on top, so you can still change it.',
     tips: [
       'Watch it <b>with sound, all the way through</b>, the way a viewer would.',
-      '<b>Sound</b> (under the steps): <b>Even out voice</b>, <b>Loudness for apps</b> and <b>Precise cuts</b> are on by default; <b>Voice polish</b> is worth a try if your mic sounds boomy or thin. These apply in the rendered video, not the live draft.',
+      '<b>Sound</b> (under the steps): <b>Even out voice</b>, <b>Loudness for apps</b> and <b>Precise cuts</b> are on by default; <b>Voice polish</b> is worth a try if your mic sounds boomy or thin. These apply in the rendered video, not the live view.',
       'Check that text <b>never covers your eyes or mouth</b> and stays out of the safe zones.',
       'Does the first second grab you? If not, go back to <b>Choose your words</b> and tighten the start.',
-      '<b>Text in the wrong spot?</b> Click the phrase(s) on the right. Dashed boxes appear on the video: <b>yellow</b> for captions and <b>purple</b> for hook titles, stats and lists. <b>Drag them</b> where you want, then click <b>Update preview</b>. <b>reset</b> puts them back.',
+      '<b>Text in the wrong spot?</b> Drag it on the video. To move several captions at once, select their phrases first. <b>Reset spot</b>, under the video, puts it back.',
       'Something off? Click any step at the top to go back. Your changes are saved as you go; render again to check.',
     ], next: 'Looks great: export →' },
   5: { title: 'Export', sub: 'Step 6 of 6: full quality',
@@ -852,7 +850,7 @@ function renderGuide() {
   let extra = '';
   if (step === 1) extra = `<div class="row"><button class="primary" onclick="openImport()">＋ Import video</button></div>`;
   if (step === 2 && P) extra = cleanReviewHtml();
-  if (step === 4) extra = `<div class="row"><button class="primary" id="gRender" title="Make a low-res version with the real captions, titles, effects and sound (about a minute)">${previewStale && P && P.renders.preview ? '↻ Update preview (you made changes)' : 'Render preview'}</button>${P && P.renders.preview ? '<button onclick="setView(\'preview\', true, true)" title="Play the last preview you rendered">Watch last preview</button>' : ''}</div>`;
+  if (step === 4) extra = `<div class="row"><button class="primary" id="gRender" title="Make a low-res version with the real effects and sound (about a minute). Text changes don't need this: they show right away.">${previewStale && P && P.renders.preview ? '↻ Update preview (you made changes)' : 'Render preview'}</button>${P && P.renders.preview ? '<button onclick="setView(\'preview\', true, true)" title="Play the last preview you rendered">Watch last preview</button>' : ''}</div>`;
   if (step === 5) extra = `<div class="row"><button class="primary" id="gExport" title="Full quality in this video's shape, plus any shapes ticked under Also export. Checked automatically.">Export final</button>${P && (edit.visuals || []).length ? '<button id="gPrep" title="Draw every animation for the preview and all export shapes now. Export does this by itself; use it before a command-line render.">✨ Prepare animations</button>' : ''}${P && P.renders.final ? '<button onclick="setView(\'final\', true, true)" title="Watch the last full-quality export">Watch final</button><button id="gReveal" title="Open the folder with your exported video">Show in folder</button>' : ''}</div>${P ? alsoExportHtml() : ''}<div id="check"></div>`;
   $('#guide').innerHTML = `
     <h2>${g.title} <span class="sub">${g.sub}</span></h2>
@@ -871,7 +869,7 @@ function renderGuide() {
   $('#gPrep') && ($('#gPrep').onclick = async () => { await flushSave(); if (await prepareAnimations('all')) toast('Every animation is ready for previews and exports.'); });
   $('#gReveal') && ($('#gReveal').onclick = () => api(`/api/reveal?${q()}`, { method: 'POST' }));
   document.querySelectorAll('[data-also]').forEach(c => c.onchange = () => {
-    edit.alsoExport = [...document.querySelectorAll('[data-also]:checked')].map(x => x.dataset.also); changed();
+    edit.alsoExport = [...document.querySelectorAll('[data-also]:checked')].map(x => x.dataset.also); changed(false, true);
   });
   if (step === 5 && P) renderCheck();
   updateRenderButtons(lastJobState === 'running' || lastJobState === 'checking');
@@ -905,14 +903,10 @@ function setStep(n) {
   $('#tools').style.display = sm ? 'none' : '';
   $('#notebox').style.display = sm ? 'none' : '';
   if (sm) { video.pause(); openStyleStep(); }
-  $('#capRow').style.display = step === 3 ? '' : 'none';
   layoutVideo(currentZoom());   // the rows under the video changed, so its room did too
-  $('#capLine').style.display = step === 3 && view === 'live' ? 'block' : 'none';
   if (step === 3 || step === 4) $('#safeOn').checked = $('#safe').classList.toggle('on', true);
-  if (step === 4 && view !== 'preview' && P && P.renders.preview) setView('preview');
-  if (step === 5 && P && P.renders.final) setView('final');
+  if (step === 4 && P && view !== 'preview') setView(P.renders.preview && !previewStale ? 'preview' : 'live');   // an old one would show old effects
   if (step <= 3 && view !== 'live' && P) setView('live');
-  placeCapDrag();
   renderGuide();
   if (P || step === 0) setTimeout(() => startTour(step), 450);
 }
@@ -999,9 +993,11 @@ function renderStylePanel() {
       <span style="color:var(--dim);font-size:12px">${P ? `shown over a frame of this video, in its shape (${FRAME_LABEL[frameName()].slice(2)})` : 'import a video to see it over your own footage'}</span></div>
     ${st.sheets.length ? `<h3>Reference (a frame every ½ second)</h3><div class="sheets">${st.sheets.map(f => `<a href="/media/file?path=${encodeURIComponent(f)}" target="_blank" title="Open full size"><img src="/media/file?path=${encodeURIComponent(f)}"></a>`).join('')}</div>` : ''}
     <h3>Quick tweaks <span style="text-transform:none;letter-spacing:0;font-weight:400">· change ${esc(st.name)} for every video that uses it</span></h3>
+    ${P && Object.keys(edit.look?.captions || {}).length ? '<div class="waiting">This video\'s captions have their own look, so caption tweaks here won\'t show on it. <button id="lookOff">Use the style\'s look</button></div>' : ''}
     <div class="knobs" id="knobs">${knobs}</div>`;
+  $('#lookOff') && ($('#lookOff').onclick = async () => { edit.look = {}; changed(); await save(); renderStylePanel(); });
   $('#styleSel').onchange = async e => {
-    if (P) { edit.style = e.target.value; changed(); await save(); }
+    if (P) { edit.style = e.target.value; edit.look = {}; changed(); await save(); }
     else { await api(`/api/style-default?id=${e.target.value}`, { method: 'POST' }); await loadStyles(); }
     renderStylePanel(); refreshSample();
   };
@@ -1033,7 +1029,6 @@ function renderStylePanel() {
       if (!ok) return toast(data.error || 'Could not save the style.');
       STY = data; refreshSample();
       if (P) await loadProject(P.name, false);
-      previewStale = true;
     }, 450);
   };
 }
@@ -1057,7 +1052,7 @@ $('#themeGrid').addEventListener('click', async e => {
   b.disabled = false;
   if (!ok) return toast(data.error || 'Could not make that style.');
   STY = data; $('#themeModal').classList.remove('show');
-  if (P) { edit.style = data.id; changed(); await save(); await loadProject(P.name, false); }
+  if (P) { edit.style = data.id; edit.look = {}; changed(); await save(); await loadProject(P.name, false); }
   else { await api(`/api/style-default?id=${data.id}`, { method: 'POST' }); await loadStyles(); }
   renderStylePanel(); refreshSample();
   toast(`New style ${data.id} from the ${b.dataset.theme} theme. Adjust it under Quick tweaks.`);
@@ -1234,24 +1229,26 @@ document.addEventListener('pointerdown', e => { if (!e.target.closest('#wordMenu
 $('#phrases').addEventListener('scroll', closeWordMenu);
 
 // ================= live text over the draft =================
-let liveKey = '';
+let liveKey = '', liveOn = [], liveBusy = false;   // liveOn: the texts on screen now; liveBusy: one is being dragged or retyped
 function hexA(hex, pct) { const h = hex.replace('#', ''); return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)},${pct / 100})`; }
 function drawLive(tOut) {
+  if (liveBusy) return;
   const layer = $('#liveLayer'), S = stl();
-  const dragVisible = !video.paused ? false : ($('#capDrag').style.display === 'block' || $('#gfxLayer').children.length > 0);
-  layer.style.visibility = dragVisible ? 'hidden' : '';
-  if (!S || !P.overlay || !$('#textOn').checked || step === 0) { if (liveKey) { layer.innerHTML = ''; liveKey = ''; } return; }
+  if (!S || !P.overlay || !$('#textOn').checked || step === 0) { if (liveKey) { layer.innerHTML = ''; liveKey = ''; } liveOn = []; return txShow(); }
   const act = []; P.overlay.forEach((it, n) => { if (tOut >= it.a && tOut < it.b) act.push(n); });
-  const key = act.join(',') + '|' + stage.clientHeight;
+  liveOn = act; txShow();
+  const sel = n => { const it = P.overlay[n]; return !!txTo && (it.kind === 'cap' ? !!txTo.ids && txTo.ids.includes(it.phrase) : txTo.g === it.g); };
+  const key = act.join(',') + '|' + act.map(n => +sel(n)).join('') + '|' + stage.clientHeight;
   if (key === liveKey) return;
   const prev = new Set(liveKey.split('|')[0].split(',').filter(Boolean).map(Number));
   liveKey = key;
-  const [FW, FH] = frameWH(), k = stage.clientHeight / FH, c = S.captions;
+  const [FW, FH] = frameWH(), k = stage.clientHeight / FH;
   layer.innerHTML = act.map(n => {
-    const it = P.overlay[n];
+    const it = P.overlay[n], on = sel(n) ? ' sel' : '';
     const pos = `left:${it.x / FW * 100}%;top:${it.y / FH * 100}%;`;
+    const tip = `data-n="${n}" title="Drag to move it, double-click to change the words. Font, size and colors are under the video."`;
     if (it.kind === 'cap') {
-      const em = S.fontInfo.captions.em, fs = c.size * k * em;
+      const c = { ...S.captions, em: S.fontInfo.captions.em, ...(it.look || {}) }, fs = c.size * k * c.em;
       const box = c.lineBox ? `background:${hexA(c.lineBoxColor, c.lineBoxOpacity)};padding:${fs * .22}px ${fs * .3}px;border-radius:${fs * .3}px;` : '';
       const words = it.texts.map((t, j) => {
         const hi = j === it.hi, e = it.emph[j];
@@ -1260,12 +1257,14 @@ function drawLive(tOut) {
         if (hi && c.wordBox) st += `background:${c.wordBoxColor};border-radius:.18em;padding:.06em .14em;margin:0 -.14em;`;
         return `<span class="wd" style="${st}">${esc(t)}</span>`;
       }).join(' ');
-      return `<div class="lv c" style="${pos}font-family:${fontFam(c.font).replace(/'/g, '&quot;')};font-size:${fs}px;color:${c.color};-webkit-text-stroke-color:${c.edge || '#000'};-webkit-text-stroke-width:${c.outline * 2 * k}px;text-shadow:${c.shadow * k}px ${c.shadow * k}px 0 #0008;${box}">${words}</div>`;
+      return `<div class="lv c${on}" ${tip} style="${pos}font-family:${fontFam(c.font).replace(/'/g, '&quot;')};font-size:${fs}px;color:${c.color};-webkit-text-stroke-color:${c.edge || '#000'};-webkit-text-stroke-width:${c.outline * 2 * k}px;text-shadow:${c.shadow * k}px ${c.shadow * k}px 0 #0008;${box}">${words}</div>`;
     }
-    const part = it.style === 'hook' ? 'hook' : 'list', P2 = S[part];
-    const anim = prev.has(n) ? '' : (it.style === 'hook' ? ' pop' : ' fade');
-    return `<div class="lv ${it.align === 'left' ? 'l' : 'c'}${anim}" style="${pos}font-family:${fontFam(P2.font).replace(/'/g, '&quot;')};font-size:${it.fs * k * S.fontInfo[part].em}px;color:${P2.color};-webkit-text-stroke-color:${P2.edge || '#000'};-webkit-text-stroke-width:${P2.outline * 2 * k * 0.8}px;text-shadow:${P2.shadow * k}px ${P2.shadow * k}px 0 #0008">${esc(it.text)}</div>`;
+    const part = it.style === 'hook' ? 'hook' : 'list', P2 = { ...S[part], em: S.fontInfo[part].em, ...(it.look || {}) };
+    const anim = prev.has(n) || video.paused ? '' : (it.style === 'hook' ? ' pop' : ' fade');
+    return `<div class="lv ${it.align === 'left' ? 'l' : 'c'}${anim}${on}" ${tip} style="${pos}font-family:${fontFam(P2.font).replace(/'/g, '&quot;')};font-size:${it.fs * k * P2.em}px;color:${P2.color};-webkit-text-stroke-color:${P2.edge || '#000'};-webkit-text-stroke-width:${P2.outline * 2 * k * 0.8}px;text-shadow:${P2.shadow * k}px ${P2.shadow * k}px 0 #0008">${esc(it.text)}</div>`;
   }).join('');
+  const room = stage.clientWidth * (FW - 60) / FW;   // a bigger size or wider font shrinks to fit the frame, like the export
+  layer.querySelectorAll('.lv').forEach(el => { if (P.overlay[+el.dataset.n].look && el.offsetWidth > room) el.style.fontSize = parseFloat(el.style.fontSize) * room / el.offsetWidth + 'px'; });
 }
 
 
@@ -1329,7 +1328,7 @@ const TOURS = {
     { el: '#fNext', t: 'Happy with it?', x: 'Move on when the sample looks right.', go: 'Click the orange button' },
   ],
   2: [
-    { el: '#play', t: 'Watch your take', x: 'Press <b>Play</b> (or Space). The live draft skips anything you cut, instantly.' },
+    { el: '#play', t: 'Watch your take', x: 'Press <b>Play</b> (or Space). The live view skips anything you cut, instantly.' },
     { el: '#phrases', t: 'Your script', x: 'Every phrase you said. <b>Untick</b> a phrase to cut it. <b>Click a word</b> to cut just that word or fix its spelling.' },
     { el: '#tClean', t: 'Let it find the flubs', x: '<b>✨ Clean up</b> finds ums, repeats and restarted lines. You approve each one.' },
     { el: '#dock', t: 'The timeline', x: 'Drag the playhead (or along the ruler) to scrub through the video. Each block has a handle at the front and back: drag one to make it shorter or longer. Drag a box around blocks and press <b>Delete</b> to remove them.' },
@@ -1339,13 +1338,13 @@ const TOURS = {
   3: [
     { el: '#phrases', t: 'First, select a phrase', x: 'Click the phrase where a title or effect should appear. Shift-click to select several.' },
     { el: '#tools', t: 'Then add something', x: '<b>＋ Hook title</b> for your opening line, <b>＋ Big stat</b> for a number, <b>＋ List</b> for steps, <b>✨ Effect</b> for a glitch, flash or look. Captions are already on.' },
-    { el: '#stage', t: 'Drag things on the video', x: 'Drag captions and titles to move them. Pink lines appear when they snap to the center.' },
-    { el: '#capRow', t: 'Caption height', x: 'Moves every caption at once. Keep them clear of your mouth and of the app\'s buttons (turn on <b>Safe zones</b>).' },
-    { el: '#fNext', t: 'Ready to see it?', x: 'The live draft is close. A preview is exact.', go: 'Click <b>Render a preview</b>' },
+    { el: '#stage', t: 'Change text on the video', x: 'Click a caption or title to change its font, size and colors below. Drag it to move it, double-click it to retype it.' },
+    { el: '#txBar', t: 'Font, size and color', x: 'These change the text you see on the video right now. <b>Use on all captions</b> gives the whole video that look. Moved a caption? <b>Spot: all captions</b> moves them all.' },
+    { el: '#fNext', t: 'Ready to see it?', x: 'Text is already live. A preview adds effects and the final sound.', go: 'Click <b>Render a preview</b>' },
   ],
   4: [
-    { el: '#gRender', t: 'Render a preview', x: 'Makes the real video at low resolution, usually in 10–20 seconds.', go: 'Click <b>Render preview</b>' },
-    { el: '#views', t: 'Switch views', x: '<b>Live draft</b> is for editing, <b>Preview</b> is the render, <b>Final</b> is your export.' },
+    { el: '#gRender', t: 'Render a preview', x: 'Adds the real effects and sound at low resolution, usually in 10–20 seconds. Your text stays live.', go: 'Click <b>Render preview</b>' },
+    { el: '#views', t: 'Switch views', x: '<b>Live edit</b> is for editing, <b>Preview</b> adds effects and sound, <b>Final</b> is your exported file.' },
     { el: '#askBtn', t: 'Want a change?', x: 'Go back a step to fix it yourself, or write a note (with a 📸 screenshot) for your AI assistant.' },
     { el: '#fNext', t: 'Looks great?', x: 'Watch it with sound all the way through, then export.', go: 'Click <b>Looks great: export</b>' },
   ],
@@ -1769,8 +1768,8 @@ function closeProject() {
   video.pause(); video.removeAttribute('src'); video.removeAttribute('style'); video.load();
   stage.classList.remove('rendered', 'blurFill'); bgVid.pause();
   document.body.classList.add('noVideo'); document.body.classList.remove('wide', 'square'); nextShape(); fitStage();
-  ['#liveLayer', '#gfxLayer', '#trV', '#trB', '#trT', '#trF', '#trC', '#trS', '#ruler', '#notes'].forEach(s => $(s) && ($(s).innerHTML = ''));
-  $('#capDrag').style.display = 'none'; $('#fxBadge').style.display = 'none';
+  ['#liveLayer', '#trV', '#trB', '#trT', '#trF', '#trC', '#trS', '#ruler', '#notes'].forEach(s => $(s) && ($(s).innerHTML = ''));
+  $('#txBar').classList.remove('on'); $('#fxBadge').style.display = 'none';
   $('#time').textContent = '0:00.0 / 0:00.0'; $('#tlTime').textContent = '';
   const n = $('#project').options.length - 1;
   $('#phrases').innerHTML = `<div id="startCard"><h3>Start a new video</h3><p>Bring in the take you just filmed. The studio transcribes every word, then walks you through the rest.</p>
@@ -1784,7 +1783,7 @@ function closeProject() {
 
 async function loadProject(name, fresh) {
   const { data } = await api(`/api/project?name=${encodeURIComponent(name)}`);
-  P = data; edit = data.edit; segs = data.segments; liveKey = ''; picked.clear(); area = null;
+  P = data; edit = data.edit; segs = data.segments; liveKey = ''; txG = null; previewStale = false; if (fresh) view = 'live'; previewState(data); picked.clear(); area = null;
   $('#stageEmpty').classList.remove('on'); $('#projDel').disabled = false;
   if (fresh) resetUndo(); else lastSnap = snapOf();
   brDrop(); brShown = '';
@@ -1796,7 +1795,7 @@ async function loadProject(name, fresh) {
     video.removeAttribute('style'); stage.classList.remove('rendered');
     video.src = `/media/source?${q()}`;
     document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.view === 'live'));
-    $('#badge').textContent = 'Live draft';  // text drawn by the page; Render preview is exact
+    $('#badge').textContent = 'Live edit';   // text is drawn by the page, and only becomes part of the video on export
     renderAll();
     setStep(+(localStorage.getItem('step:' + name) || 2));
     return;
@@ -1908,9 +1907,6 @@ function renderAll() {
   const ax = cropAxis();
   $('#cropX').value = edit[ax]; $('#cropVal').textContent = Math.round(edit[ax] * 100) + '%';
   $('#cropRow').title = ax === 'cropX' ? 'Slide to move the frame left or right on your video' : 'Slide to move the frame up or down on your video';
-  const cy = edit.captionY ?? defaultCapY();
-  $('#capY').value = cy; $('#capVal').textContent = Math.round(cy * 100) + '%';
-  $('#capLine').style.top = (cy * 100) + '%';
   $('#capOn').checked = edit.captions !== false;
   const au = edit.audio || {};
   $('#sfxOn').checked = au.sfx !== false;
@@ -1938,8 +1934,9 @@ function renderPhrases() {
       .map(([g, gi]) => `<span class="tag g" data-edit="${gi}" title="Click to edit: ${esc(gLabel(g))}">${g.type}: ${esc(gLabel(g).slice(0, 40))}${g.dx || g.dy ? ' · moved' : ''}<span class="x" data-g="${gi}" title="Remove this graphic">✕</span></span>`).join('');
     const words = ph.words.map(i => {
       const fx = (edit.fixes || {})[i];
-      const cls = (cutW.has(i) ? (autoW.has(i) ? ' auto' : ' xw') : '') + (fx ? ' fixed' : '') + (emphS.has(i) ? ' em' : '');
-      return `<span class="w${cls}" data-i="${i}"${fx ? ` title="Transcript said “${esc(P.words[i].w)}”"` : ''}>${esc(fx || P.words[i].w)}</span>`;
+      const gone = fx === '';
+      const cls = (gone ? ' nocap' : '') + (cutW.has(i) ? (autoW.has(i) ? ' auto' : ' xw') : '') + (fx ? ' fixed' : '') + (emphS.has(i) ? ' em' : '');
+      return `<span class="w${cls}" data-i="${i}"${gone ? ' title="Not shown in the captions. Click, then Fix spelling, to bring it back."' : fx ? ` title="Transcript said “${esc(P.words[i].w)}”"` : ''}>${esc(fx || P.words[i].w)}</span>`;
     }).join(' ');
     const autoTag = autoP.has(ph.id) && cutP.has(ph.id) ? '<span class="tag o">Clean up: restarted line</span>' : '';
     const hidTag = hidC.has(ph.id) ? '<span class="tag">captions hidden</span>' : '';
@@ -2016,15 +2013,16 @@ $('#tlInner').addEventListener('click', e => {
   const vc = e.target.closest('[data-vis]'); if (vc) return openBroll(+vc.dataset.vis);
   const fc = e.target.closest('[data-fx]'); if (fc) return openEffect(+fc.dataset.fx);
   const sc = e.target.closest('[data-snd]'); if (sc) return openGraphic(null, +sc.dataset.snd);
-  const g = e.target.closest('[data-edit]'); if (g) return openGraphic(null, +g.dataset.edit);
+  const g = e.target.closest('[data-edit]'); if (g) return pickGraphic(+g.dataset.edit, true);   // its look is under the video; double-click for the rest
   const r = $('#tlInner').getBoundingClientRect(), T = (e.clientX - r.left) / r.width * tlTotal();
   const c = e.target.closest('[data-ph]');
   if (c && c.dataset.ph !== 'undefined') { selected = new Set([+c.dataset.ph]); anchor = +c.dataset.ph; renderPhrases(); renderTarget();
     document.querySelector(`.phrase[data-id="${c.dataset.ph}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     const sg = segs[c.dataset.seg];
-    if (view === 'live') return sg && sg.start > phrase(+c.dataset.ph).start ? void (video.currentTime = sg.start + 0.01) : seekToPhrase(+c.dataset.ph); }
+    if (view === 'live') return sg && sg.start > phrase(+c.dataset.ph).start ? void (video.currentTime = sg.start + 0.01) : c.classList.contains('c') ? showPhrase(+c.dataset.ph) : seekToPhrase(+c.dataset.ph); }
   seekOut(Math.max(0, T));
 });
+$('#tlInner').addEventListener('dblclick', e => { const c = P && e.target.closest('.clip.t[data-edit]'); if (c && !e.target.closest('.hdl')) openGraphic(null, +c.dataset.edit); });
 $('#tlZoom').oninput = () => renderTimeline();
 $('#tlIn').onclick = () => { $('#tlZoom').value = +$('#tlZoom').value + 0.5; renderTimeline(); };
 $('#tlOut').onclick = () => { $('#tlZoom').value = +$('#tlZoom').value - 0.5; renderTimeline(); };
@@ -2448,15 +2446,11 @@ function renderTarget() {
     ? `${document.body.classList.contains('aiDirect') ? 'About' : 'Note for'} <b>${rangeLabel(ids)}</b>: “${esc(quoteOf(ids).slice(0, 90))}${quoteOf(ids).length > 90 ? '…' : ''}” <a href="#" id="selClear" title="Unselect (Esc)">✕ whole video instead</a>`
     : document.body.classList.contains('aiDirect') ? 'No phrases selected: this is about the <b>whole video</b>. Select phrases first to ask about just those.' : 'No phrases selected: the note will apply to the <b>whole video</b>.';
   const sc = $('#selClear'); if (sc) sc.onclick = e => { e.preventDefault(); clearSelection(); };
-  placeCapDrag();
 }
 function clearSelection() { selected.clear(); anchor = null; renderPhrases(); renderTarget(); }
 
-// ================= drag captions per phrase =================
+// ================= text on the video: click it, drag it, retype it, restyle it =================
 let previewStale = false;
-// The renderer (libass) sizes Poppins by its full Windows line height (1135+627 units per 1000 em),
-// so the same font size draws ~57% as large as in the browser.
-const ASS_EM = 1000 / (1135 + 627);  // fallback; each style's fonts carry their own (fontInfo.em)
 const loadedFonts = {};
 function fontFam(file) {
   if (!loadedFonts[file]) {
@@ -2482,149 +2476,205 @@ function snapGuides(v, h, hTop, capLine) {
   const H = $('#snapH'); H.classList.toggle('show', !!h); H.classList.toggle('cap', !!capLine);
   if (h) H.style.top = (hTop * 100) + '%';
 }
-function placeCapDrag(pos) {
-  placeGfxDrag();
-  const el = $('#capDrag');
-  const ids = P ? selKept() : [];
-  if (!P || !ids.length || edit.captions === false || ![3, 4, 5].includes(step)) { el.style.display = 'none'; return; }
-  const ph = phrase(ids[0]);
-  const ws = ph.words.filter(i => !isCutW(i)).slice(0, 3).map(i => esc(P.words[i].w.replace(/[.,!?;:"]+/g, '').toUpperCase()));
-  $('#capText').innerHTML = ws.map((w, k) => k === 0 ? `<span class="y">${w}</span>` : w).join(' ');
-  pos = pos || capPosOf(ids[0]);
-  const moved = !!(edit.capPos || {})[ids[0]];
-  $('#capAll').style.display = moved ? '' : 'none'; $('#capReset').style.display = moved ? '' : 'none';
-  $('#capAll').textContent = P.phrases.filter(p => p.id < ids[0] && !edit.cutPhrases.includes(p.id)).length ? '⇣ Use from here on' : '⇣ Use for every caption';
-  el.style.display = 'block';
-  el.style.left = (pos.x * 100) + '%';
-  el.style.top = (pos.y * 100) + '%';
-  const S = stl();
-  if (S) {
-    el.style.fontSize = (stage.clientHeight * S.captions.size / frameWH()[1] * S.fontInfo.captions.em) + 'px';
-    el.style.fontFamily = fontFam(S.captions.font); el.style.fontWeight = 'normal';
-    el.style.color = S.captions.color;
-    el.querySelectorAll('.y').forEach(y => y.style.color = S.captions.highlight);
-    if (!S.captions.uppercase) $('#capText').innerHTML = $('#capText').innerHTML.toLowerCase();
-  } else el.style.fontSize = (stage.clientHeight * 84 / 1920 * ASS_EM) + 'px';
-}
-(() => {
-  const el = $('#capDrag'); let drag = null;
-  el.addEventListener('pointerdown', e => {
-    if (e.target.id === 'capReset' || e.target.id === 'capAll') return;
-    e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add('dragging');
-    drag = capPosOf(selKept()[0]);
-  });
-  el.addEventListener('pointermove', e => {
-    if (!drag) return;
-    const r = stage.getBoundingClientRect();
-    let x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-    const sx = SNAP_PX / r.width, sy = SNAP_PX / r.height, def = edit.captionY ?? defaultCapY();
-    const onV = Math.abs(x - 0.5) < sx; if (onV) x = 0.5;  // snap to the middle, left-right
-    let onH = false, capL = false;
-    if (Math.abs(y - 0.5) < sy) { y = 0.5; onH = true; }  // middle, top-bottom
-    else if (Math.abs(y - def) < sy) { y = def; onH = capL = true; }  // the usual caption height
-    snapGuides(onV, onH, y, capL);
-    drag = { x: Math.min(0.88, Math.max(0.12, x)), y: Math.min(0.94, Math.max(0.06, y)) };
-    placeCapDrag(drag);
-  });
-  el.addEventListener('pointerup', () => {
-    if (!drag) return;
-    el.classList.remove('dragging'); snapGuides(false, false);
-    const ids = selKept(), pos = { x: +drag.x.toFixed(3), y: +drag.y.toFixed(3) };
-    drag = null;
-    edit.capPos = edit.capPos || {};
-    ids.forEach(id => edit.capPos[id] = pos);
-    changed();
-    toast(`Captions moved for ${rangeLabel(ids)}. ${view === 'live' ? 'Render a preview to see them.' : 'Click Update preview to see them in the video.'}`);
-  });
-  $('#capAll').onclick = e => {
-    e.stopPropagation();
-    const id = selKept()[0], pos = capPosOf(id), old = { x: edit.captionX ?? 0.5, y: edit.captionY ?? defaultCapY() };
-    edit.capPos = edit.capPos || {};
-    // earlier captions stay exactly where they are now
-    P.phrases.filter(p => p.id < id && !edit.capPos[p.id] && (old.x !== pos.x || old.y !== pos.y)).forEach(p => edit.capPos[p.id] = { ...old });
-    // this one and every later one follow the new spot (one-off moves later on are replaced)
-    P.phrases.filter(p => p.id >= id).forEach(p => delete edit.capPos[p.id]);
-    edit.captionX = pos.x === 0.5 ? null : pos.x; edit.captionY = pos.y;
-    changed();
-    $('#capY').value = edit.captionY; $('#capVal').textContent = Math.round(edit.captionY * 100) + '%'; $('#capLine').style.top = (edit.captionY * 100) + '%';
-    toast(`Captions from ${rangeLabel([id])} to the end now use this spot. Ctrl+Z undoes it.`);
-  };
-  $('#capReset').onclick = e => {
-    e.stopPropagation();
-    selKept().forEach(id => delete (edit.capPos || {})[id]);
-    changed(); toast('Captions back to the default spot.');
-  };
-})();
-window.addEventListener('resize', () => placeCapDrag());
 
-// ================= drag hook titles, stats and lists =================
-function placeGfxDrag() {
-  const layer = $('#gfxLayer');
-  layer.innerHTML = '';
-  if (!P || ![3, 4, 5].includes(step) || !selected.size || !P.layouts) return;
-  const selWordsSet = new Set([...selected].flatMap(id => phrase(id).words));
-  const h = stage.clientHeight, [FW, FH] = frameWH();
-  (edit.graphics || []).forEach((g, gi) => {
-    const lay = P.layouts[gi];
-    if (!lay || !lay.length || !selWordsSet.has(gWord(g))) return;
-    const grp = document.createElement('div');
-    grp.className = 'gGroup';
-    grp.style.transform = `translate(${(g.dx || 0) * 100}%, ${(g.dy || 0) * 100}%)`;
-    grp.innerHTML = lay.map(el => {
-      const S = stl(), part = el.style === 'hook' ? 'hook' : 'list';
-      const em = S ? S.fontInfo[part].em : ASS_EM;
-      const stroke = (S ? S[part].outline * 2 : (el.style === 'hook' ? 22 : 12)) * h / FH * 0.8;
-      const fam = S ? `font-family:${fontFam(S[part].font).replace(/'/g, '&quot;')};font-weight:normal;color:${S[part].color};` : '';
-      return `<div class="gEl ${el.style} ${el.align === 'left' ? 'l' : 'c'}" title="Drag to move this ${g.type}"
-        style="${fam}left:${el.x / FW * 100}%;top:${el.y / FH * 100}%;font-size:${el.fs * h / FH * em}px;-webkit-text-stroke-width:${stroke}px">${esc(el.text)}</div>`;
-    }).join('');
-    const top = lay[0];
-    const hintY = Math.max(...lay.map(el => el.y + el.fs * (stl() ? stl().fontInfo.hook.em : ASS_EM) * 0.6));
-    grp.insertAdjacentHTML('beforeend', `<div class="gHint" style="left:${(top.align === 'left' ? 30 : top.x / FW * 100)}%;top:${Math.min(96, hintY / FH * 100)}%">drag ${g.type}${g.dx || g.dy ? ' <button data-reset="1">reset</button>' : ''}</div>`);
-    layer.appendChild(grp);
-    let drag = null;
-    grp.addEventListener('pointerdown', e => {
-      if (e.target.dataset.reset) { delete g.dx; delete g.dy; changed(); toast(`${g.type} back to its default spot.`); return; }
-      if (!e.target.classList.contains('gEl')) return;
-      e.preventDefault(); e.target.setPointerCapture(e.pointerId);
-      // how far this graphic can move before any part leaves the frame
-      const r = stage.getBoundingClientRect(), bs = [...grp.querySelectorAll('.gEl')].map(x => x.getBoundingClientRect());
-      const minX = Math.min(...bs.map(b => b.left)), maxX = Math.max(...bs.map(b => b.right));
-      const minY = Math.min(...bs.map(b => b.top)), maxY = Math.max(...bs.map(b => b.bottom));
-      const d0 = { dx: g.dx || 0, dy: g.dy || 0 };
-      drag = { mx: e.clientX, my: e.clientY, ...d0,
-        cx: ((minX + maxX) / 2 - r.left) / r.width - d0.dx, cy: ((minY + maxY) / 2 - r.top) / r.height - d0.dy,
-        lim: { x0: d0.dx + (r.left + r.width * 0.02 - minX) / r.width, x1: d0.dx + (r.right - r.width * 0.02 - maxX) / r.width,
-               y0: d0.dy + (r.top + r.height * 0.02 - minY) / r.height, y1: d0.dy + (r.bottom - r.height * 0.02 - maxY) / r.height } };
-      grp.classList.add('dragging');
+let txG = null, txTo = null;   // txG: the title picked on the video or timeline; txTo: what the bar changes, {ids: [phrases]} or {g: graphic}
+const gPart = g => g.type === 'list' ? 'list' : 'hook';
+// The bar follows the playhead: it always changes text you can see. With several phrases selected and the playhead on one
+// of them, it changes them all.
+function txFind() {
+  if (!P || view === 'final' || step < 2) return null;
+  const on = liveOn.map(n => P.overlay[n]), cap = on.find(i => i.kind === 'cap'), gs = on.filter(i => i.kind === 'gfx');
+  if (txG != null && edit.graphics?.[txG] && gs.some(i => i.g === txG)) return { g: txG };
+  if (cap) return { ids: selected.has(cap.phrase) ? selKept() : [cap.phrase], at: cap.phrase };
+  if (gs.length && edit.graphics?.[gs.at(-1).g]) return { g: gs.at(-1).g };
+  return null;
+}
+function txLook() {  // how the picked text looks now
+  const S = stl();
+  if (txTo.ids) { const v = edit.look?.captions || {}, l = (edit.capLook || {})[txTo.at] || {}, c = S.captions; return { font: c.font, color: c.color, highlight: c.highlight, edge: c.edge || '#000000', ...l, scale: (v.scale || 1) * (l.scale || 1), own: Object.keys(l).length > 0, video: Object.keys(v).length > 0 }; }
+  const g = edit.graphics[txTo.g], c = S[gPart(g)]; return { font: c.font, color: c.color, edge: c.edge || '#000000', scale: 1, ...(g.look || {}), own: Object.keys(g.look || {}).length > 0 };
+}
+let txSig = '';
+function txShow() {
+  const bar = $('#txBar'), show = !!P && step >= 2 && view !== 'final' && !!stl();
+  if (bar.classList.contains('on') !== show) { bar.classList.toggle('on', show); layoutVideo(currentZoom()); }
+  if (!show) { txTo = null; txSig = ''; return; }
+  const to = txFind(); if (!to && !video.paused && txTo) return;   // between two captions while playing: don't flicker
+  txTo = to;
+  const L = to && txLook(), g = to && to.g != null ? edit.graphics[to.g] : null, sig = JSON.stringify([to, L, g, edit.captions, edit.capPos?.[to?.at], STY?.fonts?.length]);
+  if (sig === txSig) return; txSig = sig; setTimeout(fitStage, 0);   // the bar may have grown a row
+  bar.classList.toggle('none', !to); bar.querySelectorAll('select, input, button').forEach(e => e.disabled = !to);
+  if (!to) { $('#txWho').textContent = edit.captions === false ? 'Captions are off for this video. Turn them on in the Text step.' : 'No text here. Move the playhead to a caption or title to change it.'; return; }
+  const many = to.ids && to.ids.length > 1;
+  $('#txWho').innerHTML = g ? `<b>${{ hook: 'Hook title', stat: 'Big stat', list: 'List' }[g.type]}</b> “${esc(gLabel(g))}”` : `<b>${many ? `Captions of ${to.ids.length} selected phrases` : 'Caption'}</b> “${esc(to.ids.flatMap(id => phrase(id).words).filter(i => !isCutW(i)).map(i => (edit.fixes || {})[i] ?? P.words[i].w).join(' '))}”`;
+  const f = $('#txFont'), fonts = Object.keys(stl().fontEm);
+  if (f.options.length !== fonts.length) f.innerHTML = fonts.map(x => `<option value="${esc(x)}">${esc(x.replace(/\.ttf$|-Regular/g, '').replace(/([a-z])([A-Z])/g, '$1 $2').replace('-', ' '))}</option>`).join('');
+  f.value = L.font; $('#txColor').value = L.color; $('#txEdge').value = L.edge;
+  $('#txSize').value = Math.round(L.scale * 100); $('#txSizeV').textContent = Math.round(L.scale * 100) + '%';
+  $('#txHiL').style.display = g ? 'none' : ''; if (!g) $('#txHi').value = L.highlight;
+  const what = g ? (g.type === 'list' ? 'lists' : 'titles') : 'captions', moved = g ? !!(g.dx || g.dy) : !!edit.capPos?.[to.at];
+  $('#txAll').textContent = `Use on all ${what}`; $('#txAll').title = `Give all ${what} in this video this font, size and colors`; $('#txAll').disabled = !L.own;
+  $('#txReset').disabled = !L.own && !L.video;
+  $('#txReset').title = L.own || !L.video ? "Back to the look of the video's other text" : "All captions back to the video's style";
+  $('#txSpots').style.display = moved ? '' : 'none'; $('#txFrom').style.display = $('#txEvery').style.display = g ? 'none' : '';
+}
+const tidy = l => { const o = { ...l }; if (o.scale != null && Math.abs(o.scale - 1) < 0.004) delete o.scale; return o; };
+function txSet(patch, done) {  // patch: {font, scale, color, highlight, edge}; scale is what the slider shows
+  if (!txTo) return;
+  const S = stl();
+  if (txTo.ids) {
+    const v = edit.look?.captions?.scale || 1; if (patch.scale) patch = { ...patch, scale: +(patch.scale / v).toFixed(3) };
+    edit.capLook = edit.capLook || {};
+    txTo.ids.forEach(id => { const l = tidy({ ...edit.capLook[id], ...patch }); if (Object.keys(l).length) edit.capLook[id] = l; else delete edit.capLook[id]; });
+    P.overlay.forEach(it => {   // show it right away; the studio's own numbers follow a moment later
+      if (it.kind !== 'cap' || !txTo.ids.includes(it.phrase)) return;
+      const c = S.captions, l = edit.capLook[it.phrase] || {}, z = l.scale || 1, font = l.font || c.font;
+      it.look = { font, color: l.color || c.color, highlight: l.highlight || c.highlight, edge: l.edge || c.edge, size: c.size * z, outline: c.outline * z, shadow: c.shadow * z, em: S.fontEm[font] };
     });
-    grp.addEventListener('pointermove', e => {
-      if (!drag) return;
-      const r = stage.getBoundingClientRect();
-      let dx = drag.dx + (e.clientX - drag.mx) / r.width, dy = drag.dy + (e.clientY - drag.my) / r.height;
-      const L = drag.lim;
-      dx = Math.max(Math.min(L.x0, 0), Math.min(Math.max(L.x1, 0), dx));
-      dy = Math.max(Math.min(L.y0, 0), Math.min(Math.max(L.y1, 0), dy));
-      // snap the graphic's middle to the video's middle lines, or back to where the style puts it
-      const sx = SNAP_PX / r.width, sy = SNAP_PX / r.height;
-      const onV = Math.abs(drag.cx + dx - 0.5) < sx; if (onV) dx = 0.5 - drag.cx; else if (Math.abs(dx) < sx) dx = 0;
-      const onH = Math.abs(drag.cy + dy - 0.5) < sy; if (onH) dy = 0.5 - drag.cy; else if (Math.abs(dy) < sy) dy = 0;
-      snapGuides(onV, onH, 0.5);
-      drag.now = { dx, dy };
-      grp.style.transform = `translate(${dx * 100}%, ${dy * 100}%)`;
-    });
-    grp.addEventListener('pointerup', () => {
-      if (!drag) return;
-      grp.classList.remove('dragging'); snapGuides(false, false);
-      if (drag.now) {
-        g.dx = +drag.now.dx.toFixed(3); g.dy = +drag.now.dy.toFixed(3);
-        if (!g.dx && !g.dy) { delete g.dx; delete g.dy; }
-        changed();
-        toast(`${g.type[0].toUpperCase() + g.type.slice(1)} moved. ${view === 'live' ? 'Render a preview to see it animate there.' : 'Click Update preview to see it.'}`);
-      }
-      drag = null;
-    });
-  });
+  } else {
+    const g = edit.graphics[txTo.g], was = g.look?.scale || 1; g.look = tidy({ ...g.look, ...patch }); if (!Object.keys(g.look).length) delete g.look;
+    const l = g.look || {}, z = l.scale || 1, c = S[gPart(g)], font = l.font || c.font;
+    P.overlay.forEach(it => { if (it.kind === 'gfx' && it.g === txTo.g) { it.fs *= z / was; it.look = { font, color: l.color || c.color, edge: l.edge || c.edge, outline: c.outline * z, shadow: c.shadow * z, em: S.fontEm[font] }; } });
+  }
+  liveKey = '';
+  if (done) changed(); else { dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); }
+}
+[['#txColor', 'color'], ['#txHi', 'highlight'], ['#txEdge', 'edge']].forEach(([s, k]) => { $(s).oninput = e => txSet({ [k]: e.target.value }); $(s).onchange = e => txSet({ [k]: e.target.value }, true); });
+$('#txSize').oninput = e => { $('#txSizeV').textContent = e.target.value + '%'; txSet({ scale: e.target.value / 100 }); };
+$('#txSize').onchange = e => txSet({ scale: e.target.value / 100 }, true);
+$('#txFont').onchange = e => txSet({ font: e.target.value }, true);
+$('#txFont').onpointerdown = $('#txFont').onfocus = e => [...e.currentTarget.options].forEach(o => o.style.fontFamily = fontFam(o.value));   // each name in its own font
+$('#txAll').onclick = () => {
+  if (!txTo) return;
+  if (txTo.ids) {
+    const l = (edit.capLook || {})[txTo.at] || {}, v = edit.look?.captions || {};
+    edit.look = { ...edit.look, captions: tidy({ ...v, ...l, scale: +((v.scale || 1) * (l.scale || 1)).toFixed(3) }) }; edit.capLook = {};
+    changed(); toast('Every caption in this video has this look now. Ctrl+Z undoes it.');
+  } else {
+    const g = edit.graphics[txTo.g], l = g.look || {}; edit.graphics.forEach(x => { if (gPart(x) === gPart(g)) x.look = { ...l }; });
+    changed(); toast(`Every ${g.type === 'list' ? 'list' : 'title and stat'} in this video has this look now. Ctrl+Z undoes it.`);
+  }
+};
+$('#txReset').onclick = () => {
+  if (!txTo) return;
+  if (txTo.g != null) delete edit.graphics[txTo.g].look;
+  else if (txLook().own) txTo.ids.forEach(id => delete (edit.capLook || {})[id]);
+  else edit.look = {};
+  changed();
+};
+$('#txSpot').onclick = () => { if (!txTo) return; if (txTo.g != null) { const g = edit.graphics[txTo.g]; delete g.dx; delete g.dy; } else txTo.ids.forEach(id => delete (edit.capPos || {})[id]); changed(); };
+$('#txEvery').onclick = () => {
+  if (!txTo?.ids) return; const pos = capPosOf(txTo.at); edit.capPos = {}; edit.captionX = pos.x === 0.5 ? null : pos.x; edit.captionY = pos.y;
+  changed(); toast('Every caption uses this spot now. Ctrl+Z undoes it.');
+};
+$('#txFrom').onclick = () => {
+  if (!txTo?.ids) return;
+  const id = txTo.ids[0], pos = capPosOf(txTo.at), old = { x: edit.captionX ?? 0.5, y: edit.captionY ?? defaultCapY() };
+  edit.capPos = edit.capPos || {};
+  // earlier captions stay exactly where they are now
+  P.phrases.filter(p => p.id < id && !edit.capPos[p.id] && (old.x !== pos.x || old.y !== pos.y)).forEach(p => edit.capPos[p.id] = { ...old });
+  // this one and every later one follow the new spot (one-off moves later on are replaced)
+  P.phrases.filter(p => p.id >= id).forEach(p => delete edit.capPos[p.id]);
+  edit.captionX = pos.x === 0.5 ? null : pos.x; edit.captionY = pos.y;
+  changed(); toast(`Captions from ${rangeLabel([id])} to the end now use this spot. Ctrl+Z undoes it.`);
+};
+$('#txWords').onclick = () => { video.pause(); const n = liveOn.find(n => { const it = P.overlay[n]; return txTo && (txTo.g != null ? it.g === txTo.g && it.kind === 'gfx' : it.kind === 'cap'); }); if (n != null) retype(n); };
+function showText(a) { if (view !== 'live') setView('live'); seekOut(a + 0.03); }   // just inside, so the text is up
+function pickPhrase(id) { selected = new Set([id]); anchor = id; txG = null; renderPhrases(); renderTarget(); document.querySelector(`.phrase[data-id="${id}"]`)?.scrollIntoView({ block: 'nearest' }); }
+function pickGraphic(g, seek) {
+  const ph = P.phrases.find(p => p.words.includes(gWord(edit.graphics[g]))); if (ph) pickPhrase(ph.id);
+  txG = g; if (seek) { const it = P.overlay.find(i => i.kind === 'gfx' && i.g === g); if (it) { video.pause(); showText(it.a + 0.25); } }
+}
+
+// ---- on the video: click to pick, drag to move (it snaps to the middle and the usual height) ----
+let txDrag = null;
+$('#liveLayer').addEventListener('pointerdown', e => {
+  const el = e.target.closest('.lv'); if (!el || e.button || step < 2) return;
+  e.preventDefault(); document.activeElement?.blur?.(); video.pause();
+  const n = +el.dataset.n, it = P.overlay[n], r = stage.getBoundingClientRect(), cap = it.kind === 'cap';
+  if (cap) { if (!selected.has(it.phrase)) pickPhrase(it.phrase); txG = null; } else pickGraphic(it.g);
+  liveOn = liveOn.length ? liveOn : [n]; txShow();
+  const els = cap ? [el] : [...$('#liveLayer').children].filter(x => P.overlay[+x.dataset.n].kind === 'gfx' && P.overlay[+x.dataset.n].g === it.g), bs = els.map(x => x.getBoundingClientRect());
+  const box = { l: Math.min(...bs.map(b => b.left)), r: Math.max(...bs.map(b => b.right)), t: Math.min(...bs.map(b => b.top)), b: Math.max(...bs.map(b => b.bottom)) };
+  const g = cap ? null : edit.graphics[it.g];
+  txDrag = { el, els, it, g, ids: cap ? (selected.has(it.phrase) ? selKept() : [it.phrase]) : null, x0: e.clientX, y0: e.clientY, r, box, at: els.map(x => [parseFloat(x.style.left), parseFloat(x.style.top)]), d: null };
+  liveBusy = true; $('#liveLayer').setPointerCapture(e.pointerId);
+});
+$('#liveLayer').addEventListener('pointermove', e => {
+  const D = txDrag; if (!D) return;
+  if (!D.d && Math.hypot(e.clientX - D.x0, e.clientY - D.y0) < 4) return;
+  const { r, box: b } = D, m = .015, lim = (v, lo, hi) => Math.max(Math.min(lo, 0), Math.min(Math.max(hi, 0), v));
+  let dx = lim((e.clientX - D.x0) / r.width, m - (b.l - r.left) / r.width, 1 - m - (b.r - r.left) / r.width);
+  let dy = lim((e.clientY - D.y0) / r.height, m - (b.t - r.top) / r.height, 1 - m - (b.b - r.top) / r.height);
+  const cx = D.g ? ((b.l + b.r) / 2 - r.left) / r.width : D.at[0][0] / 100, cy = D.g ? ((b.t + b.b) / 2 - r.top) / r.height : D.at[0][1] / 100, sx = SNAP_PX / r.width, sy = SNAP_PX / r.height;
+  const homeX = D.g ? -(D.g.dx || 0) : null, homeY = D.g ? -(D.g.dy || 0) : (edit.captionY ?? defaultCapY()) - cy;   // where it sits by itself
+  const onV = Math.abs(cx + dx - .5) < sx, onH = Math.abs(cy + dy - .5) < sy;
+  if (onV) dx = .5 - cx; else if (homeX != null && Math.abs(dx - homeX) < sx) dx = homeX;
+  let usual = false; if (onH) dy = .5 - cy; else if (Math.abs(dy - homeY) < sy) { dy = homeY; usual = !D.g; }
+  snapGuides(onV, onH || usual, cy + dy, usual);
+  D.d = [dx, dy]; D.els.forEach((x, i) => { x.classList.add('dragging'); x.style.left = D.at[i][0] + dx * 100 + '%'; x.style.top = D.at[i][1] + dy * 100 + '%'; });
+});
+function endTxDrag(keep) {
+  const D = txDrag; if (!D) return; txDrag = null; liveBusy = false; liveKey = ''; snapGuides(false, false);
+  if (!D.d || !keep) return;
+  const [dx, dy] = D.d, [FW, FH] = frameWH();
+  if (D.g) {
+    D.g.dx = +((D.g.dx || 0) + dx).toFixed(3); D.g.dy = +((D.g.dy || 0) + dy).toFixed(3); if (!D.g.dx && !D.g.dy) { delete D.g.dx; delete D.g.dy; }
+    P.overlay.forEach(i => { if (i.kind === 'gfx' && i.g === D.it.g) { i.x += dx * FW; i.y += dy * FH; } });
+  } else {
+    const pos = { x: +(D.at[0][0] / 100 + dx).toFixed(3), y: +(D.at[0][1] / 100 + dy).toFixed(3) }; edit.capPos = edit.capPos || {};
+    D.ids.forEach(id => edit.capPos[id] = { ...pos }); P.overlay.forEach(i => { if (i.kind === 'cap' && D.ids.includes(i.phrase)) { i.x = pos.x * FW; i.y = pos.y * FH; } });
+  }
+  changed();
+}
+$('#liveLayer').addEventListener('pointerup', () => endTxDrag(true));
+$('#liveLayer').addEventListener('pointercancel', () => endTxDrag(false));
+
+// ---- double-click to retype it ----
+$('#stage').addEventListener('dblclick', e => {
+  const el = document.elementsFromPoint(e.clientX, e.clientY).find(x => x.closest?.('.lv'))?.closest('.lv'); if (el && step >= 2) retype(+el.dataset.n);
+});
+function captionFixes(ws, text) {  // the new words of one caption line, matched to the words you say: {word: its new spelling, '' = not shown, null = as transcribed}
+  const plain = w => { const x = String(w).replace(/[.,!?;:"]+/g, ''); return stl().captions.uppercase ? x.toLowerCase() : x; };   // as captions show it
+  const now = ws.map(i => plain((edit.fixes || {})[i] ?? P.words[i].w)), to = text.trim().split(/\s+/).filter(Boolean), out = {}, same = (a, b) => plain(a) === b;
+  let a = 0, z = 0; const n = ws.length, m = to.length;
+  while (a < n && a < m && same(to[a], now[a])) a++;
+  while (z < n - a && z < m - a && same(to[m - 1 - z], now[n - 1 - z])) z++;
+  const mid = to.slice(a, m - z), k = n - z - a;
+  if (!k && mid.length) {   // added between two words: goes with the one before it (or the first)
+    const at = a ? a - 1 : 0, old = to[a ? a - 1 : m - z]; out[ws[at]] = a ? [old, ...mid].join(' ') : [...mid, old].join(' ');
+  }
+  for (let j = 0; j < k; j++) out[ws[a + j]] = j === k - 1 ? mid.slice(j).join(' ') : mid[j] ?? '';
+  for (const i in out) if (out[i] && plain(out[i]) === plain(P.words[i].w)) out[i] = null;
+  return out;
+}
+function retype(n) {
+  const it = P.overlay[n]; if (!it || liveBusy) return;
+  video.pause(); liveBusy = true;
+  const el = $(`#liveLayer .lv[data-n="${n}"]`), old = it.kind === 'cap' ? it.texts.join(' ') : it.text, r = stage.getBoundingClientRect(), b = el.getBoundingClientRect(), I = document.createElement('input');
+  I.id = 'txInput'; I.type = 'text'; I.value = old; I.setAttribute('aria-label', 'The words of this text');
+  const px = Math.max(15, Math.min(44, parseFloat(el.style.fontSize)));
+  I.style.cssText = `font-family:${el.style.fontFamily};font-size:${px}px;width:${Math.min(r.width * .96, Math.max(b.width + 90, 180))}px;top:${Math.max(6, Math.min(94, ((b.top + b.bottom) / 2 - r.top) / r.height * 100))}%`;
+  const w = parseFloat(I.style.width) / 2; I.style.left = Math.max(w, Math.min(r.width - w, (b.left + b.right) / 2 - r.left)) + 'px';
+  el.style.visibility = 'hidden'; stage.appendChild(I); I.focus(); I.select();
+  let over = false;
+  const end = keep => {
+    if (over) return; over = true; const text = I.value.trim(); I.remove(); liveBusy = false; liveKey = '';
+    if (!keep || text === old || !P) return;
+    if (it.kind === 'cap') {
+      const f = captionFixes(it.words, text); edit.fixes = edit.fixes || {};
+      for (const i in f) if (f[i] === null) delete edit.fixes[i]; else edit.fixes[i] = f[i];
+    } else {
+      const g = edit.graphics[it.g]; if (!g) return;
+      if (!text) return toast('To remove it, click its block on the timeline and press Delete.');
+      if (g.type === 'hook') g.lines[it.el].text = text; else if (g.type === 'stat') g.text = text;
+      else { const k = it.el - (g.heading ? 1 : 0); if (k < 0) g.heading = text; else g.items[k].text = text; }
+      it.text = text;
+    }
+    changed();
+  };
+  I.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') end(true); if (e.key === 'Escape') end(false); }; I.onblur = () => end(true);
+  I.onpointerdown = I.ondblclick = e => e.stopPropagation();
 }
 
 function renderCheck() {
@@ -2661,16 +2711,25 @@ function renderNotes() {
 }
 
 // ================= saving =================
-function changed(skipUndo) {
+function changed(skipUndo, stay) {
   if (!skipUndo) recordUndo();
+  if (view === 'final' && !stay) goLive(headT);   // the export is a finished file: edits show on the live view
   picked.clear(); area = null;
   try { segs = localSegments(); } catch (err) { console.warn('local segments', err); }
-  previewStale = true;
   renderAll();
   if (step === 4 || step === 2) renderGuide();
   dirty = true;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(save, 250);
+}
+function previewState(d) {   // does the preview still show today's picture and sound? (its text is always live)
+  const was = previewStale; previewStale = d.previewState === 'old';
+  if (d.previewState === 'none') P.renders.preview = null;
+  if (previewStale && view === 'preview') { goLive(headT); toast('That changes the picture or sound, so you\'re back on the live view. Update the preview when you want to see it.'); }
+  if (was !== previewStale && step === 4) renderGuide();
+}
+function goLive(T) {   // from a rendered video to the live view, at the same moment
+  setView('live'); video.addEventListener('loadedmetadata', () => seekOut(Math.min(T, Math.max(0, tlTotal() - 0.05))), { once: true });
 }
 async function save() {
   if (!P) return;
@@ -2680,7 +2739,7 @@ async function save() {
   saving = false;
   if (ok) {
     edit.version = data.edit.version;
-    if (!dirty) { segs = data.segments; P.layouts = data.layouts; P.style = data.style; P.overlay = data.overlay; P.cues = data.cues; P.visuals = data.visuals; P.brollCtx = data.brollCtx; if (JSON.stringify(edit.visuals) !== JSON.stringify(data.edit.visuals)) { edit.visuals = data.edit.visuals; lastSnap = snapOf(); } brDrop(); brShown = ''; liveKey = ''; renderTimeline(); placeCapDrag(); }
+    if (!dirty) { segs = data.segments; P.layouts = data.layouts; P.style = data.style; P.overlay = data.overlay; P.cues = data.cues; P.visuals = data.visuals; P.brollCtx = data.brollCtx; previewState(data); if (JSON.stringify(edit.visuals) !== JSON.stringify(data.edit.visuals)) { edit.visuals = data.edit.visuals; lastSnap = snapOf(); } brDrop(); brShown = ''; liveKey = ''; renderTimeline(); }
     status('Saved');
   } else if (code === 409) {
     toast('Your AI assistant just updated this edit, so it was reloaded.');
@@ -2710,9 +2769,12 @@ $('#phrases').addEventListener('click', e => {
     selected.clear(); anchor = null;   // clicking the selected phrase again unselects it
   } else {
     selected.clear(); selected.add(id); anchor = id;
-    if (view === 'live' && !e.target.classList.contains('w')) seekToPhrase(id);
+    if (view === 'live' && !e.target.classList.contains('w')) showPhrase(id);
   }
-  renderPhrases(); renderTarget();
+  txG = null; renderPhrases(); renderTarget();
+  if ((e.shiftKey || e.ctrlKey || e.metaKey) && selected.size && !video.seeking && view === 'live' && video.paused) {   // keep the playhead on one of them, so the text bar shows and changes them
+    const at = liveOn.map(n => P.overlay[n]).find(i => i.kind === 'cap')?.phrase, k = selKept(); if (k.length && !k.includes(at)) showPhrase(k[0]);
+  }
   if (e.target.classList.contains('w') && !e.shiftKey && !e.ctrlKey && !e.metaKey) openWordMenu(+e.target.dataset.i, e);
 });
 $('#phrases').addEventListener('contextmenu', e => {
@@ -2750,17 +2812,13 @@ $('#sfxOn').onchange = e => { edit.audio = { ...(edit.audio || {}), sfx: e.targe
 document.querySelectorAll('[data-audio]').forEach(el => el.onchange = () => { edit.audio = { ...(edit.audio || {}), [el.dataset.audio]: el.checked }; changed(); });
 $('#preciseOn').onchange = e => { edit.preciseCuts = e.target.checked; changed(); };
 $('#keepTimingOn').onchange = e => { edit.keepTiming = e.target.checked; changed(); toast(e.target.checked ? 'Keeping the original timing: pauses and transitions stay. Ctrl+Z undoes it.' : 'Pauses are shortened again (talking-head mode).'); };
-const slide = (el, key, after) => el.oninput = e => {
-  edit[key] = +e.target.value; after(); clearTimeout(saveTimer); dirty = true; saveTimer = setTimeout(save, 400);
-};
 $('#cropX').oninput = e => {
   const ax = cropAxis();
   edit[ax] = +e.target.value; $('#cropVal').textContent = Math.round(edit[ax] * 100) + '%'; layoutVideo(currentZoom());
   clearTimeout(saveTimer); dirty = true; saveTimer = setTimeout(save, 400);
 };
-slide($('#capY'), 'captionY', () => { $('#capVal').textContent = Math.round(edit.captionY * 100) + '%'; $('#capLine').style.top = (edit.captionY * 100) + '%'; });
 $('#safeOn').onchange = e => $('#safe').classList.toggle('on', e.target.checked);
-['#cropX', '#capY'].forEach(s => $(s).addEventListener('change', () => recordUndo()));
+$('#cropX').addEventListener('change', () => recordUndo());
 $('#textOn').checked = localStorage.getItem('liveText') !== '0';
 $('#textOn').onchange = e => { localStorage.setItem('liveText', e.target.checked ? '1' : '0'); liveKey = ''; };
 
@@ -2867,10 +2925,10 @@ $('#gSave').onclick = () => {
   if (!g) return toast('Add some text first.');
   if ($('#fSound') && $('#fSound').value) g.sound = $('#fSound').value;
   edit.graphics = edit.graphics || [];
-  if (gDraft.editIndex != null) edit.graphics[gDraft.editIndex] = g; else edit.graphics.push(g);
+  if (gDraft.editIndex != null) { const o = edit.graphics[gDraft.editIndex]; for (const k of ['dx', 'dy', 'look']) if (o[k] != null) g[k] = o[k]; edit.graphics[gDraft.editIndex] = g; } else edit.graphics.push(g);
   $('#gfxModal').classList.remove('show');
   changed();
-  toast('Added. Render a preview (the Preview step) to see it animate.');
+  toast('Done. Move or restyle it right on the video.');
 };
 
 // ================= effects (ContentSkills effects engine) =================
@@ -2963,7 +3021,7 @@ $('#fxSave').onclick = () => {
   if (fxDraft.editIndex != null) edit.effects[fxDraft.editIndex] = e; else edit.effects.push(e);
   $('#fxModal').classList.remove('show'); delete $('#fxLong').dataset.touched;
   changed();
-  toast(`${fxLabel(e.fx)} added. Render a preview to see it (the live draft only labels it).`);
+  toast(`${fxLabel(e.fx)} added. Render a preview to see it (the live view only labels it).`);
 };
 loadFx();
 
@@ -3276,7 +3334,7 @@ function sendNote() {
     ...(pendingShot ? { shot: pendingShot } : {}),
   });
   $('#noteText').value = ''; pendingShot = null; $('#shotPreview').innerHTML = '';
-  changed(); toast('Note saved. When your notes are done, click 📋 Copy notes for AI and paste them to your AI assistant.');
+  changed(false, true); toast('Note saved. When your notes are done, click 📋 Copy notes for AI and paste them to your AI assistant.');
 }
 $('#sendNote').onclick = sendNote;
 let pendingShot = null;
@@ -3318,7 +3376,7 @@ $('#noteText').addEventListener('keydown', e => { if (e.key === 'Escape' && sele
 $('#notes').addEventListener('click', e => {
   const el = e.target.closest('.note'); if (!el) return;
   const n = edit.notes.find(n => n.id == el.dataset.note);
-  if (e.target.classList.contains('del')) { edit.notes.splice(edit.notes.indexOf(n), 1); return changed(); }
+  if (e.target.classList.contains('del')) { edit.notes.splice(edit.notes.indexOf(n), 1); return changed(false, true); }
   selected = new Set(n.phrases); anchor = n.phrases[0] ?? null;
   renderPhrases(); renderTarget();
   if (n.phrases.length && view === 'live') seekToPhrase(n.phrases[0]);
@@ -3331,6 +3389,10 @@ function outTime(t) {
   let acc = 0;
   for (const s of segs) { if (t < s.start) return acc; if (t < s.end) return acc + t - s.start; acc += s.end - s.start; }
   return acc;
+}
+function showPhrase(id) {   // paused in the Text step: land where its caption is up, ready to change
+  const it = step >= 3 && video.paused && P.overlay.find(i => i.kind === 'cap' && i.phrase === id);
+  it ? seekOut(it.a + 0.03) : seekToPhrase(id);
 }
 function seekToPhrase(id) {
   const ph = phrase(id);
@@ -3361,9 +3423,10 @@ function tick() {
     if (!video.seeking && !seekWant) seekT = null;
     moveHead(seekT ?? outTime(t)); $('#tlTime').textContent = $('#time').textContent;
     highlightWord(t);
-    drawLive(outTime(t)); liveCues(outTime(t)); fxBadge(outTime(t)); showVisual(seekT ?? outTime(t));
+    drawLive(seekT ?? outTime(t)); liveCues(outTime(t)); fxBadge(outTime(t)); showVisual(seekT ?? outTime(t));
   } else if (P) {
-    if (liveKey) { $('#liveLayer').innerHTML = ''; liveKey = ''; }
+    if (view === 'preview') drawLive(renderToOut(video.currentTime));   // a preview has no text in it: it's drawn live here too
+    else { if (liveKey) { $('#liveLayer').innerHTML = ''; liveKey = ''; } liveOn = []; txShow(); }
     fxBadge(-1); showVisual(-1);
     $('#time').textContent = `${fmt(video.currentTime)} / ${fmt(video.duration || 0)}`;
     moveHead(renderToOut(video.currentTime));
@@ -3377,22 +3440,10 @@ function highlightWord(t) {
   if (el === nowEl) return;
   nowEl?.classList.remove('now'); el?.classList.add('now'); nowEl = el;
 }
+let fxTold = false;
 function togglePlay() {
   if (!P) return;
-  if (video.paused && step < 4 && view === 'live') {  // Play shows the rendered preview (effects and exact text): jump to the Preview step, same moment
-    const T = outTime(video.currentTime);
-    if (!P.renders.preview) {
-      toast('Playing the live draft. Effects show once you render a preview in step 5.');
-    } else {
-      setStep(4);
-      if (view === 'preview') {
-        const go = () => { seekOut(Math.min(T, Math.max(0, tlTotal() - 0.1))); video.play().catch(() => {}); };
-        video.readyState >= 1 ? go() : video.addEventListener('loadedmetadata', go, { once: true });
-        if (previewStale) toast('This preview is from before your latest changes. Click ↻ Update preview to see them.');
-        return;
-      }
-    }
-  }
+  if (video.paused && view === 'live' && (edit.effects || []).some(e => e.enabled !== false) && !fxTold) { fxTold = true; toast('Playing your edit live. Video effects show in the Preview step.'); }
   if (video.paused) {
     if (view === 'live' && segs.length && video.currentTime >= segs.at(-1).end - 0.05) video.currentTime = segs[0].start;
     video.play();
@@ -3439,9 +3490,8 @@ function setView(v, picked = false, play = false) {
   document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
   stage.classList.toggle('rendered', v !== 'live');
   const [bw, bh] = FRAMES[frameName()];
-  $('#badge').textContent = { live: 'Live draft', preview: `Rendered preview · ${bw / 2}×${bh / 2}`, final: `Final · ${bw}×${bh}` }[v];
-  $('#capLine').style.display = step === 3 && v === 'live' ? 'block' : 'none';
-  video.pause();
+  $('#badge').textContent = { live: 'Live edit', preview: 'Preview with effects · text is live', final: `Final export · ${bw}×${bh}` }[v];
+  video.pause(); liveKey = '';
   video.removeAttribute('style');
   video.src = v === 'live' ? `/media/source?${q()}` : `/media/render?${q()}&mode=${v}&t=${P.renders[v]}`;
   if (play) video.addEventListener('loadedmetadata', () => video.play().catch(() => {}), { once: true });
@@ -3711,13 +3761,12 @@ setInterval(async () => {
     if (job.state === 'done') {
       await loadProject(P.name, false);
       const c = job.check;
-      if (job.mode === 'preview') previewStale = false;
       status(job.mode === 'final' ? (c && c.passed ? 'Final exported · check passed' : 'Final exported · check needs a look') : 'Preview ready');
       if (job.mode === 'final' && job.exported) setTimeout(() => toast(`Saved to ${job.exported}` + (job.shapes && job.shapes.length ? `, plus ${job.shapes.length} more shape${job.shapes.length > 1 ? 's' : ''}` : '')), 3500);
       if (job.mode === 'final' && job.exportError) setTimeout(() => toast(job.exportError), 3500);
       toast(job.mode === 'final' ? (c && c.passed ? 'Exported, and every approved word checks out.' : 'Exported, but some words may be clipped. See the check in the Export step.') : 'Preview ready. Press Play.');
-      setView(job.mode);
       setStep(job.mode === 'final' ? 5 : 4);
+      setView(job.mode);
     } else { status('Render failed'); toast('Render failed: ' + job.message.slice(0, 160)); console.error(job.message); updateRenderButtons(false); }
   }
   lastJobState = job ? job.state : null;

@@ -11,6 +11,7 @@ Graphics in edit.json ("graphics": [...]):
 "word" = when it appears (that word's start); "until" = it clears after that word ends
 (default: end of the phrase it starts in). Hook/stat hide the running captions.
 Optional "dx"/"dy" (fractions of the frame) = where the user dragged it.
+Optional "look" = this one's own font, size and colors (see LOOKS below).
 """
 import copy
 import json
@@ -142,7 +143,76 @@ def for_frame(style, frame):
 
 def style_for(edit):
     """The project's style, converted for the project's frame. Use this for anything drawn on a video."""
-    return for_frame(load_style((edit or {}).get("style")), frame_of(edit))
+    s = for_frame(load_style((edit or {}).get("style")), frame_of(edit))
+    look = (edit or {}).get("look")
+    return with_look(s, "captions", look.get("captions")) if isinstance(look, dict) else s
+
+
+# ---------------- a text's own look (the bar under the video) ----------------
+# A look is {"font", "scale", "color", "highlight", "edge"}, any of them left out = the style's.
+#   edit["look"]["captions"]        every caption of this video
+#   edit["capLook"]["<phrase id>"]  one phrase's captions
+#   graphics[n]["look"]             one title, stat or list
+# "scale" is a multiple of the style's size, so it means the same in every shape.
+LOOKS = {"captions": ("font", "scale", "color", "highlight", "edge"), "hook": ("font", "scale", "color", "edge"),
+         "list": ("font", "scale", "color", "edge")}
+SCALE = (0.3, 3.0)
+
+
+def clean_look(look, part):
+    """Only what we know, and only values that are safe to draw with. Anything else falls back to the style."""
+    out = {}
+    for k in LOOKS[part] if isinstance(look, dict) else ():
+        v = look.get(k)
+        if k == "font":
+            if isinstance(v, str) and re.fullmatch(r"[\w-]+\.ttf", v) and (FONTS / v).is_file():
+                out[k] = v
+        elif k == "scale":
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and v != 1:
+                out[k] = min(SCALE[1], max(SCALE[0], float(v)))
+        elif isinstance(v, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", v):
+            out[k] = v
+    return out
+
+
+def with_look(style, part, look):
+    """The style with one part ("captions", "hook" for titles and stats, "list") redrawn in this look."""
+    look = clean_look(look, part)
+    if not look:
+        return style
+    s = {**style, part: copy.deepcopy(style[part])}
+    p, z = s[part], look.pop("scale", 1)
+    p.update(look)
+    p["outline"], p["shadow"] = round(p["outline"] * z, 1), round(p["shadow"] * z, 1)
+    if part == "captions":
+        p["size"], p["fit"] = round(p["size"] * z), True   # fit: it may no longer fit its line, so measure it
+        p["maxChars"] = max(6, int(p["maxChars"] / max(1, z)))
+    elif part == "hook":
+        p["sizes"] = {n: round(v * z) for n, v in p["sizes"].items()}
+        s["stat"] = {**style["stat"], "size": round(style["stat"]["size"] * z)}
+    else:
+        p["itemY"] = round(p["headingY"] + (p["itemY"] - p["headingY"]) * z)
+        for k in ("headingSize", "itemSize", "itemGap"):
+            p[k] = round(p[k] * z)
+    return s
+
+
+def gfx_part(g):
+    return "list" if g.get("type") == "list" else "hook"
+
+
+def drawn_as(style, part):
+    """The part of a look the editor and the subtitle file need to draw one text."""
+    p = style[part]
+    out = {k: p[k] for k in ("font", "color", "edge", "outline", "shadow")}
+    if part == "captions":
+        out.update(size=p["size"], highlight=p["highlight"])
+    return {**out, "em": font_info(p["font"])["em"]}
+
+
+def look_tags(look, size):
+    return (rf"\fn{font_info(look['font'])['name']}\fs{size}\bord{look['outline']}\shad{look['shadow']}"
+            rf"\1c{ass_color(look['color'])}\3c{ass_color(look['edge'])}")
 
 
 def save_style(style):
@@ -267,7 +337,7 @@ def gfx_first_word(g):
 def layout(g, style=None):
     """Where each piece of a graphic sits, in frame pixels (1080x1920 for a vertical project), before the
     user's drag offset (dx, dy). Shared by the renderer and the editor's drag boxes."""
-    style = style or load_style()
+    style = with_look(style or load_style(), gfx_part(g), g.get("look"))
     W, H = dims(style)
     mw = W - 80
     hk, st, ls = style["hook"], style["stat"], style["list"]
@@ -423,8 +493,9 @@ def build_events(words_data, edit, segs, style=None):
             continue
         g_end = end_of({**g, "word": first})
         ox, oy = int(W * g.get("dx", 0)), int(H * g.get("dy", 0))
+        own = {"look": drawn_as(with_look(style, gfx_part(g), g["look"]), gfx_part(g))} if clean_look(g.get("look"), gfx_part(g)) else {}
         for n, el in enumerate(layout(g, style)):
-            items.append({"kind": "gfx", "type": g.get("type"), "g": gi, "el": n, "a": round(start_of(el["word"]), 3),
+            items.append({**own, "kind": "gfx", "type": g.get("type"), "g": gi, "el": n, "a": round(start_of(el["word"]), 3),
                           "b": round(g_end, 3), "x": el["x"] + ox, "y": el["y"] + oy, "fs": el["fs"],
                           "style": el["style"], "align": el["align"], "text": el["text"]})
         if g.get("type") in ("hook", "stat"):
@@ -434,15 +505,19 @@ def build_events(words_data, edit, segs, style=None):
         hidden = set(edit.get("hideCaps") or [])
         emph_set = set(edit.get("emph") or [])
         cap_range = edit.get("capRange") or {}   # {phrase id: [first word, last word]} from the caption handles
+        cap_look = edit.get("capLook") if isinstance(edit.get("capLook"), dict) else {}
+        phrase_style = {ph["id"]: with_look(style, "captions", cap_look.get(str(ph["id"]))) for ph in phrases if cap_look.get(str(ph["id"]))}
+        dropped = {int(k) for k, v in (edit.get("fixes") or {}).items() if v == "" and str(k).isdigit()}   # taken out of the captions
         def in_range(i):
             r = cap_range.get(str(phrase_of.get(i)))
             return not r or r[0] <= i <= r[1]
-        kept = [i for i in range(len(words)) if i in tl.kept and phrase_of.get(i) not in hidden and in_range(i)]
+        kept = [i for i in range(len(words)) if i in tl.kept and i not in dropped and phrase_of.get(i) not in hidden and in_range(i)]
         chunks, cur = [], []
         for i in kept:
             if cur:
                 prev = cur[-1]
                 chars = sum(len(words[j]["w"]) + 1 for j in cur) + len(words[i]["w"])
+                cs = phrase_style.get(phrase_of.get(prev), style)["captions"]
                 if (len(cur) >= cs["maxWords"] or chars > cs["maxChars"]
                         or re.search(r"[.!?,]$", words[prev]["w"])
                         or phrase_end.get(prev) == prev
@@ -454,6 +529,7 @@ def build_events(words_data, edit, segs, style=None):
         if cur:
             chunks.append(cur)
 
+        cs = style["captions"]
         default_y = edit.get("captionY") if edit.get("captionY") is not None else cs["y"]
 
         def cap_pos(word):
@@ -473,8 +549,18 @@ def build_events(words_data, edit, segs, style=None):
             else:
                 c_end += 0.3
             cx, cy = cap_pos(chunk[0])
+            mine = phrase_style.get(phrase_of.get(chunk[0]), style)
+            cs = mine["captions"]
             texts = [cap_word(word_text(words, j, edit), cs["uppercase"]) for j in chunk]
             emph = [j in emph_set for j in chunk]
+            own = {}
+            if cs.get("fit"):   # a changed font or size: shrink a line that would leave the frame
+                wide = sum(text_width(cs["font"], t, cs["size"] * (cs["emphasisScale"] if e else 1)) for t, e in zip(texts, emph)) + \
+                    text_width(cs["font"], " ", cs["size"]) * (len(texts) - 1)
+                if mine is not style or wide > W - 60:
+                    own = {"look": drawn_as(mine, "captions")}
+                    if wide > W - 60:
+                        own["look"]["size"] = max(8, int(cs["size"] * (W - 60) / wide))
             for k, i in enumerate(chunk):
                 a = c_start if k == 0 else start_of(i)
                 b = start_of(chunk[k + 1]) if k + 1 < len(chunk) else c_end
@@ -483,7 +569,7 @@ def build_events(words_data, edit, segs, style=None):
                 mid = (a + b) / 2
                 if any(q0 <= mid < q1 for q0, q1 in quiet):
                     continue
-                items.append({"kind": "cap", "a": round(a, 3), "b": round(b, 3), "x": cx, "y": cy,
+                items.append({**own, "kind": "cap", "a": round(a, 3), "b": round(b, 3), "x": cx, "y": cy,
                               "texts": texts, "emph": emph, "hi": k, "words": chunk, "phrase": phrase_of.get(chunk[0])})
     items.sort(key=lambda e: e["a"])
     return items
@@ -492,10 +578,12 @@ def build_events(words_data, edit, segs, style=None):
 def events_to_ass(items, style):
     events = []
     for it in items:
+        own = it.get("look")
         if it["kind"] == "cap":
-            events += caption_boxes(it, style)
-            events.append((2, it["a"], it["b"], "Cap", rf"{{\an5\pos({it['x']},{it['y']})}}"
-                           + caption_text(it["texts"], it["hi"], style, it["emph"])))
+            st = {**style, "captions": {**style["captions"], **own}} if own else style
+            events += caption_boxes(it, st)
+            events.append((2, it["a"], it["b"], "Cap", rf"{{\an5\pos({it['x']},{it['y']}){look_tags(own, own['size']) if own else ''}}}"
+                           + caption_text(it["texts"], it["hi"], st, it["emph"])))
         else:
             x, y, fs = it["x"], it["y"], it["fs"]
             if it["style"] == "hook":
@@ -504,6 +592,8 @@ def events_to_ass(items, style):
                 tags, name, layer = rf"\an4\move({x - 30},{y},{x},{y},0,160)\fs{fs}\fad(120,0)", "List", 3
             else:
                 tags, name, layer = rf"\an5\pos({x},{y})\fs{fs}\fad(120,0)", "List", 3
+            if own:
+                tags = look_tags(own, fs) + tags
             events.append((layer, it["a"], it["b"], name, "{" + tags + "}" + clean(it["text"])))
     return finish(style, events)
 

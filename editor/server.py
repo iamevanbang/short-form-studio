@@ -83,6 +83,7 @@ def project_payload(name):
         "layouts": [graphics.layout(g, style) for g in edit.get("graphics", [])],
         "style": style_payload(style),
         "renders": renders,
+        "previewState": cut.preview_state(name, edit),
         "renderSegs": render_segs,
         "job": JOBS.get(name),
         "check": read_check(name),
@@ -105,6 +106,7 @@ def style_payload(style):
     """The style plus the font facts the page needs to draw matching drag boxes."""
     out = dict(style)
     out["fontInfo"] = {k: graphics.font_info(style[k]["font"]) for k in ("captions", "hook", "list")}
+    out["fontEm"] = {p.name: graphics.font_info(p.name)["em"] for p in sorted(graphics.FONTS.glob("*.ttf"))}   # for the text bar's fonts
     return out
 
 
@@ -1123,6 +1125,7 @@ class Handler(BaseHTTPRequestHandler):
                                       "cues": cues_for(edit, ov),
                                       "visuals": broll_live(words, edit, segs, style),
                                       "brollCtx": broll.context(edit, style),
+                                      "previewState": cut.preview_state(name, edit),
                                       "layouts": [graphics.layout(g, style) for g in edit.get("graphics", [])],
                                       "style": style_payload(style)})
         if u.path == "/api/project-remove":
