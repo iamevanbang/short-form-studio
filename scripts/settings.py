@@ -11,7 +11,7 @@ from pathlib import Path
 
 APP = Path(__file__).resolve().parent.parent
 FILE = Path(os.environ.get("SFS_SETTINGS") or APP / "studio-settings.json")  # SFS_SETTINGS: tests use their own
-DATA_DIRS = ("takes", "edits", "cuts", "review", "final", "reference", "styles", "archive")
+DATA_DIRS = ("takes", "edits", "cuts", "review", "final", "reference", "styles", "archive", "renders")
 KEEP_IN_APP = {("styles", "README.md")}   # part of the app, not your data
 _cache = None
 _listeners = []

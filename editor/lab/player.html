@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>Render Lab player</title>
+<script>
+// The sealed frame. The studio opens it with sandbox="allow-scripts", and the studio's server sends it with a policy that
+// allows no network at all (LAB_POLICY in editor/server.py). All it does is start and stop workers; clips run in those.
+const workers = new Map(); let source = '';
+addEventListener('message', e => {
+  if (e.source !== parent) return; const m = e.data;
+  if (m.worker) { source = URL.createObjectURL(new Blob([m.worker], { type: 'text/javascript' })); return; }
+  if (m.stop) { workers.get(m.stop)?.terminate(); workers.delete(m.stop); return; }
+  if (!m.start) return;
+  const w = new Worker(source), port = e.ports[0]; workers.set(m.start, w);
+  w.onerror = x => parent.postMessage({ failed: m.start, error: String(x.message || 'The clip stopped.') }, '*');
+  w.postMessage({ three: m.three, code: m.code, fonts: m.fonts, o: m.o }, [port]);
+});
+parent.postMessage({ labFrame: true }, '*');
+</script>

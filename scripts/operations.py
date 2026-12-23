@@ -13,10 +13,8 @@ import copy
 import re
 
 import cleanup
-import broll
 import graphics
 import timeline
-import visuals
 
 SCHEMA_VERSION = "1.0"
 MAX_OPS = 200
@@ -449,76 +447,6 @@ def _fields(**f):
     return f
 
 
-def _broll(ctx, op):
-    i = op.get("broll")
-    k = next((k for k, v in enumerate(ctx.edit["visuals"]) if isinstance(v, dict) and v.get("id") == i and i), None)
-    if k is None:
-        have = ", ".join(str(v.get("id")) for v in ctx.edit["visuals"] if isinstance(v, dict)) or "none"
-        raise PlanError(f"animation {i!r} doesn't exist. On this video: {have}")
-    return k
-
-
-def _broll_check(ctx, v, skip=None):
-    try:
-        v = broll.check(v, len(ctx.words), graphics.FRAMES[graphics.frame_of(ctx.edit)])
-    except broll.BrollError as e:
-        raise PlanError(str(e))
-    c = broll.clash(ctx.edit["visuals"], v, skip)
-    if c:
-        raise PlanError(broll.clash_text(c))
-    return v
-
-
-BROLL_FIELDS = {"template": "template", "title": "title", "word": "word", "until": "until", "emphasis_word": "emph", "mode": "mode", "position": "box", "seed": "seed", "enabled": "enabled", "trim": "trim"}
-
-
-def _broll_set(ctx, op, v):
-    if op.get("scene_version", broll.VERSION) != broll.VERSION:
-        raise PlanError(f"scene_version must be {broll.VERSION}")
-    if op.get("template") is not None and op["template"] != v.get("template"):
-        v["params"] = {}
-    for k, f in BROLL_FIELDS.items():
-        if op.get(k) is not None:
-            v[f] = _int(op[k], k) if k in ("word", "until", "emphasis_word", "seed") else {**(v.get("box") or {}), **op[k]} if k == "position" and isinstance(op[k], dict) else op[k]
-    if op.get("params") is not None:
-        if not isinstance(op["params"], dict):
-            raise PlanError("params must be an object")
-        v["params"] = {**(v.get("params") or {}), **op["params"]}
-    return v
-
-
-def op_add_broll(ctx, op):
-    v = _broll_check(ctx, _broll_set(ctx, op, {}))
-    v["id"] = broll.new_id({x.get("id") for x in ctx.edit["visuals"] if isinstance(x, dict)})
-    ctx.edit["visuals"].append(v)
-    return f"Add the animation “{v['title']}” over {_quote(ctx, v['word'], v['until'])}"
-
-
-def op_update_broll(ctx, op):
-    k = _broll(ctx, op)
-    old = copy.deepcopy(ctx.edit["visuals"][k])
-    v = _broll_set(ctx, op, copy.deepcopy(old))
-    if op.get("emphasis_word") is None and isinstance(v.get("emph"), int) and not v["word"] <= v["emph"] <= v["until"]:
-        v["emph"] = None
-    v = ctx.edit["visuals"][k] = _broll_check(ctx, v, old["id"])
-    return f"Change the animation “{v['title']}” over {_quote(ctx, v['word'], v['until'])}"
-
-
-def op_duplicate_broll(ctx, op):
-    old = ctx.edit["visuals"][_broll(ctx, op)]
-    v = {**copy.deepcopy(old), "id": None, "word": word(ctx, op["word"]), "until": word(ctx, op["until"], "until"), "emph": None}
-    v = _broll_check(ctx, _broll_set(ctx, {k: op[k] for k in ("emphasis_word",) if k in op}, v))
-    v["id"] = broll.new_id({x.get("id") for x in ctx.edit["visuals"] if isinstance(x, dict)})
-    ctx.edit["visuals"].append(v)
-    return f"Copy the animation “{v['title']}” to {_quote(ctx, v['word'], v['until'])}"
-
-
-def op_remove_broll(ctx, op):
-    v = ctx.edit["visuals"].pop(_broll(ctx, op))
-    return f"Remove the animation “{v.get('title', 'Animation')}”"
-
-
-# name: (fn, description, fields {name: description}, required, destructive)
 OPS = {
     "remove_words": (op_remove_words, "Cut words from the video.", _fields(words="list of word indexes"), ["words"], False),
     "restore_words": (op_restore_words, "Put cut words back.", _fields(words="list of word indexes"), ["words"], False),
@@ -545,10 +473,6 @@ OPS = {
     "set_sound_timing": (op_set_sound_timing, "Shift an overlay's sound earlier or later.", _fields(overlay="overlay index", shift="seconds, -2 to 2"), ["overlay", "shift"], False),
     "apply_visual_effect": (op_apply_visual_effect, "Add a video effect on a word. Use sparingly, with a reason.", _fields(effect="effect id", word="word index", until="word index (optional)", amount="0.1 to 1 (default 0.8)"), ["effect", "word"], False),
     "remove_visual_effect": (op_remove_visual_effect, "Remove an effect.", _fields(effect_index="effect index"), ["effect_index"], True),
-    "add_animated_broll": (op_add_broll, "Cover the picture (or float over it) with an animation while these words are said; the voice and captions carry on. Templates and their params: animated_broll.", _fields(**broll.ENVELOPE, scene_version="1 (optional)", reason="why it helps here, one short sentence (shown to the person)"), ["template", "word", "until"], False),
-    "update_animated_broll": (op_update_broll, "Change an animation; send only what changes.", _fields(broll="its id", **broll.ENVELOPE, scene_version="1 (optional)", reason="optional"), ["broll"], False),
-    "duplicate_animated_broll": (op_duplicate_broll, "Use the same animation on other words too.", _fields(broll="its id", word="word index", until="word index", emphasis_word="word index (optional)"), ["broll", "word", "until"], False),
-    "remove_animated_broll": (op_remove_broll, "Remove an animation.", _fields(broll="its id"), ["broll"], True),
     "apply_style": (op_apply_style, "Use a saved style for captions and titles.", _fields(style="style id"), ["style"], False),
     "resolve_note": (op_resolve_note, "Answer a note from the person: done (with a short reply) or a question.", _fields(note="note id", status="done or question", reply="text"), ["note", "status", "reply"], False),
 }
@@ -560,8 +484,7 @@ def schema():
             "plan": {"schema_version": SCHEMA_VERSION, "base_version": "the edit's current version",
                      "description": "one line", "operations": "[{op, ...fields}]"},
             "operations": {name: {"description": d, "fields": f, "required": r, "destructive": x}
-                           for name, (_, d, f, r, x) in OPS.items()},
-            "animated_broll": broll.public_catalog(), "custom_scene_format": visuals.GUIDE}
+                           for name, (_, d, f, r, x) in OPS.items()}}
 
 
 def run_plan(plan, words_data, edit, effects=(), sounds=(), styles=()):

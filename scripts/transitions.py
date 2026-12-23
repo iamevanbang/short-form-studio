@@ -6,7 +6,7 @@ clip carries on a little past its cut and the next one starts a little before it
 where the take has none, the nearest frame is held).
 
 The page draws them with WebGL: live from small pictures of both clips, and for a render at full size, handed over as a clip
-the way animations are (scripts/broll.py). Where WebGL doesn't work, a render gets a plain crossfade instead.
+the way Render Lab clips are (scripts/renders.py). Where WebGL doesn't work, a render gets a plain crossfade instead.
 
 A fade to a color plays entirely on the first clip and ends at the cut; a fade from one starts at the cut. Those two are ours.
 
@@ -23,7 +23,7 @@ from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from pathlib import Path
 
-import broll
+import renders
 import cut
 import live_fx
 
@@ -146,7 +146,7 @@ def feed(words_data, edit, segs, j, sec, fps, size, info=None, side="both"):
 
 
 def items(words_data, edit, segs, fps, size, flat=False):
-    """Every transition that shows, in the shape of scripts/broll.py items, so renders and live effects treat them the same."""
+    """Every transition that shows, in the shape of scripts/renders.py items, so renders and live effects treat them the same."""
     if not edit.get("transitions"):
         return []
     out, info = [], None
@@ -166,7 +166,7 @@ def items(words_data, edit, segs, fps, size, flat=False):
         f0, f1, fd = got
         entry = {"template": "transition", "mode": "cutaway", "t": ident, "file": file, "params": params}
         out.append({"n": -1, "id": f"join-{after}", "title": f"{label} transition", "word": after, "f0": f0, "f1": f1, "a": f0 / fps, "b": f1 / fps, "emph": 0, "frames": f1 - f0, "fps": fps,
-                    "w": size[0], "h": size[1], "flat": flat, "browser": not flat, "entry": entry, "ctx": {}, "feed": fd, "key": _sha([VERSION, broll.ENGINE, entry, flat, fd["key"]])})
+                    "w": size[0], "h": size[1], "flat": flat, "browser": not flat, "entry": entry, "ctx": {}, "feed": fd, "key": _sha([VERSION, renders.ENGINE, entry, flat, fd["key"]])})
     return out
 
 
@@ -235,7 +235,7 @@ def draw_flat(item):
     """No WebGL on this computer: a crossfade (or the fade to or from a color), drawn here."""
     import cv2
     import numpy as np
-    job = broll.Job(item)
+    job = renders.Job(item)
     try:
         n = item["frames"]
         for i, (a, b) in enumerate(zip(_frames(item["feed"], "from"), _frames(item["feed"], "to"))):

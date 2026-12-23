@@ -21,9 +21,8 @@ import effects
 import graphics
 
 ROOT = Path(__file__).resolve().parent.parent
-import broll
 import timeline
-import visuals
+import renders
 import settings  # noqa: E402  (the projects folder you chose)
 EDITS = DATA = None
 
@@ -58,7 +57,7 @@ DEFAULT_EDIT = {
     "capLook": {},      # {"<phrase id>": {...}} the same for one phrase's captions
     "captions": True,   # running word-by-word captions (style in graphics.py / styles/)
     "graphics": [],     # hook titles, stats, lists: see graphics.py
-    "visuals": [],      # ✨ Animated B-roll: animations over some words (scripts/broll.py)
+    "visuals": [],      # clips from 🧪 Render Lab on the lane above the video (scripts/renders.py)
     "notes": [],        # notes from the editor for Claude
     "fixes": {},        # {"<word index>": "Spelling"} caption spelling fixes
     "emph": [],         # word indexes drawn bigger in the emphasis color
@@ -310,21 +309,21 @@ def render_segments(name, words_data, edit):
     return timeline.join(live, edit)
 
 
-def overlays(words_data, edit, segs, fps, wh, style, flat=False):
-    """What goes over the joined clips, in order: transitions, then animations."""
+def overlays(words_data, edit, segs, fps, wh, flat=False):
+    """What goes over the joined clips, in order: transitions, then renders."""
     import transitions
-    return [*transitions.items(words_data, edit, segs, fps, wh, flat), *broll.items(words_data, edit, segs, fps, wh, style, flat)]
+    return [*transitions.items(words_data, edit, segs, fps, wh, flat), *renders.items(edit, segs, fps, wh, strict=True)]
 
 
 def animations(name, mode, frame=None, flat=False):
-    """The animations one render needs (scripts/broll.py items): the same cut points, size and frame rate it will use."""
+    """The animations one render needs (scripts/renders.py items): the same cut points, size and frame rate it will use."""
     words_data, edit = load(name)
     if not edit.get("visuals") and not edit.get("transitions"):
         return []
     if frame:
         edit = in_frame(edit, frame)
     segs = render_segments(name, words_data, edit)
-    return overlays(words_data, edit, segs, probe(words_data["video"])["fps"], size(edit, mode), graphics.style_for(edit), flat)
+    return overlays(words_data, edit, segs, probe(words_data["video"])["fps"], size(edit, mode), flat)
 
 
 # what only changes the text. The page draws text live over the preview, so these never make a preview out of date
@@ -337,8 +336,6 @@ def picture_mark(edit):
     e = {k: v for k, v in {**DEFAULT_EDIT, **edit}.items() if k not in TEXT_ONLY}
     e["graphics"] = [{k: ([{"word": x.get("word")} for x in v] if k in ("lines", "items") else v) for k, v in g.items()
                       if k not in ("dx", "dy", "look", "text", "heading")} for g in e["graphics"]]      # their sounds are in it
-    if e["visuals"]:   # animations follow the style's colors and keep clear of the captions
-        e["drawn"] = broll.context(edit, graphics.style_for(edit))
     return hashlib.sha1(json.dumps(e, sort_keys=True).encode()).hexdigest()
 
 
@@ -449,7 +446,7 @@ def render(name, mode="preview", progress=None, frame=None, flat=False, text=Fal
     joined = "".join(f"[v{n}][a{n}]" for n in range(len(segs)))
     hold = 0.0 if edit.get("keepTiming") else edit["holdSec"]  # an already-edited video has its own ending
     style = graphics.style_for(edit)
-    shown = broll.ready(overlays(words_data, edit, segs, info["fps"], (out_w, out_h), style, flat))   # stops here if one isn't drawn yet
+    shown = renders.ready(overlays(words_data, edit, segs, info["fps"], (out_w, out_h), flat))   # stops here if one isn't drawn yet
     chains.append(f"{joined}concat=n={len(segs)}:v=1:a=1[{'vj' if shown else 'vc'}][ac]")
     ass = final_out.with_suffix(".ass")
     first, under = (2 * k if voice != src else k), "vj"
@@ -500,6 +497,7 @@ def render(name, mode="preview", progress=None, frame=None, flat=False, text=Fal
 
     # sound: loudness, optional voice polish and sound effects (ContentSkills sounds.py); the picture is copied
     cues = contentskills.sound_cues(events, edit.get("graphics", [])) if audio.get("sfx", True) else []
+    cues += renders.cues([i for i, _ in shown])
     if cues or audio.get("loudness", True) or audio.get("polish"):
         contentskills.mix(out, final_out, cues, audio.get("loudness", True), audio.get("polish", False))
         out.unlink(missing_ok=True)
@@ -567,7 +565,7 @@ def main():
     args = ap.parse_args()
     try:
         out = render(args.name, args.mode, lambda f: print(f"\r{f:5.0%}", end=""), args.frame, args.flat, args.text)
-    except broll.Missing as e:
+    except renders.Missing as e:
         raise SystemExit("\n" + str(e).replace("✨ ", "").replace("“", '"').replace("”", '"'))   # any console can print this
     print(f"\n-> {out}")
 

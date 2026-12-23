@@ -31,10 +31,10 @@ import cleanup  # noqa: E402
 import contentskills  # noqa: E402
 import themes  # noqa: E402
 import timeline  # noqa: E402
-import broll  # noqa: E402
 import live_fx  # noqa: E402
 import transitions  # noqa: E402
-import visuals  # noqa: E402
+import lab  # noqa: E402
+import renders  # noqa: E402
 import effects  # noqa: E402
 import contact_sheet  # noqa: E402
 import operations  # noqa: E402
@@ -79,11 +79,10 @@ def project_payload(name):
         "edit": edit,
         "segments": segs,
         "overlay": overlay,
-        "cues": cues_for(edit, overlay),
-        "visuals": (vis := broll_live(words, edit, segs, style)),
+        "cues": cues_for(words, edit, segs, overlay),
+        "visuals": (vis := renders_live(words, edit, segs)),
         "trans": trans_public(tr := trans_live(name, words, edit, segs)),
         "fx": fx_live(name, words, edit, segs, [*tr, *vis]),
-        "brollCtx": broll.context(edit, style),
         "layouts": [graphics.layout(g, style) for g in edit.get("graphics", [])],
         "style": style_payload(style),
         "renders": renders,
@@ -94,12 +93,12 @@ def project_payload(name):
     }
 
 
-def broll_live(words, edit, segs, style):
-    """The animations for the live draft, drawn by the page itself."""
+def renders_live(words, edit, segs):
+    """The renders on the live view, drawn by the page itself."""
     if not edit.get("visuals"):
         return []
     w, h = graphics.FRAMES[graphics.frame_of(edit)]
-    return broll.items(words, edit, segs, cut.probe(words["video"])["fps"], (w // 2, h // 2), style)
+    return renders.items(edit, segs, cut.probe(words["video"])["fps"], (w // 2, h // 2))
 
 
 TR_FEEDS = {}   # name -> {key: footage}: the page may only ask for the frames around the edit's own joins
@@ -146,7 +145,7 @@ def fx_live(name, words, edit, segs, visuals):
 def fx_replan(name):
     words, edit = cut.load(name)
     segs = cut.build_segments(words, edit)
-    return fx_live(name, words, edit, segs, [*trans_live(name, words, edit, segs), *broll_live(words, edit, segs, graphics.style_for(edit))])
+    return fx_live(name, words, edit, segs, [*trans_live(name, words, edit, segs), *renders_live(words, edit, segs)])
 
 
 def fx_want(name, keys):
@@ -165,7 +164,7 @@ def fx_want(name, keys):
             out["ready"].append(k)
         elif k in live_fx.DRAWER.errors:
             out["errors"][k] = live_fx.DRAWER.errors[k]
-        elif any(not (broll.folder() / f"{o['key']}.mkv").is_file() for o in c["over"]):
+        elif any(not (renders.folder() / f"{o['key']}.mkv").is_file() for o in c["over"]):
             out["animations"] = True    # an animation under it isn't drawn yet: the page does that first
         else:
             todo.append(c)
@@ -173,8 +172,10 @@ def fx_want(name, keys):
     return out
 
 
-def cues_for(edit, overlay):
-    return contentskills.sound_cues(overlay, edit.get("graphics", [])) if (edit.get("audio") or {}).get("sfx", True) else []
+def cues_for(words, edit, segs, overlay):
+    """The sounds of titles, stats and lists (switched off together with 🔊 Sound effects) and of renders (each has its volume)."""
+    own = contentskills.sound_cues(overlay, edit.get("graphics", [])) if (edit.get("audio") or {}).get("sfx", True) else []
+    return own + renders.cues(renders_live(words, edit, segs))
 
 
 def style_payload(style):
@@ -324,14 +325,14 @@ def apply_plan(name, plan, dry=False, source="manual"):
         new, summary, errors = operations.run_plan(plan, words, current, fx, snd, sty)
         if new:
             try:
-                broll.accept(words, new, current, cut.build_segments(words, new))
-            except broll.BrollError as e:
+                renders.accept(new, current)
+            except renders.RenderError as e:
                 errors = [str(e)]
         stale = isinstance(plan, dict) and plan.get("base_version") != current["version"]
         if errors:
             return 400, {"ok": False, "errors": errors, "summary": summary, "version": current["version"]}
         if dry:
-            return 200, {"ok": True, "dry": True, "summary": summary, "version": current["version"], "stale": stale, "visuals": new.get("visuals") or []}
+            return 200, {"ok": True, "dry": True, "summary": summary, "version": current["version"], "stale": stale}
         if stale:
             return 409, {"ok": False, "conflict": True, "version": current["version"],
                          "errors": [f"The video changed since this plan was made (it is at version {current['version']}, "
@@ -381,9 +382,9 @@ def ai_request(name, instructions=""):
            "and only from the list; if something is unclear, reply with a plan containing no operations and put "
            "your question in \"description\".",
            "",
-           *BROLL_RULES,
-           "In a custom scene, keep important things out of the captions' way: they sit around "
-           f"{round((edit['captionY'] if edit.get('captionY') is not None else graphics.style_for(edit)['captions']['y']) * 100)}% of the way down.",
+           "Animated b-roll and motion graphics are made in the studio's own 🧪 Render Lab, not with a plan: if I ask for one, reply with a plan "
+           "containing no operations and tell me in \"description\" to click 🧪 Render Lab and describe it there.",
+           "Unless I ask for it, leave my voice, captions, cuts and everything else as they are.",
            "The studio can't make or add filmed or photo footage, realistic people, AI-generated video, stickers, music or voice, and no "
            "transitions. If I ask for something the operations below can't do, don't swap in something else: reply with a plan "
            "containing no operations, and in \"description\" tell me plainly, in one to three short sentences, that the studio "
@@ -400,7 +401,6 @@ def ai_request(name, instructions=""):
     out.append("Overlays (by index): " + ("; ".join(f"{k}: {json.dumps(g, ensure_ascii=False)}"
                                                    for k, g in enumerate(edit["graphics"])) or "none"))
     out.append("Effects (by index): " + ("; ".join(f"{k}: {json.dumps(e)}" for k, e in enumerate(edit["effects"])) or "none"))
-    out.append("Animations (by id): " + ("; ".join(json.dumps(v, ensure_ascii=False) for v in edit.get("visuals") or []) or "none"))
     fw, fh = graphics.FRAMES[graphics.frame_of(edit)]
     out.append(f"Frame: {graphics.frame_of(edit)} ({ {'16:9': 'wide video', '1:1': 'square video'}.get(graphics.frame_of(edit), 'vertical short')}, {fw}x{fh} pixels)"
                + (f"; the final export also makes {', '.join(extra_frames(edit))}" if extra_frames(edit) else "")
@@ -420,17 +420,6 @@ def ai_request(name, instructions=""):
                                        {"op": "add_hook_title", "lines": [{"text": "YOUR HOOK", "word": 0}]}]}),
             "", "MY REQUEST:", instructions.strip() or "(Work through my open notes.)"]
     return "\n".join(out)
-
-
-BROLL_RULES = [
-    "Animated b-roll you CAN make: add_animated_broll covers the picture (or floats over it) with an animation while I keep "
-    "talking. Use it when I ask for b-roll, an animation or a motion graphic. Pick the template in animated_broll that fits "
-    "what I say there and fill in its params; use the custom template only when none fits. Set emphasis_word to the word the "
-    "main point lands on, usually the number. Copy numbers and units exactly as I say them, and never add facts, figures or "
-    "real brands I didn't say. Two cutaways can't share words. A request for a person doing something becomes a drawn version "
-    "of it (someone scrolling = phone_scroll); it is always drawn, never filmed footage, so if I ask for real footage, say "
-    "that in \"description\" and make no operations.",
-    "Unless I ask for it, leave my voice, captions, cuts and everything else as they are."]
 
 
 def ai_ask(name, body):
@@ -468,6 +457,36 @@ def ai_ask(name, body):
     except RuntimeError as e:
         return 502, {"ok": False, "errors": [str(e)], "assistant": st["name"]}
     return 200, {"ok": True, "reply": reply[:MAX_PLAN_BYTES], "assistant": st["name"], "source": kind}
+
+
+LAB_JOB = ("render lab",)      # not a video's name, so it never mixes with a request about one
+# Render Lab's player: scripts from this one answer only, and no network, pictures, forms, storage or frames of its own
+LAB_POLICY = "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; frame-ancestors 'self'"
+
+
+def lab_ask(body):
+    """Ask the person's own AI for a clip (scripts/lab.py). Only the request, the choices next to it and, for an edit, the clip's own
+    code are sent: nothing about the video but its shape, colors and fonts. The page checks the answer before it's kept."""
+    st = assistants.status(settings.load().get("aiAssistant", "auto"))
+    kind = st["active"]
+    if kind == "paste":
+        return 400, {"ok": False, "error": "Render Lab needs Claude Code (or Codex) on this computer. Connect it in ⚙ Settings.", "needsAi": True}
+    name = body.get("name")
+    edit = cut.load(name)[1] if name in cut.list_projects() else cut.DEFAULT_EDIT
+    text, base = lab.prompt(body, graphics.style_for(edit))
+    try:
+        reply = assistants.ask(LAB_JOB, kind, text)
+    except assistants.SignInNeeded as e:
+        return 401, {"ok": False, "error": str(e), "needsSignIn": kind}
+    except RuntimeError as e:
+        return 502, {"ok": False, "error": str(e).replace("on this video", "on a render")}
+    clip, words = lab.parse(reply, base, body.get("sound") is True)
+    if not clip:
+        return 200, {"ok": True, "answer": words or "It didn't answer.", "assistant": st["name"]}
+    try:
+        return 200, {"ok": True, "clip": {**clip, **lab.check(clip)}, "assistant": st["name"]}
+    except lab.LabError as e:
+        return 200, {"ok": True, "problem": {"error": str(e), "code": clip["code"][:lab.MAX_CODE]}, "assistant": st["name"]}
 
 
 # ---------------- removing a video (🗑 next to "Open a video…") ----------------
@@ -664,14 +683,14 @@ def extra_frames(edit):
 
 def drawn_size():
     """What the studio keeps so it needn't draw it again: animations and live effects."""
-    a, b = broll.cache_size(), live_fx.cache_size()
+    a, b = renders.cache_size(), live_fx.cache_size()
     return {"clips": a["clips"] + b["clips"], "bytes": a["bytes"] + b["bytes"]}
 
 
 MANIFESTS = {}   # name -> {key: item}: the page may only draw what the studio asked for
 
 
-def broll_manifest(name, mode, flat=False):
+def clips_manifest(name, mode, flat=False):
     """Every animation clip a render needs, each with "ready". Also remembered, so a drawing job can only be one of these."""
     words, edit = cut.load(name)
     todo = []
@@ -679,13 +698,12 @@ def broll_manifest(name, mode, flat=False):
         fx_replan(name)
         under = {o["key"] for c in FX_PLANS[name].values() for o in c["over"]}
         segs = cut.build_segments(words, edit)
-        todo = [i for i in [*trans_live(name, words, edit, segs), *broll_live(words, edit, segs, graphics.style_for(edit))] if i["key"] in under]
-        broll.ready([i for i in todo if not i["browser"]])
+        todo = [i for i in [*trans_live(name, words, edit, segs), *renders_live(words, edit, segs)] if i["key"] in under]
     else:
         for m in ("preview", "final") if mode == "all" else (mode if mode == "final" else "preview",):
             for fr in [None, *(extra_frames(edit) if m == "final" else [])]:
                 todo += cut.animations(name, m, fr, flat)
-    todo = list({i["key"]: {**i, "ready": not i["browser"] or bool(broll.asset(i))} for i in todo}.values())
+    todo = list({i["key"]: {**i, "ready": not i["browser"] or bool(renders.asset(i))} for i in todo}.values())
     MANIFESTS[name] = {i["key"]: i for i in todo}
     return todo
 
@@ -754,7 +772,7 @@ class Handler(BaseHTTPRequestHandler):
             return None
         return name
 
-    def send_file(self, path):
+    def send_file(self, path, headers=()):
         size = path.stat().st_size
         ctype = "text/javascript" if path.suffix == ".js" else mimetypes.guess_type(path.name)[0] or "application/octet-stream"
         rng = re.match(r"bytes=(\d*)-(\d*)", self.headers.get("Range", ""))
@@ -774,6 +792,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Accept-Ranges", "bytes")
         self.send_header("Content-Length", str(end - start + 1))
         self.send_header("Cache-Control", "no-store")
+        for h in headers:
+            self.send_header(*h)
         self.end_headers()
         with open(path, "rb") as f:
             f.seek(start)
@@ -800,26 +820,47 @@ class Handler(BaseHTTPRequestHandler):
             return False
         return True
 
-    def broll_job(self, what, q):
+    def lab_post(self, what):
+        """🧪 Render Lab: ask for a clip, stop asking, keep one, take one out of My renders. Clip code is only stored here, never run."""
+        try:
+            body = read_body(self, 1024 * 1024)
+            if what == "ask":
+                code, out = lab_ask(body)
+                return self.send_json(out, code)
+            if what == "cancel":
+                return self.send_json({"ok": True, "cancelled": assistants.cancel(LAB_JOB)})
+            if what == "save":
+                c = lab.save(body.get("clip"), body.get("thumb"), body.get("parent"), body.get("by"))
+                return self.send_json({"ok": True, "clip": lab.public(c, code=True)})
+            if what == "hide":
+                lab.hide(body.get("id"), body.get("hidden", True))
+                return self.send_json({"ok": True})
+        except (ValueError, AttributeError, TypeError) as e:
+            return self.send_json({"ok": False, "error": str(e)}, 400)
+        except OSError as e:
+            return self.send_json({"ok": False, "error": f"Couldn't save it: {e.strerror or e}"}, 500)
+        self.send_json({"error": "not found"}, 404)
+
+    def clips_job(self, what, q):
         """Frames for a clip being drawn (raw RGBA, in order), and its end."""
         n = int(self.headers.get("Content-Length") or 0)
         try:
-            done = broll.JOBS.get(q.get("job", [""])[0])
+            done = renders.JOBS.get(q.get("job", [""])[0])
             if what == "finish" and done and done.state == "done":
                 return self.send_json({"ok": True})
-            j = broll.job(q.get("job", [""])[0])
+            j = renders.job(q.get("job", [""])[0])
             if what == "cancel":
                 j.cancel()
                 return self.send_json({"ok": True})
             if what == "finish":
                 j.finish()
-                broll.tidy()
+                renders.tidy()
                 return self.send_json({"ok": True})
-            if not 0 < n <= broll.MAX_BODY:
-                raise broll.BrollError("Too much at once.")
+            if not 0 < n <= renders.MAX_BODY:
+                raise renders.RenderError("Too much at once.")
             data = self.rfile.read(n)
             if len(data) != n:
-                raise broll.BrollError("The frames were cut off.")
+                raise renders.RenderError("The frames were cut off.")
             self.took_body = True
             return self.send_json({"ok": True, "next": j.push(int(q.get("first", ["-1"])[0]), data)})
         except (ValueError, OSError) as e:
@@ -833,12 +874,23 @@ class Handler(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         q = parse_qs(u.query)
         if u.path in ("/", "/index.html"):
-            return self.send_file(HERE / "index.html")
+            # the only page this one may ever hold in a frame is Render Lab's sealed player, so a clip can't move that frame elsewhere
+            return self.send_file(HERE / "index.html", [("Content-Security-Policy", f"frame-src http://{self.headers['Host']}/lab/player.html")])
+        if u.path == "/lab/player.html":
+            return self.send_file(HERE / "lab" / "player.html", [("Content-Security-Policy", LAB_POLICY)])
+        if u.path == "/api/lab/list":
+            return self.send_json({"clips": lab.listing()})
+        if u.path in ("/api/lab/clip", "/api/lab/thumb"):
+            c = lab.load(q.get("id", [""])[0])
+            pic = c and lab.folder() / f"{c['id']}.jpg"
+            if not c or (u.path == "/api/lab/thumb" and not pic.is_file()):
+                return self.send_json({"error": "That render isn't on this computer."}, 404)
+            return self.send_file(pic) if u.path == "/api/lab/thumb" else self.send_json(lab.public(c, code=True))
         if u.path in ("/logo.png", "/favicon.ico"):
             return self.send_file(HERE / "logo.png")
         if u.path == "/welcome.mp4" and (HERE / "welcome.mp4").exists():
             return self.send_file(HERE / "welcome.mp4")
-        m = re.fullmatch(r"/(broll|vendor/three)/([\w.-]+\.(js|html))", u.path)   # the scene engine and Three.js, from this PC
+        m = re.fullmatch(r"/(vendor/three|lab)/([\w.-]+\.(js|html))", u.path)   # Three.js and Render Lab's player, from this PC
         if m and (HERE / m[1] / m[2]).is_file():
             return self.send_file(HERE / m[1] / m[2])
         if u.path.startswith("/fonts/"):
@@ -995,9 +1047,7 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data)
             return
-        if u.path == "/api/broll/catalog":
-            return self.send_json(broll.public_catalog())
-        if u.path == "/api/broll/cache":
+        if u.path == "/api/clips/cache":
             return self.send_json(drawn_size())
         if u.path == "/api/fx/chunk":       # the pictures of one drawn chunk
             key = q.get("key", [""])[0]
@@ -1041,11 +1091,13 @@ class Handler(BaseHTTPRequestHandler):
             if r.get("updated"):
                 restart_soon()
             return
-        if u.path == "/api/broll/clear":
+        if u.path.startswith("/api/lab/"):
+            return self.lab_post(u.path.rsplit("/", 1)[1])
+        if u.path == "/api/clips/clear":
             live_fx.tidy(everything=True)
-            return self.send_json({"ok": True, "removed": broll.tidy(everything=True), **drawn_size()})
-        if u.path in ("/api/broll/frames", "/api/broll/finish", "/api/broll/cancel"):
-            return self.broll_job(u.path.rsplit("/", 1)[1], q)
+            return self.send_json({"ok": True, "removed": renders.tidy(everything=True), **drawn_size()})
+        if u.path in ("/api/clips/frames", "/api/clips/finish", "/api/clips/cancel"):
+            return self.clips_job(u.path.rsplit("/", 1)[1], q)
         if u.path == "/api/pick-folder":
             return self.send_json({"path": pick_folder(q.get("initial", [""])[0], q.get("title", ["Choose a folder"])[0])})
         if u.path == "/api/settings":
@@ -1188,8 +1240,8 @@ class Handler(BaseHTTPRequestHandler):
                 body["version"] = current["version"] + 1
                 edit = {**cut.DEFAULT_EDIT, **body}
                 try:
-                    broll.accept(words, edit, current, cut.build_segments(words, edit))
-                except broll.BrollError as e:
+                    renders.accept(edit, current)
+                except renders.RenderError as e:
                     return self.send_json({"error": str(e), "refused": "visuals", "edit": current}, 400)
                 cut.save_edit(name, edit)
                 snapshot(name, current)
@@ -1197,11 +1249,10 @@ class Handler(BaseHTTPRequestHandler):
                 segs = cut.build_segments(words, edit)
                 return self.send_json({"edit": edit, "segments": segs,
                                       "overlay": (ov := graphics.build_events(words, edit, segs, style)),
-                                      "cues": cues_for(edit, ov),
-                                      "visuals": (vis := broll_live(words, edit, segs, style)),
+                                      "cues": cues_for(words, edit, segs, ov),
+                                      "visuals": (vis := renders_live(words, edit, segs)),
                                       "trans": trans_public(tr := trans_live(name, words, edit, segs)),
                                       "fx": fx_live(name, words, edit, segs, [*tr, *vis]),
-                                      "brollCtx": broll.context(edit, style),
                                       "previewState": cut.preview_state(name, edit),
                                       "layouts": [graphics.layout(g, style) for g in edit.get("graphics", [])],
                                       "style": style_payload(style)})
@@ -1226,51 +1277,26 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 return self.send_json({"error": f"Couldn't grab that frame: {str(e)[-300:]}"}, 500)
             return self.send_json({"path": rel.as_posix(), "abs": str((DATA / rel).resolve())})
-        if u.path == "/api/broll/check":     # is this animation fine as it is? (the dialog asks before Apply; nothing is saved)
-            try:
-                body = read_body(self, 256 * 1024)
-                words, edit = cut.load(name)
-                v = broll.check(body, len(words["words"]), graphics.FRAMES[graphics.frame_of(edit)])
-                c = broll.clash(edit.get("visuals") or [], v, v["id"])
-                return self.send_json({"ok": True, "entry": v, "clash": c and {"id": c.get("id"), "text": broll.clash_text(c)}})
-            except (ValueError, TypeError, AttributeError) as e:
-                return self.send_json({"ok": False, "error": str(e)}, 400)
-        if u.path == "/api/broll/still":     # one moment of a custom scene (those are drawn here, not in the page)
-            try:
-                body = read_body(self, 256 * 1024)
-                _, edit = cut.load(name)
-                frame = body.get("frame") if body.get("frame") in graphics.FRAMES else graphics.frame_of(edit)
-                size = graphics.FRAMES[frame]
-                scene = broll.check_params("custom", {"scene": body.get("scene")}, size)["scene"]
-                frames, fps = max(1, min(120, int(body.get("frames") or 1))), 10
-                sc = visuals.Scene(scene, broll._pal(broll.context(edit, graphics.style_for(edit))), (size[0] // 4, size[1] // 4))
-                import base64
-                import cv2
-                import numpy as np
-                pics = [cv2.imencode(".jpg", np.frombuffer(f, np.uint8).reshape(size[1] // 4, size[0] // 4, 3), [cv2.IMWRITE_JPEG_QUALITY, 88])[1] for f in sc.frames(frames, fps)]
-                return self.send_json({"ok": True, "scene": scene, "fps": fps, "frames": [base64.b64encode(p.tobytes()).decode() for p in pics]})
-            except (ValueError, TypeError, AttributeError) as e:
-                return self.send_json({"ok": False, "error": str(e)}, 400)
         if u.path == "/api/fx/want":
             try:
                 keys = read_body(self, 64 * 1024).get("keys") or []
                 return self.send_json(fx_want(name, [k for k in keys if isinstance(k, str)][:200]))
             except Exception as e:
                 return self.send_json({"ok": False, "error": str(e)[-300:]}, 500)
-        if u.path == "/api/broll/start":
+        if u.path == "/api/clips/start":
             item = MANIFESTS.get(name, {}).get(q.get("key", [""])[0])
             if not item or not item["browser"]:
                 return self.send_json({"ok": False, "error": "The video changed since this was asked for. Start again."}, 409)
-            if broll.asset(item):
+            if renders.asset(item):
                 return self.send_json({"ok": True, "ready": True})
             try:
-                j = broll.start_job(item)
-            except (broll.BrollError, OSError) as e:
+                j = renders.start_job(item)
+            except (renders.RenderError, OSError) as e:
                 return self.send_json({"ok": False, "error": str(e)}, 507 if "disk" in str(e) else 409)
-            return self.send_json({"ok": True, "job": j.token, "batch": max(1, min(24, broll.MAX_BODY // j.size))})
-        if u.path == "/api/broll/manifest":  # what still has to be drawn before a render ("all": the preview and every export shape)
+            return self.send_json({"ok": True, "job": j.token, "batch": max(1, min(24, renders.MAX_BODY // j.size))})
+        if u.path == "/api/clips/manifest":  # what still has to be drawn before a render ("all": the preview and every export shape)
             try:
-                todo = broll_manifest(name, q.get("mode", ["preview"])[0], q.get("flat", ["0"])[0] == "1")
+                todo = clips_manifest(name, q.get("mode", ["preview"])[0], q.get("flat", ["0"])[0] == "1")
             except Exception as e:
                 return self.send_json({"ok": False, "error": str(e)[-300:]}, 500)
             return self.send_json({"ok": True, "version": cut.load(name)[1]["version"], "items": [{k: v for k, v in i.items() if k != "feed"} for i in todo]})
@@ -1292,11 +1318,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "already rendering"}, 409)
             flat = q.get("flat", ["0"])[0] == "1"
             try:
-                missing = [i for i in broll_manifest(name, mode, flat) if not i["ready"]]
+                missing = [i for i in clips_manifest(name, mode, flat) if not i["ready"]]
             except Exception as e:
                 return self.send_json({"error": str(e)[-300:]}, 500)
             if missing:      # never leave one out silently: the page draws them first, then asks again
-                return self.send_json({"error": str(broll.Missing(missing)), "needsAnimations": len(missing)}, 409)
+                return self.send_json({"error": str(renders.Missing(missing)), "needsAnimations": len(missing)}, 409)
             if mode == "final":
                 snapshot(name, cut.load(name)[1], "Exported final")
             threading.Thread(target=run_job, args=(name, mode, flat), daemon=True).start()

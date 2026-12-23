@@ -21,7 +21,7 @@ from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-import broll
+import renders
 import cut
 import effects
 import settings
@@ -69,7 +69,7 @@ def stretches(spans, fps, total):
 
 
 def plan(words_data, edit, segs, anims=()):
-    """Every chunk of the live edit that has an effect on it, in order. anims: the live view's animations (broll.items)."""
+    """Every chunk of the live edit that has an effect on it, in order. anims: the live view's animations (renders.items)."""
     if not edit.get("effects") or not segs:
         return []
     src = words_data["video"]
@@ -173,7 +173,7 @@ def base_frames(c):
     k = len(c["pieces"])
     chains.append("".join(f"[v{i}]" for i in range(k)) + f"concat=n={k}:v=1:a=0,fps={fps}[o0]")
     for i, o in enumerate(c["over"]):       # animations go under the effects, as in the export
-        cmd += ["-i", str(broll.folder() / f"{o['key']}.mkv")]
+        cmd += ["-i", str(renders.folder() / f"{o['key']}.mkv")]
         chains.append(f"[{k + i}:v]trim=start_frame={o['from']}:end_frame={o['from'] + o['n']},{cut.drawn_colors(info)}"
                       f"format={'yuva420p' if o['overlay'] else 'yuv420p'},setsar=1,settb=1/90000,setpts=(N+{o['at']}-0.25)/{fps}/TB[a{i}]")
         chains.append(f"[o{i}][a{i}]overlay=eof_action=pass:enable='between(n,{o['at']},{o['at'] + o['n'] - 1})'[o{i + 1}]")

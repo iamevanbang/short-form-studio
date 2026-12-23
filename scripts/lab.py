@@ -1,0 +1,252 @@
+"""🧪 Render Lab: short 3D clips the person's own AI writes for them, on this computer.
+
+Nothing is ready-made. A request goes to the AI assistant chosen in ⚙ Settings (Claude Code or Codex, with the person's own
+account); it answers with a small Three.js program, a title and a list of sound cues. The page runs the program in a sealed
+frame (editor/lab), checks that it draws, and only then asks to keep it.
+
+A clip is one file, <projects folder>/renders/<id>.json, and never changes afterwards: an edit makes a new clip ("parent" says
+from which). So a clip that's on a video, or in its history, always stays what it was. Clip code is never run by Python."""
+import base64
+import functools
+import hashlib
+import json
+import math
+import os
+import re
+import secrets
+import time
+
+import contentskills
+import graphics
+import settings
+
+SECONDS = (3, 5, 7)
+MAX_CODE = 80_000
+MAX_SOUNDS = 24
+MAX_REQUEST = 2000
+ID = re.compile(r"r[0-9a-f]{12}")
+COLORS = ("accent", "accent2", "ink", "paper", "panel")
+
+
+class LabError(ValueError):
+    """Something wrong with a clip, in words a person or an AI can act on."""
+
+
+def folder():
+    d = settings.data_dir() / "renders"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+# ================= kept clips =================
+@functools.lru_cache(maxsize=256)
+def _read(path, _stamp):
+    try:
+        with open(path, encoding="utf-8") as f:
+            c = json.load(f)
+        return {**check(c), **{k: c.get(k) for k in ("id", "made", "parent", "hidden", "by")}}
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def load(i):
+    """One clip, or None. Don't change what it returns."""
+    if not isinstance(i, str) or not ID.fullmatch(i):
+        return None
+    f = folder() / f"{i}.json"
+    try:
+        return _read(str(f), f.stat().st_mtime_ns)
+    except OSError:
+        return None
+
+
+def mark(clip):
+    """Changes when what the clip draws would."""
+    return hashlib.sha1(json.dumps([clip[k] for k in ("code", "seconds", "clear", "seed", "colors", "fonts")], sort_keys=True).encode()).hexdigest()
+
+
+def public(c, code=False):
+    return {k: v for k, v in c.items() if code or k != "code"}
+
+
+def listing():
+    """Everything in My renders, newest first."""
+    all_ = [c for c in (load(f.stem) for f in folder().glob("r*.json")) if c and not c["hidden"]]
+    return [public(c) for c in sorted(all_, key=lambda c: -(c["made"] or 0))]
+
+
+def check(c):
+    """The parts of a clip that matter, cleaned, or LabError."""
+    if not isinstance(c, dict):
+        raise LabError("That isn't a clip.")
+    code = c.get("code")
+    if not isinstance(code, str) or not code.strip():
+        raise LabError("The clip has no code.")
+    if len(code) > MAX_CODE:
+        raise LabError(f"The code is too long ({len(code)} characters; the most is {MAX_CODE}).")
+    if "export default" not in code:
+        raise LabError('The code must have one "export default function create(...)".')
+    if re.search(r"^\s*import\b|\bimport\s*\(", code, re.M):
+        raise LabError("The code can't import anything: THREE and the helpers are handed to the function.")
+    if c.get("seconds") not in SECONDS:
+        raise LabError("A clip is 3, 5 or 7 seconds long.")
+    colors, fonts = c.get("colors") or {}, c.get("fonts") or {}
+    if not all(re.fullmatch(r"#[0-9a-fA-F]{6}", str(colors.get(k))) for k in COLORS):
+        raise LabError("The clip's colors aren't right.")
+    if not all(re.fullmatch(r"[\w-]+\.ttf", str(fonts.get(k))) for k in ("title", "body")):
+        raise LabError("The clip's fonts aren't right.")
+    return {"title": re.sub(r"\s+", " ", str(c.get("title") or "")).strip()[:60] or "Untitled render", "request": str(c.get("request") or "")[:MAX_REQUEST],
+            "seconds": c["seconds"], "clear": c.get("clear") is True, "sounds": sounds(c.get("sounds"), c["seconds"]), "code": code,
+            "seed": 1, "colors": {k: colors[k] for k in COLORS}, "fonts": {k: fonts[k] for k in ("title", "body")}}
+
+
+def sounds(raw, seconds):
+    names, out = {s["id"] for s in contentskills.sfx_catalog()}, []
+    for s in raw if isinstance(raw, list) else []:
+        if not isinstance(s, dict) or s.get("name") not in names:
+            continue
+        at, gain = s.get("at"), s.get("gain", 0)
+        if any(isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) for x in (at, gain)) or not 0 <= at < seconds:
+            continue
+        out.append({"name": s["name"], "at": round(float(at), 3), "gain": round(max(-18.0, min(6.0, float(gain))), 1)})
+    return sorted(out, key=lambda s: s["at"])[:MAX_SOUNDS]
+
+
+def save(raw, thumb, parent=None, by=None):
+    """Keep a clip the page has checked. Returns it as kept."""
+    c = check(raw)
+    m = re.fullmatch(r"data:image/jpeg;base64,([A-Za-z0-9+/=]+)", thumb or "")
+    pic = base64.b64decode(m[1]) if m else b""
+    if not pic.startswith(b"\xff\xd8\xff") or len(pic) > 400_000:
+        raise LabError("The clip's picture didn't arrive.")
+    c = {"id": "r" + secrets.token_hex(6), "made": time.time(), "parent": parent if load(parent) else None, "hidden": False, "by": str(by or "")[:40], **c}
+    d = folder()
+    (d / f"{c['id']}.jpg").write_bytes(pic)
+    _write(d / f"{c['id']}.json", c)
+    return c
+
+
+def _write(f, c):
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps(c, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(tmp, f)
+
+
+def hide(i, hidden=True):
+    """Out of My renders. The file stays, because a video or its history may use it."""
+    c = load(i)
+    if not c:
+        raise LabError("That render isn't here any more.")
+    _write(folder() / f"{i}.json", {**c, "hidden": bool(hidden)})
+
+
+# ================= asking for one =================
+def look(style):
+    """The video's colors and fonts, as a clip gets them. Kept with the clip, so it stays as it was when it was made."""
+    c = style["captions"]
+    paper, ink = c.get("edge") or "#101114", c["color"]
+    if _lum(paper) > 90:       # a light edge color makes a poor backdrop for the style's light text
+        paper = "#101114"
+    if _lum(ink) < 120:
+        ink = "#ffffff"
+    return {"colors": {"accent": c["highlight"], "accent2": c.get("emphasis") or c["highlight"], "ink": ink, "paper": paper, "panel": _mix(paper, c["highlight"], .16)},
+            "fonts": {"title": style["hook"]["font"], "body": style["list"]["font"]}}
+
+
+def _rgb(h):
+    return tuple(int(h[k:k + 2], 16) for k in (1, 3, 5))
+
+
+def _lum(h):
+    r, g, b = _rgb(h)
+    return .3 * r + .59 * g + .11 * b
+
+
+def _mix(a, b, f):
+    return "#%02x%02x%02x" % tuple(round(x + (y - x) * f) for x, y in zip(_rgb(a), _rgb(b)))
+
+
+GUIDE = """You write one short 3D motion clip in Three.js (r170) for a video editor. Do not run commands, open files or browse. The clip
+runs in a sealed player: no page, no DOM, no network, no files, no imports, no loaders, no eval. Everything you need is handed to you.
+
+Reply with exactly two fenced blocks and nothing else:
+1. ```json with {"title": "a short name", "sounds": [{"name": "whoosh", "at": 0.4, "gain": 0}]}
+2. ```js with the clip:
+
+export default function create({ THREE, scene, camera, renderer, width, height, seconds, clear, colors, rand, ease, step, clamp, lerp, text, picture, rounded }) {
+  // build everything once here
+  return t => { /* place everything for time t, in seconds from 0 to `seconds` */ };
+}
+
+HOW IT WORKS
+- Frames are drawn in any order, some twice. The update function must work out every position, rotation, scale, opacity and color from t
+  alone: never add to a value, never keep state between calls, no clocks, no requestAnimationFrame, no physics steps.
+- The scene is measured in units: the picture is `width` x `height` units at z = 0, centered on 0,0 (x right, y up, z toward the viewer). The
+  short side is always 10 units: a vertical video is 10 x 17.8, a wide one 17.8 x 10, a square one 10 x 10. The same clip must look right in all three:
+  lay things out from width and height, and never let anything important leave the picture.
+- `camera` is a perspective camera looking straight at 0,0,0. You may move it: set its position and call camera.lookAt every frame.
+- There is already a soft studio reflection (scene.environment) for metal, glass and glossy materials. Add your own lights: usually one
+  directional light with castShadow and a larger shadow camera, a colored rim light, a little ambient light. Shadows are switched on.
+- colors: { accent, accent2, ink, paper, panel } from the person's video style. Use them unless the request names other colors.
+- rand() gives repeatable random numbers. Call it only while building, never in the update function.
+- step(t, from, to, 'out' | 'in' | 'inOut' | 'back' | 'elastic' | 'bounce' | 'linear') goes 0 to 1 between two times. ease.* are the same curves.
+- text('Hello', { size, color, font: 'title' | 'body', maxWidth, align }) returns a mesh with crisp text; size is the letter height in units, mesh.size is { w, h },
+  mesh.setText('new words') changes it, its material is transparent so you can fade material.opacity. Emoji are allowed. For a number that counts up, call
+  setText in the update function.
+- picture(w, h, (c, w, h) => { ...canvas 2D painting in units... }) returns a texture, for screens, labels, icons and patterns; texture.repaint(fn) repaints it.
+- rounded(w, h, depth, radius) returns a centered rounded slab geometry: cards, phones, buttons, tiles.
+
+HOW IT SHOULD LOOK
+- Real 3D with depth: thickness, light, shadow, perspective, layers in front of and behind each other. Not flat shapes facing the camera.
+- Polished motion design: one clear idea, a strong first half second, eased moves with overlap and small settles, something always alive, a
+  composed final second that holds. Big, readable, high contrast; it's watched on a phone. Few words, large.
+- It has to draw fast: at most about 150 meshes (use InstancedMesh for many copies), lights with shadows: one, no postprocessing, no shaders over 100 steps.
+- Show only what the person asked for. No real brand names or logos, no invented facts or figures, no realistic people.
+- If they ask for something this can't do (filmed footage, a real person's likeness), don't make something else: reply with one or two plain
+  sentences and no code blocks."""
+
+
+def prompt(body, style):
+    """(text for the AI, the clip's fixed parts). body: {request, seconds, clear, sound, shape, from, problem}."""
+    want = str(body.get("request") or "").strip()[:MAX_REQUEST]
+    if not want:
+        raise LabError("Describe the clip you want first.")
+    if body.get("seconds") not in SECONDS:
+        raise LabError("Pick 3, 5 or 7 seconds.")
+    old = load(body.get("from")) if body.get("from") else None
+    if body.get("from") and not old:
+        raise LabError("The render you're editing isn't on this computer any more.")
+    base = {"seconds": body["seconds"], "clear": body.get("clear") is True, "request": want, **({k: old[k] for k in ("colors", "fonts")} if old else look(style))}
+    fw, fh = graphics.FRAMES.get(body.get("shape"), graphics.FRAMES["9:16"])
+    out = [GUIDE, "", "THIS CLIP", f"- Length: {base['seconds']} seconds.", f"- Mainly for a {fw}x{fh} video.",
+           "- Background: see-through. It floats over a person talking, so leave scene.background empty, add no backdrop, floor or fog that fills the picture, and keep to a compact subject with clear edges."
+           if base["clear"] else "- Background: it covers the whole picture, so design a full background with depth.",
+           f"- Colors: {json.dumps(base['colors'])}"]
+    if body.get("sound"):
+        out += ["- Sound: yes. List a few sounds (usually 2 to 8), each timed to the moment something lands, appears or moves. gain is extra loudness in dB (-18 to 6, usually 0). Only these names:",
+                *(f"  {s['id']}: {s['description']} ({s['seconds']}s)" for s in contentskills.sfx_catalog())]
+    else:
+        out.append('- Sound: none. "sounds" must be [].')
+    if old:
+        out += ["", "You made this clip before. Change it as asked and keep everything else as it is. Send the whole clip again, not only the changes.",
+                f"It was made for this request: {json.dumps(old['request'], ensure_ascii=False)}", f"Its length was {old['seconds']} seconds. Its sounds: {json.dumps(old['sounds'])}",
+                "```js", old["code"], "```"]
+    p = body.get("problem")
+    if isinstance(p, dict) and isinstance(p.get("code"), str):
+        out += ["", "Your last answer didn't pass the player's check. Fix it and send both blocks again.", f"The problem: {str(p.get('error'))[:800]}", "```js", p["code"][:MAX_CODE], "```"]
+    out += ["", "THE CHANGE TO MAKE:" if old else "THE REQUEST:", want]
+    return "\n".join(out), base
+
+
+def parse(reply, base, sound):
+    """(clip, "") from the AI's reply, or (None, its words) when it answered in words."""
+    js = re.findall(r"```(?:js|javascript|jsx|ts)\s*\n(.*?)```", reply, re.S)
+    if not js:
+        return None, reply.strip()[:1500]
+    m, meta = re.search(r"```json\s*\n(.*?)```", reply, re.S), {}
+    try:
+        meta = json.loads(m[1]) if m else {}
+    except ValueError:
+        pass
+    meta = meta if isinstance(meta, dict) else {}
+    return {**base, "title": str(meta.get("title") or base["request"])[:60], "sounds": sounds(meta.get("sounds"), base["seconds"]) if sound else [], "code": max(js, key=len).strip()}, ""

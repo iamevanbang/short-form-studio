@@ -1,0 +1,74 @@
+{
+  "particle-energy": {
+    "name": "Particle Energy",
+    "about": "Glowing particles, orbit rings and light trails",
+    "colors": {"accent": "#a640ff", "accent2": "#1fb6ff", "ink": "#ffffff", "paper": "#04040d", "panel": "#0b0a20"},
+    "guide": [
+      "Palette: near-black navy #04040d; electric violet #a640ff and magenta #e04dff on one side blending to azure #1fb6ff on the other; white text. Green #35e06a and red #ff4458 only for good and bad.",
+      "Signature: thousands of tiny additive particles (THREE.Points or InstancedMesh, AdditiveBlending, soft round sprite from picture()) that trace elliptical orbit rings, swirls and comet trails around the subject, denser near the line and scattering outward, violet on the left, blue on the right.",
+      "Panels: dark, slightly see-through slabs with cut-off (chamfered) corners and a thin neon edge line that runs from violet to blue, with a soft glow sprite behind it and one hot spot of light travelling along the edge.",
+      "Type: heavy italic capitals, white; the hero word filled with a blue to violet to pink gradient and a glow. Small lines are light, wide-spaced capitals.",
+      "Motion: particles gather out of nothing into the shape (particle build), an energy sweep crosses, rings orbit all the time, a short light burst lands the key moment, and it can disintegrate into sparks at the end. Fluid and cinematic, never jerky."
+    ]
+  },
+  "the-throwback": {
+    "name": "The Throwback",
+    "about": "90s pop: thick outlines, bright blocks, offset shadows",
+    "colors": {"accent": "#fff200", "accent2": "#ff1fb4", "ink": "#0a0a0a", "paper": "#8a3df5", "panel": "#ffffff"},
+    "guide": [
+      "Palette: flat purple #8a3df5 background; white, yellow #fff200, cyan #16e4ee and hot pink #ff1fb4 blocks; black #0a0a0a text and outlines. No gradients, no glow, no soft shadows: MeshBasicMaterial or hard two-tone light.",
+      "Signature: leaning parallelogram cards with thick black outlines and a chunky solid extrusion down and to the right, its side in pink or cyan. Build it as real thickness seen a little from the side. Parts overlap: a yellow label strip across a white card, an icon tile stuck on its left end.",
+      "Decoration around the subject: a black halftone dot grid, white diagonal slashes, a big pink X, a cyan plus, broad yellow diagonal bands in the background, little burst lines beside something that lands.",
+      "Type: extra heavy italic black capitals on white or yellow; the second line is smaller, on its own colored strip.",
+      "Motion: snappy with overshoot: pop in, slide in with speed lines, scale up, bounce, a diagonal reveal, a checkerboard pixel break-up at the end. Parts arrive one after the other, a few hundredths of a second apart."
+    ]
+  },
+  "neo-brutalism": {
+    "name": "Neo Brutalism",
+    "about": "Black, white and yellow; angled slabs, hard shadows",
+    "colors": {"accent": "#fff000", "accent2": "#ffffff", "ink": "#0a0a0a", "paper": "#161616", "panel": "#ffffff"},
+    "guide": [
+      "Palette: only charcoal #161616, black, white and one yellow #fff000. Green #8df51f and red #ff4545 appear only for good and bad. No gradients, no glow, no rounded softness.",
+      "Signature: angled, layered slabs: white parallelogram cards with thick black outlines, a solid yellow or black extrusion down and to the right, and a yellow strip overlapping the lower edge. Build it as real thickness seen a little from the side.",
+      "Background: charcoal with large yellow diagonal wedges cutting in from the corners. Accents: triple slashes, triple chevrons, a small white dot grid, a thick X.",
+      "Type: extra heavy italic black capitals, very large and tight, on white or yellow; one message at a time.",
+      "Motion: hard and confident: slabs slam or slide in along the diagonal with speed lines, a small overshoot, a wipe or a striped reveal, then a solid hold. Little idle movement: a slow drift of the whole stack is enough."
+    ]
+  },
+  "cinematic-metallic": {
+    "name": "Cinematic Metallic",
+    "about": "Brushed steel and gold, light sweeps, film-trailer depth",
+    "colors": {"accent": "#ffb52e", "accent2": "#c9ced6", "ink": "#f4f6f8", "paper": "#07090d", "panel": "#1c2027"},
+    "guide": [
+      "Palette: near-black blue #07090d with faint drifting haze; brushed steel from #5a616b to #e9edf2; polished gold #ffb52e to #ffe2a0; white text. Green #2ee06a, blue #2f9bff and red #ff4545 only for states.",
+      "Signature: real beveled metal. MeshPhysicalMaterial with metalness 1, roughness .2 to .4, a fine brushed-streak texture from picture() as roughness or bump map, chamfered plates (rounded() with a small radius, or your own extruded shape with cut corners), thin gold trims along the edges and warm hot spots of light on them.",
+      "Light: dark overall, one cool key light from above, a strong warm rim light from behind, and a narrow bright light that sweeps across the surface so the reflection travels.",
+      "Type: wide, heavy italic capitals that look like chrome: a vertical white to grey to dark gradient painted with picture(), stacked copies behind for thickness, a gold lower edge. Second line in light, wide-spaced capitals.",
+      "Motion: slow camera push or arc, plates assembling with weight, a 3D turn that settles, an impact zoom for the key moment, a light sweep to finish. Film-trailer pacing, heavy eases, no bounce."
+    ]
+  },
+  "holographic-hud": {
+    "name": "Holographic HUD",
+    "about": "Glowing cyan tech interface with scans and grids",
+    "colors": {"accent": "#19e3ff", "accent2": "#1f7bff", "ink": "#eafcff", "paper": "#020912", "panel": "#06202f"},
+    "guide": [
+      "Palette: almost black blue #020912 with a faint fine grid; cyan #19e3ff lines, deeper blue #1f7bff, white-cyan text. One small amber #ff9a1f mark as a counterpoint; green #22f05a and red #ff3b3b only for states.",
+      "Signature: see-through interface panels made of glowing lines: chamfered frames with doubled, broken edges, corner brackets, rows of slanted ticks, target rings with tick marks behind the subject, wireframe objects. Additive blending; draw each line bright and thin with a wider, fainter copy for glow.",
+      "Depth: several layers of rings, frames and readouts at different distances, so a small camera move gives strong parallax. Solid objects become wireframes or point clouds.",
+      "Type: squared, techy italic capitals, white with a cyan glow, wide-spaced small labels. Only words the person asked for: no made-up readouts that look like facts.",
+      "Motion: frames draw themselves on (build in), a scan line passes and reveals, bars and rings load up, a radar sweep turns, a very short glitch offset at the key moment, then steady with slowly rotating rings."
+    ]
+  },
+  "liquid-glass": {
+    "name": "Liquid Glass",
+    "about": "Soft see-through glass with light bending through it",
+    "colors": {"accent": "#19d9ff", "accent2": "#c65cff", "ink": "#ffffff", "paper": "#040b18", "panel": "#0f2747"},
+    "guide": [
+      "Palette: deep navy #040b18 with large, soft, out-of-focus blobs of blue, violet and a little peach; glass tinted blue; edges glowing from cyan #19d9ff to violet #c65cff; white text.",
+      "Signature: rounded, generous glass slabs (rounded() with a big radius and a real bevel). MeshPhysicalMaterial with clearcoat 1, roughness .05 to .25, iridescence about .6, low opacity, a bright rim line and a soft inner gradient from picture(). Use transmission on at most one or two meshes, and only over a full background: with a see-through background use opacity instead.",
+      "Glass can be clear, frosted, tinted, dark or light; keep one kind per clip with at most one contrast piece.",
+      "Type: bold clean italic, white, floating a little in front of the glass so it shifts against it; light small capitals between two thin lines below.",
+      "Motion: calm and fluid: fade in while drifting forward, slide with a soft settle, scale up slightly, a glow pulse around the edge, a diagonal refraction sweep of light across the surface. Slow floating tilt all the time so highlights keep travelling."
+    ]
+  }
+}
