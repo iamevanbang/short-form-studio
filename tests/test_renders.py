@@ -74,6 +74,7 @@ class Asking(Base):
         for k, s in lab.STYLES.items():
             text, base, sheet = self.ask(style=k)
             self.assertTrue(sheet.is_file(), k)
+            self.assertTrue((fixture.APP / "editor" / "lab" / "styles" / f"{k}.webp").is_file(), k)
             self.assertEqual((base["style"], base["colors"], base["fonts"]), (k, s["colors"], s["fonts"]))
             self.assertIn(s["guide"][0], text)
             for f in s["fonts"].values():
@@ -81,7 +82,6 @@ class Asking(Base):
             lab.check(clips.clip(style=k, colors=s["colors"], fonts=s["fonts"]))
         text, base, sheet = self.ask(style="made-up")
         self.assertEqual((sheet, base["style"]), (None, ""))
-        self.assertNotIn(str(lab.SHEETS), json.dumps(lab.styles()))      # the page never hears about the sheets
 
     def test_choices_reach_the_ai(self):
         text, base, _ = self.ask(seconds=7, clear=True, sound=False, shape="16:9")
@@ -267,8 +267,8 @@ class Server(Base):
         for p in ("/lab/worker.js", "/lab/player.js", "/vendor/three/three.module.min.js"):
             self.assertEqual(self.req(p)[:2], (200, "text/javascript"), p)
         for p in ("/lab/../server.py", "/lab/..%2fserver.py", "/vendor/three/../../server.py", "/lab/none.js", "/lab/styles.json", "/lab_styles/liquid-glass.webp", "/scripts/lab_styles/liquid-glass.webp"):
-            self.assertNotEqual(self.req(p)[0], 200, p)         # the style sheets are never handed out
-        self.assertNotIn(b".webp", self.req("/api/lab/list")[2])
+            self.assertNotEqual(self.req(p)[0], 200, p)
+        self.assertEqual(self.req("/lab/styles/liquid-glass.webp")[:2], (200, "image/webp"))
 
     def test_the_player_is_sealed(self):
         with urllib.request.urlopen("http://127.0.0.1:8791/lab/player.html", timeout=30) as r:

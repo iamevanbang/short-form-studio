@@ -23,7 +23,8 @@ import settings
 
 SECONDS = (3, 5, 7)
 # The looks a clip can be made in. Each has a reference sheet (a picture) and written notes in scripts/lab_styles. They go to the AI
-# with a request; the studio's page only ever gets the names and one line about each.
+# with a request; the page gets the names, one line about each and a small copy of the sheet
+# (editor/lab/styles) to show what a style looks like.
 SHEETS = Path(__file__).resolve().parent / "lab_styles"
 STYLES = json.loads((SHEETS / "styles.json").read_text(encoding="utf-8"))
 MAX_CODE = 80_000

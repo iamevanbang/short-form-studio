@@ -116,12 +116,15 @@ class Phone(Smoke):
 
     def test_request_to_finished_video(self):
         b, before = self.b, self.saved()
-        # nothing ready-made; the six looks and the tick boxes are there, and no picture of a sheet
+        # nothing ready-made; the six looks and the tick boxes are there, with a picture of the picked one
         b.js("$('#labOpen').click(); await until(() => LB.styles.length); 0")
-        got = b.js("({n: LB.list.length, styles: [...document.querySelectorAll('#labStyles label')].map(l => l.textContent), secs: [...document.querySelectorAll('[name=labSecs]')].map(i => i.value), imgs: document.querySelectorAll('#labStyles img').length})")
-        self.assertEqual((got["n"], got["secs"], got["imgs"]), (0, ["3", "5", "7"], 0))
+        got = b.js("({n: LB.list.length, styles: [...document.querySelectorAll('#labStyles label')].map(l => l.textContent), secs: [...document.querySelectorAll('[name=labSecs]')].map(i => i.value)})")
+        self.assertEqual((got["n"], got["secs"]), (0, ["3", "5", "7"]))
         self.assertEqual(got["styles"][:6], ["Particle Energy", "The Throwback", "Neo Brutalism", "Cinematic Metallic", "Holographic HUD", "Liquid Glass"])
         self.shot("lab-empty.png")
+        for k in ("liquid-glass", "the-throwback"):
+            self.assertTrue(b.js(f"document.querySelector('#lab input[value={k}]').click(); const i = $('#labLook img'); await until(() => i.naturalWidth); i.src.endsWith('/{k}.webp')"), k)
+        self.assertIn("YOUR TITLE", b.js("document.querySelector('#lab input[name=labStyle][value=\"\"]').click(); $('#labLook').textContent"))
         # the first answer doesn't draw: it's sent back with the reason, and the fixed one is kept
         bad = clips.clip(code=clips.CODE.replace("scene.add(card);", "scene.add(nothing);"))
         msg = self.lab({"clip": bad}, {"clip": clips.clip()}, request="a card with a number", labSecs="3", labStyle="neo-brutalism")

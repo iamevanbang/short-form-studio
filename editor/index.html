@@ -130,6 +130,9 @@
   .labRow { display: grid; grid-template-columns: 76px 1fr; gap: 8px; margin-top: 9px; font-size: 13px; align-items: start; } .labRow > b { font-weight: 500; color: var(--dim); padding-top: 6px; } .labPick { display: flex; flex-wrap: wrap; gap: 6px; }
   #labStyles { display: grid; grid-template-columns: 1fr 1fr; } #labStyles span { width: 100%; box-sizing: border-box; white-space: nowrap; padding-right: 4px; gap: 6px; } .labPick label { cursor: pointer; min-width: 0; } .labPick input { position: absolute; opacity: 0; width: 0; height: 0; } .labPick span { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px 5px 8px; border: 1px solid var(--line); border-radius: 7px; background: #24272b; } .labPick span::before { content: ""; flex: none; width: 13px; height: 13px; border: 1px solid #6b7078; border-radius: 3px; font: 700 11px/13px sans-serif; text-align: center; }
   .labPick input:checked + span { border-color: var(--accent); background: #2a2516; } .labPick input:checked + span::before { content: "✓"; background: var(--accent); border-color: var(--accent); color: #1a1408; } .labPick input:focus-visible + span { outline: 2px solid #fff; outline-offset: 1px; } .labPick i { flex: none; width: 18px; height: 13px; border-radius: 3px; border: 1px solid #ffffff30; }
+  #labLook { margin: 14px 0 6px; } #labLook figcaption { margin-top: 6px; } .labPic { aspect-ratio: 1671 / 941; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #0b0c0e; container-type: inline-size; } .labPic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .labPic .own { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4cqw; text-align: center; } .labPic .own b { font-size: 11cqw; line-height: 1; font-weight: 400; } .labPic .own span { font-size: 6cqw; line-height: 1; }
+  #labEmpty { text-align: center; width: min(100%, 560px); } #labEmpty .labPic { display: none; margin-bottom: 10px; } @media (max-height: 1000px) and (min-width: 761px) { #labEmpty .labPic { display: block; } #labForm:has(~ #labView.none) #labLook { display: none; } }
   .labTick { display: inline-flex; gap: 7px; align-items: center; padding-top: 5px; cursor: pointer; } .labGo { display: flex; gap: 8px; margin-top: 12px; } #labMsg { min-height: 22px; margin: 10px 0 2px; font-size: 13px; line-height: 1.5; } #labMsg a { color: var(--accent); } #labClock { font-variant-numeric: tabular-nums; }
   #labView { min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; container-type: size; } #labStage { position: relative; flex: none; height: calc(100cqh - 124px); max-width: 100%; border-radius: 10px; overflow: hidden; background: #0b0c0e; } #labStage:not(.tall) { height: auto; width: min(100%, calc((100cqh - 124px) * 1.7778)); } #labStage.clear { background: repeating-conic-gradient(#3a3d43 0 25%, #2b2e33 0 50%) 0 0 / 26px 26px; } #labCan { width: 100%; height: 100%; display: block; }
   #labCtl { display: flex; gap: 8px; width: min(100%, 460px); align-items: center; } #labCtl input { flex: 1; } #labActs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; } #labInfo { text-align: center; } #labView.none { justify-content: center; } #labView.none > :not(#labEmpty) { display: none; } #labView:not(.none) #labEmpty { display: none; }
@@ -728,11 +731,12 @@
       <div class="labRow"><b>Sound</b><label class="labTick" title="Sound effects timed to the motion. Your own voice is never changed."><input type="checkbox" id="labSound" checked> With sound effects</label></div>
       <div class="labGo"><button type="button" class="primary" id="labGo"></button><button type="button" id="labNew" style="display:none">Make a new one instead</button></div>
       <div id="labMsg" role="status"></div>
-      <p class="hint">Only what you write here, your choices and the studio's own style notes go to your AI. Your video and sound stay on this computer. It counts toward your plan's usage.</p>
+      <p class="hint">Only what you write here, your choices and the studio's notes and picture for the style go to your AI. Your video and sound stay on this computer. It counts toward your plan's usage.</p>
+      <figure id="labLook"><div class="labPic"></div><figcaption class="hint"></figcaption></figure>
     </div>
     <div id="labView" class="none">
       <div id="labStage"><canvas id="labCan"></canvas></div>
-      <p id="labEmpty" class="hint">Your render plays here when it's ready.</p>
+      <div id="labEmpty" class="hint"><div class="labPic"></div>Your render plays here when it's ready.</div>
       <div id="labCtl"><button type="button" id="labPlay" aria-label="Play or pause">▶</button><input type="range" id="labScrub" min="0" max="1000" value="0" aria-label="Move through the clip"></div>
       <div id="labInfo" class="hint"></div>
       <div id="labActs"><button type="button" class="primary" id="labSwap" style="display:none" title="Puts this version where the old one is, same place and size">⇄ Replace on the timeline</button><button type="button" class="primary" id="labIn">＋ Insert on new video lane</button><button type="button" id="labEdit" title="Say what should change. You get a new version and keep this one.">✎ Edit render</button></div>
@@ -3490,7 +3494,7 @@ async function openLab() {
   video.pause(); $('#lab').classList.add('show'); labMsg(LB.busy ? null : '');
   const { ok, data } = await api('/api/lab/list'); if (!ok) return labMsg(`<span class="bad">${esc(data.error || "Render Lab didn't load.")}</span>`);
   LB.list = data.clips; if (!LB.styles.length) { LB.styles = data.styles; labStyles(); }
-  labStrip(); labStage(); if (!LB.busy) { labForm(LB.form); setTimeout(() => $('#labAsk').focus(), 50); }
+  labStrip(); labStage(); labLook(); if (!LB.busy) { labForm(LB.form); setTimeout(() => $('#labAsk').focus(), 50); }
   try { await labReady(); if (brFlat) labMsg(`<span class="bad">${esc(NO_GPU)}</span>`); } catch { labMsg('<span class="bad">The Render Lab player didn\'t load. Reload the page.</span>'); }
 }
 function closeLab() { $('#lab').classList.remove('show'); labPlay(false); }
@@ -3498,11 +3502,21 @@ function labStyles() {
   $('#labStyles').innerHTML = [...LB.styles, { id: '', name: 'My video\'s look', about: 'The colors and fonts of this video\'s style' }].map(s => `<label title="${esc(s.about)}"><input type="radio" name="labStyle" value="${s.id}"><span><i style="background:${s.colors ? `linear-gradient(135deg, ${s.colors.paper} 38%, ${s.colors.accent} 38% 70%, ${s.colors.accent2} 70%)` : 'linear-gradient(135deg, #3a3f47, #8a9099)'}"></i>${esc(s.name)}</span></label>`).join('');
   labSet('labStyle', localStorage.labStyle ?? LB.styles[0]?.id ?? '');
 }
+function labLook() {   // a picture of the picked style, so people know roughly what they'll get
+  const s = LB.styles.find(x => x.id === labPicked('labStyle')), S = stl(); let html;
+  if (s) html = `<img alt="Examples of the ${esc(s.name)} style" src="/lab/styles/${s.id}.webp">`;
+  else if (S) { const c = S.captions, edge = k => `color:${esc(k.color)};-webkit-text-stroke:.14em ${esc(k.edge || '#000000')};paint-order:stroke fill`; html = `<div class="own"><b style="font-family:${fontFam(S.hook.font)};${edge({ ...c, ...S.hook })}">YOUR TITLE</b><span style="font-family:${fontFam(c.font)};${edge(c)}">your words <em style="font-style:normal;color:${esc(c.highlight)}">like this</em></span></div>`; }
+  else html = '<div class="own"><span>Open a video to see its look</span></div>';
+  document.querySelectorAll('#lab .labPic').forEach(p => { if (p.dataset.is !== html) { p.dataset.is = html; p.innerHTML = html; } });
+  $('#labLook figcaption').textContent = s ? `${s.name}: ${s.about}. Examples of the look; yours shows what you describe.` : "The colors and fonts of this video's own style.";
+}
+$('#labStyles').addEventListener('change', labLook);
 function labForm(mode) {   // 'new' or 'edit' (the clip in the preview)
   LB.form = mode === 'edit' && LB.cur ? 'edit' : 'new'; const c = LB.form === 'edit' ? LB.cur : null;
   $('#labHead').textContent = c ? `✎ Edit “${c.title}”` : 'Describe your clip'; $('#labAsk').placeholder = c ? 'What should change? e.g. make the number bigger and let it land harder' : 'e.g. the number 68% growing out of a bar chart, then the words quit in week one';
   $('#labGo').textContent = c ? '✨ Update render' : '✨ Create render'; $('#labNew').style.display = c ? '' : 'none';
   if (c) { labSet('labSecs', c.seconds); labSet('labBack', c.clear ? 'clear' : 'full'); labSet('labStyle', c.style); $('#labSound').checked = c.sounds.length > 0; $('#labAsk').value = ''; $('#labAsk').focus(); }
+  labLook();
 }
 let labTick = 0;
 function labMsg(html) { if (html !== null) $('#labMsg').innerHTML = html; $('#labGo').disabled = !!LB.busy; $('#labEdit').disabled = !!LB.busy; }

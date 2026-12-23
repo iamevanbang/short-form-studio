@@ -125,7 +125,7 @@ b-roll, an animation or a motion graphic, point them there and offer the sentenc
   Don't loosen its policy, and don't run clip code anywhere else.
 - `edit.visuals` places clips on the lane above the video: `{id, v: 2, clip, title, at, secs, skip, box, volume, enabled}`. `at` is a
   moment of the original take in seconds. See `scripts/renders.py`.
-- The style sheets stay behind the scenes: the page gets the styles' names, one line and three colors, never the pictures.
+- Each style's sheet has a small copy in `editor/lab/styles/`, shown when someone picks the style. Change a sheet and its copy together.
 - The page draws the frames. If a render or `cut.py` says one isn't drawn yet, ask the person to click ✨ Prepare renders.
 
 ## Transitions

@@ -890,7 +890,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_file(HERE / "logo.png")
         if u.path == "/welcome.mp4" and (HERE / "welcome.mp4").exists():
             return self.send_file(HERE / "welcome.mp4")
-        m = re.fullmatch(r"/(vendor/three|lab)/([\w.-]+\.(js|html))", u.path)   # Three.js and Render Lab's player, from this PC
+        m = re.fullmatch(r"/(vendor/three|lab|lab/styles)/([\w.-]+\.(js|html|webp))", u.path)   # Three.js, Render Lab's player and style pictures, from this PC
         if m and (HERE / m[1] / m[2]).is_file():
             return self.send_file(HERE / m[1] / m[2])
         if u.path.startswith("/fonts/"):

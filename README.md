@@ -81,7 +81,7 @@ Nothing in it is ready-made: every clip is written for you by your own AI assist
 connected in ⚙ Settings.
 
 1. Click **🧪 Render Lab** on the left and describe the clip. Say what it shows and any words or numbers in it.
-2. Pick a style, a length (3, 5 or 7 seconds), a full or see-through background, and whether it has sound effects.
+2. Pick a style (a small picture shows its look), a length (3, 5 or 7 seconds), a full or see-through background, and whether it has sound effects.
 3. Click **Create render**. It usually takes two to four minutes; you can close Render Lab and keep editing meanwhile. The
    studio checks that the clip draws in every video shape, and sends it back to be fixed if it doesn't.
 4. Watch it. **✎ Edit render** makes a new version from what you say should change and keeps the old one.
