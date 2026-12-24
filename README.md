@@ -63,6 +63,12 @@ type what you want ("add motion graphics throughout: a hook title in the first 3
 a number") and click **✨ Ask**. A minute later you see the list of changes; click **Apply changes**. The AI gets
 your transcript and request only: no access to your files, commands or the internet.
 
+**How much of your plan is left.** With Claude Code or Codex connected, a small dial at the top shows how much of your
+plan's 5-hour limit is used, or your weekly limit when that one is running out first. It turns amber at 75% and red at 90%. Click it for every limit and
+when it resets. It updates when the studio opens, every 30 minutes and after each AI request. It counts your whole plan,
+not just the studio, and checking uses none of it. It says **Usage unavailable** if the tool can't be read, and isn't
+shown with copy & paste or an API key.
+
 **Any AI chat (ChatGPT, Claude, Gemini…), copy & paste.** Pick **Any AI chat** in Settings (it's also what you get
 when neither tool is installed). Type what you want and click **📋 Copy AI Editing Request**, paste it into the
 chat, then copy the chat's reply, click **📥 Import AI Editing Plan**, paste it and click **Apply changes**.

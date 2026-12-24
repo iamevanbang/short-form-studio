@@ -336,6 +336,17 @@
   /* dialogs */
   .modal { position: fixed; inset: 0; background: #000b; display: none; align-items: center; justify-content: center; z-index: 50; }
   .modal.show { display: flex; }
+  /* the plan usage dial */
+  #useWrap { position: relative; } #useWrap[hidden] { display: none; }
+  #useBtn { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #useBtn svg { width: 18px; height: 18px; transform: rotate(-90deg); flex: none; } #useBtn circle { fill: none; stroke-width: 3.4; stroke: #3a3f45; }
+  #useBtn .arc, .useBar i { --use: #57b387; } #useBtn .arc { stroke: var(--use); } #useWrap .warn { --use: var(--accent) !important; } #useWrap .high { --use: #e5695e !important; }
+  @media (max-width: 1150px) { #useBtn span { display: none; } #useBtn { padding: 5px 7px; } header:has(#useWrap:not([hidden])) { gap: 7px; } }
+  #useBox { position: absolute; right: 0; top: calc(100% + 8px); width: 300px; z-index: 45; background: var(--panel); border: 1px solid #3a3f45; border-radius: 10px; padding: 14px; box-shadow: 0 12px 32px #000a; }
+  #useBox h3 { margin: 0 0 10px; font-size: 14px; } .useRow { margin-bottom: 12px; } .useRow div:first-child { display: flex; justify-content: space-between; }
+  .useBar { height: 6px; border-radius: 3px; background: #33373c; margin: 5px 0 3px; overflow: hidden; } .useBar i { display: block; height: 100%; background: var(--use); }
+  #useFoot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+  #labUse { color: var(--accent); margin-top: 10px; font-size: 13px; } #labUse:empty { display: none; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; width: min(620px, 94vw); max-height: 92vh; overflow-y: auto; }
   .card h2 { margin: 0 0 4px; font-size: 18px; }
   .card .lead { color: var(--dim); margin: 0 0 14px; }
@@ -474,6 +485,7 @@
   <button id="importBtn" title="Bring in a video you just filmed">＋ Import</button>
   <span class="seg"><button id="undoBtn" class="icon" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="redoBtn" class="icon" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button></span>
   <button id="updBtn" class="primary" hidden title="A newer Short Form Studio is out. Click to see what's new and update.">⬆ Update</button>
+  <span id="useWrap" hidden><button id="useBtn" aria-expanded="false" aria-controls="useBox"></button><div id="useBox" role="dialog" aria-label="Plan usage" hidden></div></span>
   <button id="introBtn" title="Watch the welcome video again: a quick tour of the whole studio">▶ Intro</button>
   <button id="tourBtn" title="Show the guided tips for this step again">？ Tour</button>
   <button id="setBtn" title="Settings: where your videos and exports go, tips" aria-label="Settings">⚙</button>
@@ -750,7 +762,7 @@
       <div><div class="labRow"><b>Length</b><div class="labPick" role="radiogroup" aria-label="Length"><label><input type="radio" name="labSecs" value="3"><span>3s</span></label><label><input type="radio" name="labSecs" value="5" checked><span>5s</span></label><label><input type="radio" name="labSecs" value="7"><span>7s</span></label></div></div>
       <div class="labRow"><b>Background</b><div class="labPick" role="radiogroup" aria-label="Background"><label title="Covers your video while it plays"><input type="radio" name="labBack" value="full" checked><span>Full</span></label><label title="Floats over your video, which stays visible around it"><input type="radio" name="labBack" value="clear"><span>See-through</span></label></div></div>
       <div class="labRow"><b>Sound</b><label class="labTick" title="Sound effects timed to the motion. Your own voice is never changed."><input type="checkbox" id="labSound" checked> With sound effects</label></div><div class="labRow" id="labSpeedRow"><b>Speed</b><div class="labPick" role="radiogroup" aria-label="Speed"><label title="The model your Claude normally uses"><input type="radio" name="labSpeed" value="" checked><span>Normal</span></label><label title="Claude's lighter model, Sonnet. Took about half as long in our tests."><input type="radio" name="labSpeed" value="quick"><span>⚡ Faster</span></label></div></div>
-      <div class="labGo"><button type="button" class="primary" id="labGo"></button><button type="button" id="labNew" style="display:none">Make a new one instead</button></div><div id="labMsg" role="status"></div></div>
+      <div id="labUse" role="note"></div><div class="labGo"><button type="button" class="primary" id="labGo"></button><button type="button" id="labNew" style="display:none">Make a new one instead</button></div><div id="labMsg" role="status"></div></div>
     </div></div>
     <div id="labView" class="none">
       <div id="labStage"><canvas id="labCan"></canvas></div>
@@ -1704,7 +1716,57 @@ function applyAiMode() {
   else if (on && !AI.signedIn[AI.active]) signInRow($('#aiStatus'), AI.active, `${AI.name} is on this PC but isn't signed in for the studio yet.`);
   else if (on && !aiBusy) $('#aiStatus').innerHTML = '';
   if (P) renderTarget();
+  useFor();
 }
+// ================= the plan usage dial (scripts/usage.py): asks Claude Code or Codex on this PC, which costs none of the plan =================
+const USE_EVERY = 30 * 60000;
+let USE = null, useAt = 0, useRun = 0, useKind = null, useBusy = false;
+function useFor() {   // a different assistant, or one that was just signed in
+  const kind = AI && AI.active !== 'paste' && AI.ready ? `${AI.active} ${!!AI.signedIn[AI.active]}` : '';
+  if (kind === useKind) return;
+  useKind = kind; USE = null; useRun++; useBusy = false; useShow(); if (kind) useCheck();
+}
+async function useCheck(force) {
+  if (!useKind) return;
+  const run = ++useRun; useBusy = true; useAt = Date.now(); useShow();
+  const { ok, data } = await api(`/api/ai-usage${force ? '?force=1' : ''}`).catch(() => ({ ok: false }));
+  if (run !== useRun) return;
+  USE = ok ? data : { state: 'error', windows: [], checked: Date.now() / 1000 }; useBusy = false; useShow();
+}
+const useLevel = n => n >= 90 ? 'high' : n >= 75 ? 'warn' : '';
+const useTime = t => new Date(t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+function useResets(w) {
+  if (!w.resets) return w.resetsText;
+  const d = new Date(w.resets * 1000);
+  return (d.toDateString() === new Date().toDateString() ? '' : d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) + ', ') + useTime(w.resets);
+}
+// the 5-hour limit, unless a longer one is running out first
+function useMain() {
+  const all = (USE?.windows || []).filter(w => w.id !== 'model'), five = all.find(w => w.id === '5h') || all[0], top = all.reduce((a, b) => b.used > a.used ? b : a, five);
+  return top && top.used >= 75 ? top : five;
+}
+const useShort = w => w.id === '5h' ? '5h' : w.id === 'week' ? 'Week' : 'Plan';
+function useShow() {
+  const on = !!USE && USE.state !== 'none', w = on && USE.state === 'ok' ? useMain() : null, nm = AI_SHORT[AI?.active] || 'AI';
+  $('#useWrap').hidden = !on; if (!on) useOpen(false);
+  if (on) {
+    $('#useBtn').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/>${w && w.used ? `<circle class="arc ${useLevel(w.used)}" cx="12" cy="12" r="9" pathLength="100" stroke-dasharray="${w.used} 100"/>` : ''}</svg><span>${w ? `${useShort(w)} ${w.used}%` : 'Usage unavailable'}</span>`;
+    $('#useBtn').setAttribute('aria-label', w ? `Plan usage: ${w.label} ${w.used}% used` : 'Plan usage unavailable');
+    $('#useBtn').title = w ? `${nm} plan: ${w.used}% of your ${w.label.toLowerCase()} is used. Click for details.` : `Couldn't read your ${nm} plan's usage. Click for details.`;
+    $('#useBox').innerHTML = `<h3>${esc(nm)} plan usage</h3>` + (w ? USE.windows.map(x => `<div class="useRow"><div><span>${esc(x.label)}</span><b>${x.used}% used</b></div><div class="useBar"><i class="${useLevel(x.used)}" style="width:${x.used}%"></i></div><span class="hint">${useResets(x) ? `Resets ${esc(useResets(x))}` : ''}</span></div>`).join('')
+      : `<p style="margin:0 0 10px">The studio couldn't read it from ${esc(nm)} just now. Everything else works as usual.</p>`)
+      + `<div class="hint">This is your whole plan, including what you use outside the studio. Checking it uses none of it.</div><div id="useFoot"><span class="hint">Checked ${useTime(USE.checked)}</span><button type="button" id="useNow"${useBusy ? ' disabled' : ''}>${useBusy ? 'Checking…' : '↻ Refresh'}</button></div>`;
+    $('#useNow').onclick = e => { e.stopPropagation(); useCheck(true); };
+  }
+  $('#labUse').textContent = w && w.used >= 90 ? `⚠ Your ${nm} plan's ${w.label.toLowerCase()} is ${w.used}% used, so this render may not finish.${useResets(w) ? ` It resets ${useResets(w)}.` : ''}` : '';
+}
+function useOpen(on) { $('#useBox').hidden = !on; $('#useBtn').setAttribute('aria-expanded', on); }
+$('#useBtn').onclick = () => useOpen($('#useBox').hidden);
+document.addEventListener('pointerdown', e => { if (!$('#useBox').hidden && !$('#useWrap').contains(e.target)) useOpen(false); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#useBox').hidden) { e.stopPropagation(); useOpen(false); $('#useBtn').focus(); } }, true);
+// every 30 minutes while the page is open; a clock that's checked each minute also catches up after the PC was asleep
+const useTick = () => { if (useKind && !useBusy && Date.now() - useAt >= USE_EVERY) useCheck(); };
+setInterval(useTick, 60000);
 // Sign in to Claude Code / Codex: opens a window on this PC (the tool's own login, in the browser), then checks
 const AI_FULL = { claude: 'Claude Code', codex: 'Codex' };
 let signPoll = null;
@@ -1757,7 +1819,7 @@ async function aiSend(retry) {
   $('#aiCancel').onclick = e => { e.preventDefault(); api(`/api/ai-cancel?${q()}`, { method: 'POST' }); };
   const ids = [...selected].sort((a, b) => a - b);
   const { data } = await api(`/api/ai-ask?${q()}`, { method: 'POST', body: JSON.stringify({ text, phrases: ids, shot: pendingShot ? pendingShot.path : '' }) });
-  aiBusy = false; $('#aiSend').disabled = false; $('#aiStatus').innerHTML = '';
+  aiBusy = false; $('#aiSend').disabled = false; $('#aiStatus').innerHTML = ''; useCheck(true);
   if (data && data.needsSignIn) return signInRow($('#aiStatus'), data.needsSignIn, data.errors[0]);
   if (!data || !data.ok) {
     const why = (data && data.errors || [`${nm} didn't answer.`]).join(' ');
@@ -3597,7 +3659,7 @@ $('#labGo').onclick = async () => {
   const request = $('#labAsk').value.trim(); if (!request && LB.form !== 'edit' && !labType()) { $('#labAsk').focus(); return labMsg('Write what you\'d like to see first.'); } if (LB.busy) return;
   const from = LB.form === 'edit' ? LB.cur : null, swap = from ? LB.swap : null, job = LB.busy = { t0: Date.now(), stop: false }, who = AI_SHORT[AI?.active] || 'Your AI';
   const body = { request, name: P?.name, type: LB.form === 'edit' ? undefined : labPicked('labType'), fields: Object.fromEntries([...document.querySelectorAll('#labFields [data-f]')].map(e => [e.dataset.f, e.value])), style: labPicked('labStyle'), tone: labPicked('labTone') || '', move: labPicked('labMove') || '', seconds: +labPicked('labSecs'), clear: labPicked('labBack') === 'clear', sound: $('#labSound').checked, quick: AI?.active === 'claude' && labPicked('labSpeed') === 'quick', shape: frameName(), from: from?.id }; localStorage.labStyle = body.style; localStorage.labSpeed = labPicked('labSpeed') || '';
-  const end = html => { LB.busy = null; labBusy(''); labMsg(html); };
+  const end = html => { LB.busy = null; labBusy(''); labMsg(html); useCheck(true); };
   try {
     await labReady(); if (brFlat) return end(`<span class="bad">${esc(NO_GPU)}</span>`);
     let problem = null;

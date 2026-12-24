@@ -40,6 +40,7 @@ import contact_sheet  # noqa: E402
 import operations  # noqa: E402
 import assistants  # noqa: E402
 import updater  # noqa: E402
+import usage  # noqa: E402
 import shutil  # noqa: E402
 import settings  # noqa: E402
 from urllib.parse import unquote  # noqa: E402
@@ -1000,6 +1001,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "unknown assistant"}, 400)
             ok, detail = assistants.check_sign_in(kind)
             return self.send_json({"kind": kind, "signedIn": ok, "detail": detail, **assistants.sign_in_progress(kind)})
+        if u.path == "/api/ai-usage":   # how much of the person's own plan is used (the dial at the top)
+            kind = assistants.status(settings.load().get("aiAssistant", "auto"))["active"]
+            return self.send_json(usage.read(kind, force=q.get("force", ["0"])[0] == "1"))
         if u.path == "/api/plan-schema":
             return self.send_json(operations.schema())
         if u.path in ("/api/ai-request", "/api/ai-activity"):
