@@ -135,8 +135,9 @@ The glue scripts in `scripts/` and the studio in `editor/` (the guided steps, wo
 drag-to-place text, the timeline, 🧪 Render Lab with its player and style notes (`editor/lab/`, `scripts/lab.py`, `scripts/renders.py`), style-from-a-reference-video, final transcript check, and the glue that puts
 ContentSkills' themes and effects into it) were written for this project with Claude. The six Render Lab reference sheets (`scripts/lab_styles/`) were supplied by Evan Bang.
 
-The welcome video (`editor/welcome.mp4`) was made the same way: real screenshots of the studio, animated with
-OpenCV and captioned with libass in Poppins. The clip shown in it and the voice are the maintainer's own.
+The welcome video (`editor/welcome.mp4`) was made the same way: real recordings of the studio, edited with
+OpenCV and FFmpeg, captioned with libass in Poppins, with sound effects from ContentSkills. The clip shown in it is the
+maintainer's own, and they supplied the narration.
 
 Short Form Studio is put together and maintained by [Evan Bang](https://www.evanbang.com) and released under the
 MIT License (see `LICENSE`). The credit for the pieces above belongs to the people named there.
