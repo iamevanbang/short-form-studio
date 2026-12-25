@@ -139,6 +139,9 @@ class LiveText(base.Phone.__base__):   # just its tools, not its tests
         self.assertEqual(js("[$('#liveLayer .lv').style.color, $('#txSizeV').textContent]"), ["rgb(0, 255, 0)", "150%"])
         js("$('#txReset').click(); await flushSave(); 0")
         self.assertEqual(self.saved()["look"], {})
+        # the export has its own captions: the live ones on screen when it opens must not stay over it
+        js("await loadProject(P.name, false); setStep(5); 0"); self.at(t11)
+        self.assertEqual(js("const n = document.querySelectorAll('#liveLayer .lv').length; setView('final'); await new Promise(r => setTimeout(r, 400)); [n > 0, view, $('#liveLayer').children.length]"), [True, "final", 0])
         self.assertEqual(js("ERR"), [])
 
     def test_text_is_always_on_the_video(self):

@@ -1285,10 +1285,11 @@ $('#phrases').addEventListener('scroll', closeWordMenu);
 // ================= live text over the draft =================
 let liveKey = '', liveOn = [], liveBusy = false;   // liveOn: the texts on screen now; liveBusy: one is being dragged or retyped
 function hexA(hex, pct) { const h = hex.replace('#', ''); return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)},${pct / 100})`; }
+function clearLive() { const l = $('#liveLayer'); if (l.firstChild) l.innerHTML = ''; liveKey = ''; liveOn = []; }   // by what's there: setView empties liveKey first
 function drawLive(tOut) {
   if (liveBusy) return;
   const layer = $('#liveLayer'), S = stl();
-  if (!S || !P.overlay || step === 0) { if (liveKey) { layer.innerHTML = ''; liveKey = ''; } liveOn = []; return txShow(); }
+  if (!S || !P.overlay || step === 0) { clearLive(); return txShow(); }
   const act = []; P.overlay.forEach((it, n) => { if (tOut >= it.a && tOut < it.b) act.push(n); });
   liveOn = act; txShow();
   const sel = n => { const it = P.overlay[n]; return !!txTo && (it.kind === 'cap' ? !!txTo.ids && txTo.ids.includes(it.phrase) : txTo.g === it.g); };
@@ -3990,7 +3991,7 @@ function tick() {
     drawLive(seekT ?? outTime(t)); liveCues(outTime(t)); trShow(seekT ?? outTime(t)); showVisual(seekT ?? outTime(t)); rnShow(seekT ?? outTime(t)); fxShow(seekT ?? outTime(t));
   } else if (P) {
     if (view === 'preview') drawLive(renderToOut(video.currentTime));   // a preview has no text in it: it's drawn live here too
-    else { if (liveKey) { $('#liveLayer').innerHTML = ''; liveKey = ''; } liveOn = []; txShow(); }
+    else { clearLive(); txShow(); }
     trShow(-1); showVisual(-1); rnShow(-1); fxShow(-1); colorShow(null); coShow();
     $('#time').textContent = `${fmt(video.currentTime)} / ${fmt(video.duration || 0)}`;
     moveHead(renderToOut(video.currentTime));
