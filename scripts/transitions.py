@@ -139,7 +139,7 @@ def feed(words_data, edit, segs, j, sec, fps, size, info=None, side="both"):
         return None
     src = words_data["video"]
     st = os.stat(src)
-    piece = lambda s, k: [round(s["start"], 3), k, s["zoom"], bool(s.get("gap"))]
+    piece = lambda s, k: [round(s["start"], 3), k, s["zoom"], bool(s.get("gap")), *([s["color"]] if s.get("color") else [])]
     f = {"src": str(src), "file": [st.st_mtime_ns, st.st_size], "end": words_data["duration"], "info": info or cut.probe(src), "edit": {k: edit.get(k) for k in ("cropX", "cropY", "fill", "frame")},
          "w": size[0], "h": size[1], "fps": fps, "n": before + after, "from": piece(A, a1 - a0 - before), "to": piece(B, -before)}
     return b0 - before, b0 + after, {**f, "key": _sha([VERSION, f])}
@@ -174,7 +174,7 @@ def items(words_data, edit, segs, fps, size, flat=False):
 def _frames(fd, side):
     """The frames of one clip around the join, framed like the edit, as BGR arrays, one at a time."""
     import numpy as np
-    start, k, zoom, gap = fd[side]
+    start, k, zoom, gap, *tint = fd[side]
     fps, w, h, n = fd["fps"], fd["w"], fd["h"], fd["n"]
     edit = {**cut.DEFAULT_EDIT, **{a: b for a, b in fd["edit"].items() if b is not None}}
     at = start + k / fps
@@ -183,7 +183,7 @@ def _frames(fd, side):
     img = None
     for back in (0, 1 / fps, .3, 1):                    # past its end: hold its last one
         ss = max(0.0, min(at, fd["end"] - 1 / fps) - back)
-        chain = cut.picture(edit, fd["info"], zoom, w, h, f"[0:v]setpts=PTS-STARTPTS,fps={fps},tpad=start={early}:start_mode=clone:stop={n}:stop_mode=clone,trim=end_frame={n},{cut.BLACK if gap else ''}", "y") + f";[y]{cut.as_players_do(fd['info'])}[o]"
+        chain = cut.picture(edit, fd["info"], zoom, w, h, f"[0:v]setpts=PTS-STARTPTS,fps={fps},tpad=start={early}:start_mode=clone:stop={n}:stop_mode=clone,trim=end_frame={n},{cut.BLACK if gap else ''}", "y", *tint) + f";[y]{cut.as_players_do(fd['info'])}[o]"
         p = subprocess.Popen(["ffmpeg", "-v", "error", "-ss", f"{ss:.6f}", "-i", fd["src"], "-filter_complex", chain, "-map", "[o]", "-frames:v", str(n), "-f", "rawvideo", "-pix_fmt", "bgr24", "-"],
                              stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, **live_fx.FLAGS)
         try:

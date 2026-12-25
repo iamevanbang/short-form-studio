@@ -115,7 +115,7 @@ def join(segs, edit):
     out = []
     for sg in segs:
         p = out[-1] if out else None
-        if (p and not p.get("gap") and not sg.get("gap") and p["zoom"] == sg["zoom"]
+        if (p and not p.get("gap") and not sg.get("gap") and p["zoom"] == sg["zoom"] and p.get("color") == sg.get("color")
                 and abs(p["end"] - sg["start"]) < 1e-3 and any(abs(t - sg["start"]) < 1e-3 for t in splits)):
             out[-1] = {**p, "end": sg["end"], "words": p["words"] + sg["words"]}
         else:

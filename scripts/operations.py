@@ -13,6 +13,7 @@ import copy
 import re
 
 import cleanup
+import color
 import graphics
 import timeline
 
@@ -178,6 +179,22 @@ def op_remove_repeated_phrases(ctx, op):
     found = _cleanup(ctx, {"retake"})
     return (f"Clean up: cut {len(found)} restarted line(s), keeping the later take" if found
             else "Clean up: no restarted lines found")
+
+
+def op_set_color(ctx, op):
+    v = {k: round(_num(op.get(name, 0), name, -100, 100)) for k, name in zip(color.KEYS, ("brightness", "contrast", "saturation", "warmth"))}
+    said = ", ".join(f"{n} {v[k]:+d}" for k, n in zip(color.KEYS, ("brightness", "contrast", "saturation", "warmth")) if v[k]) or "as filmed"
+    if op.get("phrase") is None:
+        ctx.edit["color"] = v if color.clean(v) else {}
+        return f"Color of the whole video: {said}"
+    p = phrase(ctx, op.get("phrase"))
+    ws = next(x["words"] for x in ctx.words_data["phrases"] if x["id"] == p)
+    words = ctx.words
+    a = (words[ws[0] - 1]["end"] + words[ws[0]]["start"]) / 2 if ws[0] else 0.0
+    b = (words[ws[-1]]["end"] + words[ws[-1] + 1]["start"]) / 2 if ws[-1] + 1 < len(words) else ctx.words_data["duration"]
+    rest = [{**r, "from": round(x, 3), "to": round(y, 3)} for r in ctx.edit.get("clipColors") or [] for x, y in timeline.subtract([[r["from"], r["to"]]], [[a, b]])]
+    ctx.edit["clipColors"] = [*rest, {"from": round(a, 3), "to": round(b, 3), **v}]
+    return f"Color of phrase #{p}: {said}"
 
 
 def op_set_zoom(ctx, op):
@@ -455,6 +472,7 @@ OPS = {
     "remove_filler_words": (op_remove_filler_words, "Cut filler sounds (um, uh, you know,) and stutters, like ✨ Clean up.", {}, [], False),
     "remove_repeated_phrases": (op_remove_repeated_phrases, "Cut restarted lines, keeping the later take.", {}, [], False),
     "set_zoom": (op_set_zoom, "Punch in on a phrase (1 = no zoom, up to 2).", _fields(phrase="phrase id", zoom="1.0 to 2.0"), ["phrase", "zoom"], False),
+    "set_color": (op_set_color, "Color of the main video, or of one phrase only. Leave a value out for 0; all 0 is as filmed.", _fields(brightness="-100 to 100", contrast="-100 to 100", saturation="-100 (black and white) to 100", warmth="-100 (cooler) to 100 (warmer)", phrase="phrase id, only for one phrase"), [], False),
     "set_frame": (op_set_frame, "The video's shape: '9:16' vertical short, '16:9' wide video or '1:1' square. Cuts, captions and titles are kept and re-placed.", _fields(frame="'9:16', '16:9' or '1:1'"), ["frame"], False),
     "set_fill": (op_set_fill, "When the take's shape differs from the frame's: 'crop' it to fill the frame, or 'blur' to show the whole shot on a blurred copy of itself.", _fields(fill="'crop' or 'blur'"), ["fill"], False),
     "set_also_export": (op_set_also_export, "Other shapes the final export also makes from the same edit (each its own file).", _fields(frames="list of '9:16', '16:9', '1:1'; [] for none"), ["frames"], False),

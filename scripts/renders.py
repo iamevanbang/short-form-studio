@@ -1,4 +1,5 @@
-"""Renders on the video: clips from 🧪 Render Lab (scripts/lab.py), placed on a lane above the main video.
+"""What's on the lanes above the main video: clips from 🧪 Render Lab (scripts/lab.py), and photos and videos people add themselves
+(scripts/media.py: "media" and "fill" instead of "clip").
 
 One entry in edit["visuals"] says which clip, where, how big and how loud:
   {id, v, clip, title, at, secs, skip, box {x, y, scale}, volume, enabled}
@@ -22,6 +23,7 @@ import time
 import contentskills
 import graphics
 import lab
+import media
 import settings
 
 VERSION = 2          # of the stored entry (1 was the built-in animation templates, never released)
@@ -31,7 +33,7 @@ MAX_ENTRIES = 60
 MIN_SEC = 0.1
 KEEP_DAYS, KEEP_BYTES = 30, 8 * 1024 ** 3
 NO_WINDOW = {"creationflags": 0x08000000} if os.name == "nt" else {}
-FIELDS = {"id", "v", "clip", "title", "at", "secs", "skip", "box", "volume", "enabled"}
+FIELDS = {"id", "v", "clip", "title", "at", "secs", "skip", "box", "volume", "enabled", "media", "fill"}
 
 
 class RenderError(ValueError):
@@ -49,7 +51,10 @@ def check(raw):
     """A clean copy of one entry, or RenderError."""
     if not isinstance(raw, dict) or set(raw) - FIELDS or raw.get("v", VERSION) != VERSION:
         raise RenderError("This render was made by another version of the studio.")
-    clip = lab.load(raw.get("clip"))
+    own = raw.get("media") is not None          # a photo or video someone added, not a render
+    clip = media.load(raw["media"]) if own else lab.load(raw.get("clip"))
+    if own and not clip:
+        raise RenderError(f"The photo or video “{str(raw.get('title') or 'Untitled')[:60]}” isn't on this computer. Remove it from the timeline, or add it again.")
     if not clip:
         raise RenderError(f"The render “{str(raw.get('title') or 'Untitled')[:60]}” isn't on this computer. Remove it from the timeline, or make it again in Render Lab.")
     box = raw.get("box") or {}
@@ -58,11 +63,11 @@ def check(raw):
     full = float(clip["seconds"])
     skip = _num(raw.get("skip", 0), 0, full - MIN_SEC, "The start")
     i = raw.get("id")
-    return {"id": i if isinstance(i, str) and re.fullmatch(r"b[0-9a-f]{8}", i) else None, "v": VERSION, "clip": clip["id"],
+    return {"id": i if isinstance(i, str) and re.fullmatch(r"b[0-9a-f]{8}", i) else None, "v": VERSION, **({"media": clip["id"], "fill": raw.get("fill") is True} if own else {"clip": clip["id"]}),
             "title": str(raw.get("title") or clip["title"])[:60], "at": _num(raw.get("at", 0), 0, 1e6, "The position"),
             "secs": _num(raw.get("secs", full), MIN_SEC, full - skip, "The length"), "skip": skip,
-            "box": {"x": _num(box.get("x", .5), -.5, 1.5, "x"), "y": _num(box.get("y", .5), -.5, 1.5, "y"), "scale": _num(box.get("scale", 1), .1, 2, "The size")},
-            "volume": _num(raw.get("volume", 1), 0, 2, "The volume"), "enabled": raw.get("enabled", True)}
+            "box": {"x": _num(box.get("x", .5), -.5, 1.5, "x"), "y": _num(box.get("y", .5), -.5, 1.5, "y"), "scale": _num(box.get("scale", 1), .05 if own else .1, 6 if own else 2, "The size")},
+            "volume": _num(raw.get("volume", 0 if own else 1), 0, 1 if own else 2, "The volume"), "enabled": raw.get("enabled", True)}
 
 
 def accept(new, old):
@@ -99,11 +104,17 @@ def items(edit, segs, fps, size, strict=False):
             continue
         if not v["enabled"]:
             continue
-        clip, a = lab.load(v["clip"]), tl.out(v["at"])
+        clip, a = media.load(v["media"]) if "media" in v else lab.load(v["clip"]), tl.out(v["at"])
         frames, skip = max(1, round(clip["seconds"] * fps)), int(math.floor(v["skip"] * fps + .5))
         f0 = int(math.floor(a * fps + .5))
         f1 = min(total, f0 + min(max(1, int(math.floor(v["secs"] * fps + .5))), frames - skip))
         if f1 <= f0:
+            continue
+        if "media" in v:
+            it = {"file": clip["file"], "kind": clip["kind"], "rect": media.place(clip, v["box"], v["fill"], *size)}
+            out.append({"n": n, "id": v["id"], "title": v["title"], "a": f0 / fps, "b": f1 / fps, "f0": f0, "f1": f1, "skip": skip, "frames": frames, "fps": fps, "w": size[0], "h": size[1],
+                        "browser": False, "entry": {"template": "media", "mode": "overlay"}, "media": it, "volume": 0, "sound": v["volume"] if clip["audio"] else 0,
+                        "key": hashlib.sha1(json.dumps([DRAWING, it, list(size), fps], sort_keys=True).encode()).hexdigest()[:24]})
             continue
         whole = v["box"] == {"x": .5, "y": .5, "scale": 1}
         entry = {"template": "render", "clip": v["clip"], "mode": "cutaway" if whole and not clip["clear"] else "overlay", "box": v["box"]}
@@ -155,6 +166,9 @@ def ready(todo):
         raise Missing(lost)
     out = []
     for i in todo:
+        if i.get("media"):
+            out.append((i, media.folder() / i["media"]["file"]))
+            continue
         f = asset(i)
         if not f:      # only a transition can get here: its plain version is drawn without the page
             import transitions

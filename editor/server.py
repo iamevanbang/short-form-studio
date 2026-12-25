@@ -42,6 +42,9 @@ import assistants  # noqa: E402
 import updater  # noqa: E402
 import usage  # noqa: E402
 import srt  # noqa: E402
+import color  # noqa: E402
+import media  # noqa: E402
+import secrets  # noqa: E402
 import shutil  # noqa: E402
 import settings  # noqa: E402
 from urllib.parse import unquote  # noqa: E402
@@ -236,7 +239,7 @@ def render_sample(sid, kind, project=None):
         info = cut.probe(src)
         dur = dur or float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of",
                                            "csv=p=0", src], capture_output=True, text=True).stdout or 2)
-        fc = cut.picture({**edit, "cropY": 0.4}, info, 1.0, fw, fh, "[0:v]", "pic") + f";[pic]{burn}[o]"
+        fc = cut.picture({**edit, "cropY": 0.4}, info, 1.0, fw, fh, "[0:v]", "pic", color.clean(edit.get("color"))) + f";[pic]{burn}[o]"
         cmd = ["ffmpeg", "-y", "-v", "error", "-ss", f"{dur * 0.4:.2f}", "-i", src,
                "-filter_complex", fc, "-map", "[o]", "-frames:v", "1", "-q:v", "3", str(out)]
     else:
@@ -519,6 +522,38 @@ def project_files(name):
     return sorted(mine)
 
 
+def read_texts(files):
+    """The edits among these files and folders, as text."""
+    out = []
+    for f in files:
+        for j in f.rglob("*.json") if f.is_dir() else [f] if f.name.endswith(".edit.json") else []:
+            try:
+                out.append(j.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                pass
+    return out
+
+
+def drop_media(ids):
+    """Delete the studio's copies of these added photos and videos, except any that another video, its history or an archived one uses."""
+    if ids:
+        media.drop(ids - media.used_in(read_texts([*(DATA / "edits").glob("*.edit.json"), HISTORY, ARCHIVE])))
+
+
+MEDIA_JOBS = {}     # token -> {state, progress, media | error}: photos and videos being added
+
+
+def run_media(token, src, title):
+    job = MEDIA_JOBS[token]
+    try:
+        job.update(media=media.add(src, title, lambda f: job.update(progress=f)), state="done", progress=1.0)
+    except media.MediaError as e:
+        job.update(state="error", error=str(e))
+    except Exception as e:
+        print("adding a photo or video failed:", repr(e))
+        job.update(state="error", error="That file couldn't be added.")
+
+
 def remove_project(name, mode):
     """mode "archive": move the video's files to archive/<name> <time>/ (same folders inside, so they can be
     moved back). mode "delete": delete them for good."""
@@ -527,6 +562,7 @@ def remove_project(name, mode):
     if (JOBS.get(name) or {}).get("state") in ("running", "checking") or (IMPORTS.get(name) or {}).get("state") == "running":
         raise ValueError("That video is rendering or importing. Wait for it to finish, then try again.")
     files = project_files(name)
+    mine = media.used_in(read_texts(files)) if mode == "delete" else set()
     dest = None
     if mode == "archive":
         dest = ARCHIVE / f"{name} {time.strftime('%Y-%m-%d %H%M%S')}"
@@ -546,6 +582,7 @@ def remove_project(name, mode):
         else:
             left.append(f.relative_to(DATA).as_posix())
     JOBS.pop(name, None)
+    drop_media(mine)
     return {"removed": [f.relative_to(DATA).as_posix() for f in files if f.relative_to(DATA).as_posix() not in left],
             "left": left, "archive": dest.relative_to(DATA).as_posix() if dest else None}
 
@@ -1118,6 +1155,14 @@ class Handler(BaseHTTPRequestHandler):
                 _, edit = cut.load(name)
                 self.send_json({"version": edit["version"], "job": JOBS.get(name)})
             return
+        if u.path == "/media/added":
+            m = media.load(q.get("id", [""])[0])
+            return self.send_file(media.path(m)) if m else self.send_json({"error": "not found"}, 404)
+        if u.path == "/api/media":
+            m = media.load(q.get("id", [""])[0])
+            return self.send_json(m or {"error": "This photo or video isn't on this computer."}, 200 if m else 404)
+        if u.path == "/api/media-job":
+            return self.send_json(MEDIA_JOBS.get(q.get("job", [""])[0]) or {"state": "error", "error": "The studio restarted. Add the file again."})
         if u.path == "/media/source":
             name = self.project_name(q)
             if name:
@@ -1264,6 +1309,17 @@ class Handler(BaseHTTPRequestHandler):
             graphics.save_style(style)
             threading.Thread(target=run_style_import, args=(sid, dest), daemon=True).start()
             return self.send_json({"id": sid})
+        if u.path == "/api/media-add":      # a photo or video for the lane above the main one
+            token = secrets.token_hex(8)
+            src = media.folder() / f"{token}.upload"
+            if shutil.disk_usage(media.folder()).free < int(self.headers.get("Content-Length", 0)) * 2 + 200 * 1024 ** 2:
+                self.close_connection = True
+                return self.send_json({"error": "Not enough disk space for that file."}, 400)
+            if not save_upload(self, src):
+                return self.send_json({"error": "Upload was interrupted."}, 400)
+            MEDIA_JOBS[token] = {"state": "running", "progress": 0.0}
+            threading.Thread(target=run_media, args=(token, src, Path(q.get("filename", ["Untitled"])[0]).stem), daemon=True).start()
+            return self.send_json({"job": token})
         if u.path == "/api/style-from-theme":
             tid = q.get("theme", [""])[0]
             if tid not in themes.PICK:

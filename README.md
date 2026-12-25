@@ -41,6 +41,8 @@ You also get:
 - **Slice, select and remove on the timeline.** **✂ Slice** above the timeline (or `S`) cuts what's at the playhead in two: the clip, or a text, effect or render, which carries on across the cut. Drag a box around blocks and press `Delete` to remove them; the space stays open (black and silent) until you click **⇤ Close gap**, which moves everything after it left. To drop a stretch in one go, drag the red **[ ]** beside the playhead around it and click **✂ Remove selected area**. Text, effects, captions and sounds stay in sync.
 - **Effects you see right away.** Click a clip on the timeline, click **✨ Effect**, and click one: it's on the clip and plays by itself in a few seconds. Click another to swap it, and drag its block to move or stretch it. The studio draws the real effect in the background, only where it plays; heavy ones on a long stretch take longer the first time.
 - **⧓ Transitions between clips.** Point between two clips on the timeline, click the square that appears, and click a transition: cross dissolve, fade to or from black or white, whip pan, zoom blur, paper tear, glitch, film burn and more (35 in all). It plays right away, you can set its duration, and your voice and captions stay put. All but the four fades come from the open [GL Transitions](https://github.com/gl-transitions/gl-transitions) collection; see [CREDITS.md](CREDITS.md) for each author.
+- **＋ Photo or video.** Put your own photo, screenshot, logo or second video on a lane above your video while your voice keeps playing. Fill the frame, show all of it, or tuck it in a corner, then drag, resize, trim or slice it. An added video starts muted, with its own volume slider. The studio works on a copy; your file isn't changed.
+- **🎨 Color.** Sliders for brightness, contrast, saturation and warmth, for the whole video or one clip, shown right away. **Reset** puts it back. Captions, titles and overlays keep their own colors.
 - **🧪 Render Lab.** Pick what you want (a big title, name tag, checklist, countdown, big stat and more, or describe anything else), a style (Particle Energy, The Throwback, Neo Brutalism, Cinematic Metallic, Holographic HUD, Liquid Glass, or your video's own look), a color and an animation, 3, 5 or 7 seconds, with or without sound, and your own AI writes it for you in 3D, on your computer. Watch it, then click **＋ Insert on new video lane** or **✎ Edit render**. It sits above your video, so your own sound keeps playing. See [Render Lab](#render-lab).
 - **Text you edit right on the video.** Captions and titles follow the playhead as you scrub or play. Click one to change its font, size and colors under the video, drag it to move it, or double-click it to retype it. Change one caption, a few selected phrases, or all of them. Text is only added to the file when you export, so it's never stuck in a preview.
 - **Undo, redo and a full history.** Go back to any saved version of an edit.
@@ -175,6 +177,7 @@ If you already have styles of your own, updates never change or add to them.
 |---|---|
 | The browser says it can't reach the page | Run `setup\check.ps1` and install whatever it marks `[NEED]`, then start the studio again. |
 | The first import says "Downloading the speech model" | That's about 470 MB and happens once. Keep the PC online until it's done. |
+| A photo won't open (HEIC) | Most browsers can't open HEIC photos. Save it as a JPG first, then add that. |
 | Render Lab says it needs the graphics card | The browser can't use it right now. Close other tabs or turn on hardware acceleration in the browser's settings and restart it. |
 | "… isn't drawn yet" | Open the project in the studio and click **✨ Prepare renders** in the Export step, then render again. This happens when rendering from a terminal. |
 | Drawing renders stops with "Not enough disk space" | Full-size clips are large while they're kept (about 100 MB for five seconds). Free some space, or click **Clear drawn renders and effects** in ⚙ Settings; they're drawn again when needed. |
@@ -235,6 +238,7 @@ Inside your projects folder:
 | `review/` | Preview renders |
 | `final/` | Exported videos |
 | `styles/` | Your styles (a new install starts with six) |
+| `media/` | The studio's copies of photos and videos you add on top |
 | `archive/` | Videos you removed from the list (🗑 → *Remove from list*) |
 
 Your choices are saved in `studio-settings.json` next to the app. That file, and the folders above if you

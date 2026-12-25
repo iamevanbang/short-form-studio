@@ -17,10 +17,12 @@ import subprocess
 from pathlib import Path
 
 import contentskills
+import color
 import effects
 import graphics
 
 ROOT = Path(__file__).resolve().parent.parent
+import media
 import timeline
 import renders
 import settings  # noqa: E402  (the projects folder you chose)
@@ -41,6 +43,8 @@ DEFAULT_EDIT = {
     "cutPhrases": [],   # phrase ids removed entirely
     "cutWords": [],     # word indexes removed
     "zoom": {},         # {"<phrase id>": 1.15}  punch-in per phrase
+    "color": {},        # {"b", "c", "s", "w"}: brightness, contrast, saturation, warmth, -100 to 100 (scripts/color.py)
+    "clipColors": [],   # the same for one clip, instead of the whole video's
     "cropX": 0.5,       # 0 = left edge, 1 = right edge of the frame
     "cropY": 0.4,       # only matters when zoomed in
     "pauseMax": 0.35,   # longer silences between kept words get shrunk
@@ -103,7 +107,14 @@ def blurred(edit, W, H):
     return edit.get("fill") == "blur" and abs((W / H) / ratio(edit) - 1) > 0.02
 
 
-def picture(edit, info, zoom, w, h, src, out):
+def picture(edit, info, zoom, w, h, src, out, tint=None):
+    """The take's picture in the frame (framed, below), with its color settings (tint, from a segment's "color") on it."""
+    if not tint:
+        return framed(edit, info, zoom, w, h, src, out)
+    return framed(edit, info, zoom, w, h, src, f"{out}t") + f";[{out}t]{color.filters(tint, info)}[{out}]"
+
+
+def framed(edit, info, zoom, w, h, src, out):
     """ffmpeg filters from a video stream (src: "[0:v]" plus any filters ending in ",") to a w x h picture [out]:
     cropped to the frame, or (fill "blur") the whole shot fitted in, on a blurred, darkened copy that fills it."""
     W, H = info["width"], info["height"]
@@ -209,7 +220,7 @@ def crop_box(W, H, cropX, cropY, zoom, ratio=9 / 16):
 
 def build_segments(words_data, edit):
     """The clips of the video: the kept words, then the timeline's slices, removed areas and gaps."""
-    return timeline.apply(word_segments(words_data, edit), words_data["words"], edit)
+    return color.tint(timeline.apply(word_segments(words_data, edit), words_data["words"], edit), words_data["words"], edit)
 
 
 def word_segments(words_data, edit):
@@ -291,9 +302,9 @@ def render_segments(name, words_data, edit):
 
     def timed(segs):
         if not edit.get("cutRanges"):
-            return segs   # slices alone change nothing in the picture
+            return color.tint(segs, words_data["words"], edit)   # slices alone change nothing in the picture
         whole = {(s["start"], s["end"]) for s in segs}
-        segs = timeline.apply(segs, words_data["words"], edit)
+        segs = color.tint(timeline.apply(segs, words_data["words"], edit), words_data["words"], edit)
         # sound-aware cuts can reach a little past a removed clip: drop a wordless scrap the timeline doesn't show
         shown = lambda s: sum(max(0.0, min(s["end"], v["end"]) - max(s["start"], v["start"]))
                               for v in live if not v.get("gap")) >= (s["end"] - s["start"]) / 2
@@ -334,7 +345,7 @@ TEXT_ONLY = ("version", "notes", "alsoExport", "srt", "autoCuts", "captions", "c
 
 def picture_mark(edit):
     """Changes when the picture or the sound of a preview would. Kept with each preview."""
-    e = {k: v for k, v in {**DEFAULT_EDIT, **edit}.items() if k not in TEXT_ONLY}
+    e = {k: v for k, v in {**DEFAULT_EDIT, **edit}.items() if k not in TEXT_ONLY and (v or k not in ("color", "clipColors"))}
     e["graphics"] = [{k: ([{"word": x.get("word")} for x in v] if k in ("lines", "items") else v) for k, v in g.items()
                       if k not in ("dx", "dy", "look", "text", "heading")} for g in e["graphics"]]      # their sounds are in it
     return hashlib.sha1(json.dumps(e, sort_keys=True).encode()).hexdigest()
@@ -391,7 +402,7 @@ def frame_shot(name, view, t, out, drawn=None):
     if on:      # an animation covers the picture here
         pic.write_bytes(drawn)
         more, under = ["-i", str(pic)], f";[1:v]scale={fw}:{fh}[an];[pv][an]overlay=eof_action=repeat[pw];"
-    fc = (picture(edit, info, seg["zoom"], fw, fh, f"[0:v]setpts=PTS-STARTPTS+{t_out:.3f}/TB,{BLACK if seg.get('gap') else ''}", "pv")
+    fc = (picture(edit, info, seg["zoom"], fw, fh, f"[0:v]setpts=PTS-STARTPTS+{t_out:.3f}/TB,{BLACK if seg.get('gap') else ''}", "pv", seg.get("color"))
           + under + f"[{'pw' if on else 'pv'}]ass=filename='{esc(ass)}':fontsdir='{esc(FONTS)}',scale={pw}:{ph}[o]")
     try:
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{t:.3f}", "-i", str(src), *more, "-frames:v", "1",
@@ -438,7 +449,7 @@ def render(name, mode="preview", progress=None, frame=None, flat=False, text=Fal
         at += sg["end"] - sg["start"]
         f1 = max(f0 + 1, int(at * info["fps"] + 0.5))
         nf, d, f0 = f1 - f0, (f1 - f0) / info["fps"], f1
-        chains.append(picture(edit, info, sg["zoom"], out_w, out_h, f"[{n}:v]setpts=PTS-STARTPTS,fps={info['fps']},tpad=stop_mode=clone:stop=2,trim=end_frame={nf},{BLACK if sg.get('gap') else ''}", f"v{n}"))
+        chains.append(picture(edit, info, sg["zoom"], out_w, out_h, f"[{n}:v]setpts=PTS-STARTPTS,fps={info['fps']},tpad=stop_mode=clone:stop=2,trim=end_frame={nf},{BLACK if sg.get('gap') else ''}", f"v{n}", sg.get("color")))
         chains.append(
             f"[{n + k if voice != src else n}:a]asetpts=PTS-STARTPTS,{'volume=0,' if sg.get('gap') else ''}aformat=sample_rates=48000:channel_layouts=stereo,"
             f"atrim=duration={d:.6f},apad=whole_dur={d:.6f},"
@@ -448,22 +459,37 @@ def render(name, mode="preview", progress=None, frame=None, flat=False, text=Fal
     hold = 0.0 if edit.get("keepTiming") or not words_data["words"] else edit["holdSec"]  # an already-edited video has its own ending
     style = graphics.style_for(edit)
     shown = renders.ready(overlays(words_data, edit, segs, info["fps"], (out_w, out_h), flat))   # stops here if one isn't drawn yet
-    chains.append(f"{joined}concat=n={len(segs)}:v=1:a=1[{'vj' if shown else 'vc'}][ac]")
+    heard = [n for n, (it, _) in enumerate(shown) if it.get("sound")]        # videos someone added, with their sound on
+    chains.append(f"{joined}concat=n={len(segs)}:v=1:a=1[{'vj' if shown else 'vc'}][{'av' if heard else 'ac'}]")
     ass = final_out.with_suffix(".ass")
     first, under = (2 * k if voice != src else k), "vj"
     if shown:      # over the joined picture, under effects, captions and titles; the voice isn't touched
         chains.append(f"[vj]fps={info['fps']}[vk]")
         under = "vk"
     for n, (it, clip) in enumerate(shown):
+        xy, top = "", "vc" if n == len(shown) - 1 else f"vj{n}"
+        if it.get("media"):         # someone's own photo or video: read straight from its file
+            count = it["f1"] - it["f0"]
+            how, fit, x, y = media.layer(clip, it["media"]["kind"], it["media"]["rect"], (out_w, out_h), it["skip"], count, info["fps"])
+            cmd += how
+            chains.append(f"[{first + n}:v]{fit}{drawn_colors(info)}format=yuva420p,setsar=1,settb=1/90000,setpts=(N+{it['f0']}-0.25)/{info['fps']}/TB[mg{n}]")
+            chains.append(f"[{under}][mg{n}]overlay={x}:{y}:eof_action=pass:enable='between(n,{it['f0']},{it['f1'] - 1})'[{top}]")
+            under = top
+            if n in heard:
+                d, at = count / info["fps"], it["f0"] / info["fps"]
+                chains.append(f"[{first + n}:a]asetpts=PTS-STARTPTS,aformat=sample_rates=48000:channel_layouts=stereo,atrim=duration={d:.6f},"
+                              f"afade=t=in:d={FADE},afade=t=out:st={max(0, d - FADE):.3f}:d={FADE},volume={it['sound']:.3f},adelay={round(at * 1000)}:all=1[ma{n}]")
+            continue
         cmd += ["-i", str(clip)]
         # frame numbers, not seconds: f0 is the first frame it covers, f1 the first it doesn't. The quarter frame makes
         # sure frame k of the clip is there when frame f0 + k of the video is drawn, whatever the rounding.
         piece = f"trim=start_frame={it['skip']}:end_frame={it['skip'] + it['f1'] - it['f0']}," if "skip" in it else ""     # sliced
         chains.append(f"[{first + n}:v]{piece}{drawn_colors(info)}"
                       f"format={'yuva420p' if it['entry']['mode'] == 'overlay' else 'yuv420p'},setsar=1,settb=1/90000,setpts=(N+{it['f0']}-0.25)/{info['fps']}/TB[mg{n}]")
-        top = "vc" if n == len(shown) - 1 else f"vj{n}"
         chains.append(f"[{under}][mg{n}]overlay=eof_action=pass:enable='between(n,{it['f0']},{it['f1'] - 1})'[{top}]")
         under = top
+    if heard:
+        chains.append("[av]" + "".join(f"[ma{n}]" for n in heard) + f"amix=inputs={len(heard) + 1}:duration=first:normalize=0[ac]")
     events = graphics.build_events(words_data, edit, segs, style)
     burn = mode == "final" or text
     ass.write_text(graphics.events_to_ass(events if burn else [], style), encoding="utf-8")

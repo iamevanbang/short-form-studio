@@ -130,6 +130,13 @@ b-roll, an animation or a motion graphic, point them there and offer the sentenc
   sheet (`parts`, on a 1670 x 941 grid). The page cuts its small pictures from the sheets, so a new sheet needs new positions.
 - The page draws the frames. If a render or `cut.py` says one isn't drawn yet, ask the person to click ✨ Prepare renders.
 
+## Added photos and videos, and color
+
+- `edit.visuals` also holds photos and videos the person added: `media` and `fill` instead of `clip` (`scripts/media.py`). There's no
+  operation to add one: point them to **＋ Photo or video** in the Text step.
+- `set_color` changes brightness, contrast, saturation and warmth (-100 to 100) of the whole video, or of one phrase
+  (`scripts/color.py`). Small steps look best: 10 to 25 is already easy to see.
+
 ## Transitions
 
 `edit.transitions` is `{"<first word after a join>": {"t": "WhipPan", "dur": 0.5}}`; `GET /api/transitions` lists the ids. There's
