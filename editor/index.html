@@ -103,6 +103,7 @@
   #tlHead.scrub { background: #ffd34d; } #tlHead.scrub::before { border-top-color: #ffd34d; }
   #tlHead::before { content: ""; position: absolute; top: 0; left: -5px; border: 6px solid transparent; border-top: 8px solid #fff; }
   .clip.picked { outline: 2px solid #ffb84d; outline-offset: -1px; filter: brightness(1.25); }
+  .clip.cur { outline: 2px solid #ffb84d !important; outline-offset: -1px; box-shadow: 0 0 0 2px #ffb84d55, 0 0 12px #ffb84d88; filter: brightness(1.3); z-index: 2; }
   #tlInner.picking .clip.v.sel:not(.picked) { outline: 1px solid #7fb2ff66; }
   .gap { position: absolute; top: 2px; bottom: 2px; border: 1px dashed #6b7078; border-radius: 5px; background: repeating-linear-gradient(135deg, #0b0c0e 0 6px, #1a1c20 6px 12px); }
   .gap button { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; padding: 0 8px; font-size: 11px; line-height: 17px; min-height: 0; white-space: nowrap; background: var(--accent); color: #1a1408; border: 0; border-radius: 5px; font-weight: 600; cursor: pointer; }
@@ -153,7 +154,7 @@
   #labOpen { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 9px 2px 7px; margin-top: 6px; border-top: 1px solid var(--line); cursor: pointer; color: var(--dim); font-size: 11.5px; text-align: center; line-height: 1.2; } #labOpen:hover { color: var(--text); } #labOpen b { font-size: 20px; line-height: 24px; font-weight: 400; }
   #rnBox { position: absolute; display: none; z-index: 2; border: 1.5px dashed #ffb84d; box-sizing: border-box; cursor: move; touch-action: none; } #rnBox i { position: absolute; width: 14px; height: 14px; margin: -8px; background: #ffb84d; border: 1px solid #1a1408; border-radius: 3px; } #rnBox i:nth-child(1) { left: 0; top: 0; cursor: nwse-resize; } #rnBox i:nth-child(2) { left: 100%; top: 0; cursor: nesw-resize; } #rnBox i:nth-child(3) { left: 0; top: 100%; cursor: nesw-resize; } #rnBox i:nth-child(4) { left: 100%; top: 100%; cursor: nwse-resize; } #stage.playing #rnBox, #stage.rendered #rnBox, #stage.styleMode #rnBox { display: none !important; }
   #rnBar { display: none; flex-wrap: wrap; align-items: center; gap: 6px 14px; width: 100%; max-width: 780px; box-sizing: border-box; font-size: 13px; color: var(--dim); background: #17191c; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; } #rnBar.on { display: flex; } #rnBar label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; } #rnBar input { width: 96px; } #rnBar output { width: 38px; font-variant-numeric: tabular-nums; } #rnBar button { font-size: 12px; padding: 3px 8px; } #rnName { color: var(--text); max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #coBar { display: none; flex-wrap: wrap; align-items: center; gap: 6px 14px; width: 100%; max-width: 780px !important; box-sizing: border-box; font-size: 13px; color: var(--dim); background: #17191c; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; } #coBar.on { display: flex; } #coBar b { color: var(--text); } #coBar label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; } #coBar input { width: 84px; } #coBar output { width: 32px; font-variant-numeric: tabular-nums; } #coBar button { font-size: 12px; padding: 3px 8px; } #coOpen { font-size: 12px; padding: 3px 8px; margin-left: 10px; } #coOpen.on { border-color: var(--accent); }
+  #coBar { display: none; flex-wrap: wrap; align-items: center; gap: 6px 14px; width: 100%; max-width: 780px !important; box-sizing: border-box; font-size: 13px; color: var(--dim); background: #17191c; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; } #coBar.on { display: flex; } #coBar [data-co=clip] { max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #coBar b { color: var(--text); } #coBar label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; } #coBar input { width: 84px; } #coBar output { width: 32px; font-variant-numeric: tabular-nums; } #coBar button { font-size: 12px; padding: 3px 8px; } #coOpen { font-size: 12px; padding: 3px 8px; margin-left: 10px; } #coOpen.on { border-color: var(--accent); }
   .clip.t.b.cur { outline: 2px solid #ffb84d; outline-offset: -1px; } .clip.s.r { pointer-events: none; opacity: .75; }
   #brPrep { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 90; display: none; align-items: center; gap: 10px; background: #1c1f26; border: 1px solid var(--line, #333); border-radius: 10px; padding: 10px 14px; box-shadow: 0 8px 30px rgba(0,0,0,.5); font-size: 14px; }
   @media (max-width: 760px) { #labBody { grid-template-columns: 1fr; overflow-y: auto; } #labForm { overflow: visible; } #labFoot { grid-template-columns: 1fr; } #labView { min-height: 420px; } }
@@ -532,7 +533,7 @@
         <button data-view="final" title="The full-quality export">Final</button>
       </span>
     </div>
-    <div id="coBar" aria-label="Color"><b>🎨 Color</b><span class="seg"><button type="button" data-co="all" title="Color for the whole video, except clips that have their own">Whole video</button><button type="button" data-co="clip" title="Color for the clip under the playhead only. Slice the video first to change just a part">This clip</button></span>
+    <div id="coBar" aria-label="Color"><b>🎨 Color</b><span class="seg"><button type="button" data-co="all" title="Color for the whole video, except clips that have their own. Unselects what's picked on the timeline">🎬 Whole video</button><button type="button" data-co="clip"></button></span>
       <label title="Darker or brighter">Brightness <input type="range" data-cs="b" min="-100" max="100"><output></output></label><label title="Softer or stronger difference between dark and light">Contrast <input type="range" data-cs="c" min="-100" max="100"><output></output></label><label title="All the way left is black and white">Saturation <input type="range" data-cs="s" min="-100" max="100"><output></output></label><label title="Left is cooler (bluer), right is warmer (more orange)">Warmth <input type="range" data-cs="w" min="-100" max="100"><output></output></label>
       <button type="button" id="coReset">Reset</button><button type="button" id="coDone" title="Close the color sliders">Done</button><span id="coNote"></span></div>
     <div id="rnBar"><b id="rnName"></b><label title="How big it is on the video">Size <input type="range" id="rnSize" min="10" max="200"><output id="rnSizeV"></output></label><button type="button" id="rnFill" title="Back to filling the whole picture">Fill the frame</button><button type="button" id="rnFit" title="All of it, as big as fits, in the middle">Show all of it</button><button type="button" id="rnCorner" title="Small, in a corner. Click again for the next corner">Corner</button><label id="rnVolL" title="How loud this render's own sound effects are. Your voice isn't changed.">🔊 <input type="range" id="rnVol" min="0" max="200" step="5"><output id="rnVolV"></output></label><button type="button" id="rnEditBtn" title="Open it in Render Lab and say what should change">✎ Edit render</button><button type="button" id="rnDel" title="Take it off the timeline. It stays in My renders.">🗑</button></div>
@@ -547,7 +548,7 @@
       <label id="txHiL" title="Color of the word being said">Spoken word <input type="color" id="txHi"></label>
       <label title="Color of the line around the letters">Outline <input type="color" id="txEdge"></label>
     </div>
-    <div class="sliderRow" id="shapeRow"><span>Shape</span><span class="shapePick"><button data-frame="9:16" title="Vertical 1080×1920, for Reels, TikTok and Shorts. Cuts, captions and titles are kept.">▯ Vertical 9:16</button><button data-frame="16:9" title="Wide 1920×1080, for YouTube, websites and slides. Cuts, captions and titles are kept and re-placed.">▭ Wide 16:9</button><button data-frame="1:1" title="Square 1080×1080, for feed posts. Cuts, captions and titles are kept and re-placed.">◻ Square 1:1</button></span><button type="button" id="coOpen" title="Brightness, contrast, saturation and warmth, for the whole video or one clip">🎨 Color</button></div>
+    <div class="sliderRow" id="shapeRow"><span>Shape</span><span class="shapePick"><button data-frame="9:16" title="Vertical 1080×1920, for Reels, TikTok and Shorts. Cuts, captions and titles are kept.">▯ Vertical 9:16</button><button data-frame="16:9" title="Wide 1920×1080, for YouTube, websites and slides. Cuts, captions and titles are kept and re-placed.">▭ Wide 16:9</button><button data-frame="1:1" title="Square 1080×1080, for feed posts. Cuts, captions and titles are kept and re-placed.">◻ Square 1:1</button></span><button type="button" id="coOpen" title="Brightness, contrast, saturation and warmth, for what's selected on the timeline, or the whole video when nothing is">🎨 Color</button></div>
     <div class="sliderRow" id="fillRow"><span>Fill</span><span class="shapePick"><button data-fill="crop" title="Zoom the shot in until it fills the frame. Some of the picture is cut off; Framing picks which part.">✂ Crop to fit</button><button data-fill="blur" title="Show the whole shot, with a blurred copy of it filling the empty sides">◫ Blurred sides</button></span></div>
     <div class="sliderRow" id="cropRow" title="Slide to move the frame across your video"><span>Framing</span><input type="range" id="cropX" min="0" max="1" step="0.01"><span id="cropVal"></span></div>
   </section>
@@ -775,7 +776,7 @@
   </div>
   <h3>My renders</h3><div id="labStrip"></div>
 </div></div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="tint" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1"><feColorMatrix id="tintA" type="matrix"/><feColorMatrix id="tintB" type="matrix"/></filter></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="tint" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1"><feColorMatrix id="tintA" type="matrix"/><feColorMatrix id="tintB" type="matrix"/></filter><g id="tints"></g></svg>
 <div id="brPrep" role="status"><span class="spin"></span><span id="brPrepMsg"></span><button type="button" id="brPrepX">Cancel</button></div>
 <div class="modal" id="themeModal"><div class="card" style="width:min(980px,96vw)">
   <h2>Start a style from a theme</h2>
@@ -870,7 +871,7 @@ const GUIDE = {
       'Want something custom? Open <b>✎ Ask AI</b> at the bottom, write a note on the selected phrases, add a <b>📸 Screenshot</b> of the frame, then click <b>📋 Copy notes for AI</b> and paste them to your AI assistant. It works through them all at once.',
       'Click a purple tag to <b>edit</b> a graphic, or ✕ to remove it.',
       '<b>＋ Photo or video:</b> it lands at the playhead, on a lane above your video. Drag its block to move it, an end to trim it; click it to size it or put it in a corner. A video starts muted: turn up 🔊 to hear it.',
-      '<b>🎨 Color</b> (under the video): small changes look best. To change only a part, slice it off first, then choose <b>This clip</b>.',
+      '<b>🎨 Color</b> (under the video): small changes look best. Click an item on the timeline first and only that one changes; with nothing selected it\'s the whole video. To change just a part, slice it off, then click it.',
       '<b>✨ Effect:</b> click a clip on the timeline (or a phrase), then click an effect. It\'s on right away and plays by itself; click another to swap it. <b>Moments</b> (flash, glitch, whip…) are a quick hit as the clip starts; <b>looks</b> (VHS, grain, lighting…) cover all of it. On the ✨ Effects row of the timeline, drag one to move it, drag either end to make it shorter or longer, click it to change it. Use them sparingly.',
       '<b>⧓ Transition:</b> point between two clips on the timeline, click the square that appears, then click a transition. It plays right away. <b>Duration</b> sets how long it lasts. Your voice and captions don\'t move. Point at one in the list to see it on your own clips. A whip or a zoom suits a new point; a dissolve or fade suits a pause.',
       '<b>Click any word</b> for quick actions: <b>★ Emphasize</b> (bigger, in your emphasis color), <b>fix spelling</b>, <b>＋ Big stat</b> on that word, or hide captions for that phrase.',
@@ -1392,7 +1393,7 @@ const TOURS = {
     { el: '#phrases', t: 'First, select a phrase', x: 'Click the phrase (or its clip on the timeline) where a title or effect should appear. Shift-click phrases to select several.' },
     { el: '#tools', t: 'Then add something', x: '<b>＋ Hook title</b> for your opening line, <b>＋ Big stat</b> for a number, <b>＋ List</b> for steps, <b>✨ Effect</b> for a glitch, flash or look, which plays the moment you click it. Captions are already on.' },
     { el: '#addMedia', t: 'Show what you\'re talking about', x: 'Put your own photo or a second video over yours while your voice keeps playing. Fill the frame or tuck it in a corner, then drag it on the video.' },
-    { el: '#coOpen', t: 'Fix the color', x: 'Brightness, contrast, saturation and warmth, for the whole video or just the clip under the playhead. <b>Reset</b> puts it back.' },
+    { el: '#coOpen', t: 'Fix the color', x: 'Click a video clip, photo, video or render on the timeline: it lights up, and these sliders change only that one. With nothing selected they change the whole video.' },
     { el: '#stage', t: 'Change text on the video', x: 'Click a caption or title to change its font, size and colors below. Drag it to move it, double-click it to retype it.' },
     { el: '#txBar', t: 'Font, size and color', x: 'These change the text you see on the video right now. <b>Use on all captions</b> gives the whole video that look. Moved a caption? <b>Spot: all captions</b> moves them all.' },
     { el: '#fNext', t: 'Ready to see it?', x: 'Everything you added is already on the video. Watch it once from the start.', go: 'Click <b>Watch it through</b>' },
@@ -1866,7 +1867,7 @@ function openWelcome(first) {
   m.onclick = e => { if (e.target === m) done(); };
 }
 function closeProject() {
-  P = null; rnSel = null; segs = []; picked.clear(); area = null; setGap(false); showVisual(-1); showPicked(); selected.clear(); anchor = null; liveKey = ''; $('#projDel').disabled = true;
+  P = null; rnSel = vSel = null; segs = []; picked.clear(); area = null; setGap(false); showVisual(-1); showPicked(); selected.clear(); anchor = null; liveKey = ''; $('#projDel').disabled = true;
   video.pause(); video.removeAttribute('src'); video.removeAttribute('style'); video.load();
   stage.classList.remove('rendered', 'blurFill'); bgVid.pause();
   document.body.classList.add('noVideo'); document.body.classList.remove('wide', 'square'); nextShape(); fitStage();
@@ -1886,7 +1887,7 @@ function closeProject() {
 async function loadProject(name, fresh) {
   if (fresh) await saveNow();
   const { data } = await api(`/api/project?name=${encodeURIComponent(name)}`);
-  P = data; edit = data.edit; segs = data.segments; fxNew(data.fx); trShown = ''; liveKey = ''; if (fresh) { closeFx(); closeTr(); trGot.clear(); rnSel = null; } fxCur = null; txG = null; previewStale = false; if (fresh) view = 'live'; previewState(data); picked.clear(); area = null;
+  P = data; edit = data.edit; segs = data.segments; fxNew(data.fx); trShown = ''; liveKey = ''; if (fresh) { closeFx(); closeTr(); trGot.clear(); rnSel = vSel = null; } fxCur = null; txG = null; previewStale = false; if (fresh) view = 'live'; previewState(data); picked.clear(); area = null;
   $('#stageEmpty').classList.remove('on'); $('#projDel').disabled = false;
   if (fresh) resetUndo(); else lastSnap = snapOf();
   brDrop(); brShown = null; rnSig = '';
@@ -2072,7 +2073,7 @@ function renderTimeline() {
     const ph = P.phrases.find(p => p.end > sg.start + 0.01 && p.start < sg.end - 0.01) || {};
     const a = acc; acc += sg.end - sg.start;
     const z = sg.zoom >= 1.3 ? 'z2' : sg.zoom > 1 ? 'z1' : '';
-    return `<div class="clip v ${z} ${selected.has(ph.id) ? 'sel' : ''}" data-ph="${ph.id}" data-seg="${j}" style="left:${pct(a)};width:calc(${pct(sg.end - sg.start)} - 2px)" title="#${ph.id} ${esc(ph.text || '')}${sg.zoom > 1 ? ` · zoom ${sg.zoom}×` : ''} · drag a handle to trim words or bring them back">${HDL}${sg.zoom > 1 ? '🔍 ' : ''}${esc(sg.words.map(i => P.words[i].w).join(' '))}</div>`;
+    return `<div class="clip v ${z} ${selected.has(ph.id) ? 'sel' : ''}${j === vSeg() ? ' cur' : ''}" data-ph="${ph.id}" data-seg="${j}" style="left:${pct(a)};width:calc(${pct(sg.end - sg.start)} - 2px)" title="#${ph.id} ${esc(ph.text || '')}${sg.zoom > 1 ? ` · zoom ${sg.zoom}×` : ''} · drag a handle to trim words or bring them back">${HDL}${sg.zoom > 1 ? '🔍 ' : ''}${esc(sg.words.map(i => P.words[i].w).join(' '))}</div>`;
   }).join('') + trMarks(T) + gapGroups().map((g, n) => `<div class="gap" style="left:${pct(g.at)};width:calc(${pct(g.len)} - 2px)"><button data-gap="${n}" title="Close this ${g.len.toFixed(1)}s gap: every clip, text, effect, caption and sound after it moves left. Left open, it plays as black and silent">⇤${g.len / T * $('#tlInner').offsetWidth > 84 ? ' Close gap' : ''}</button></div>`).join('');
   const groups = (kind, key) => { const m = new Map(); (P.overlay || []).filter(i => i.kind === kind).forEach(i => { const k = i[key]; const g = m.get(k) || { a: i.a, b: i.b, it: i }; g.a = Math.min(g.a, i.a); g.b = Math.max(g.b, i.b); m.set(k, g); }); return [...m.entries()]; };
   $('#trT').innerHTML = groups('gfx', 'g').map(([gi, g]) => { const gr = edit.graphics[gi]; const lab = gr ? `${gr.type}: ${gLabel(gr)}` : g.it.type;
@@ -2123,6 +2124,7 @@ $('#tlInner').addEventListener('click', e => {
   const jb = e.target.closest('.join'); if (jb) { picked.clear(); area = null; showPicked(); return openTr(+jb.dataset.join); }
   const gb = e.target.closest('[data-gap]'); if (gb) return closeGaps([gapGroups()[+gb.dataset.gap]]);
   const cl = e.target.closest('.clip');
+  if (cl && !e.ctrlKey && !e.metaKey && !e.shiftKey || !cl && !e.target.closest('#ruler')) { const s = cl?.classList.contains('v') ? segs[+cl.dataset.seg] : null; vPick(s && !s.gap ? (s.start + s.end) / 2 : null); }   // the clicked one is the active one
   if (cl && (e.ctrlKey || e.metaKey || e.shiftKey)) { const k = clipKey(cl); picked.has(k) ? picked.delete(k) : picked.add(k); area = null; return showPicked(); }
   if (!e.target.closest('#ruler')) { picked = new Set(cl ? [clipKey(cl)] : []); area = null; showPicked(); }
   const vc = e.target.closest('[data-vis]'); if (vc) { const v = edit.visuals[+vc.dataset.vis], t = rnTime(v); rnPick(v.id); if (t && (headT < t.a || headT >= t.b)) seekOut(t.a + Math.min(.6, (t.b - t.a) / 2)); return; }
@@ -2370,7 +2372,7 @@ function applyTimeline(list) {  // same as apply() in scripts/timeline.py
 }
 
 // ---- 🎨 color: the same two steps on the RGB values as steps() in scripts/color.py, as an SVG filter on the video ----
-let coOn = false, coFor = 'all', coSig = '', coBarSig = '';
+let coOn = false, coSig = '', coBarSig = '';
 function colorSteps([b, c, s, w]) {
   const L = [.2126, .7152, .0722], k = 1 + s / 100 * (s > 0 ? .75 : 1), warm = [1 + .15 * w / 100, 1, 1 - .15 * w / 100], g = 1 + c / 200, o = .5 * (1 - g) + .25 * b / 100;
   return [[...[0, 1, 2].flatMap(i => [...[0, 1, 2].map(j => ((1 - k) * L[j] + (i === j ? k : 0)) * warm[i]), 0, 0]), 0, 0, 0, 1, 0], [g, 0, 0, 0, o, 0, g, 0, 0, o, 0, 0, g, 0, o, 0, 0, 0, 1, 0]];
@@ -2380,7 +2382,14 @@ function colorShow(c) {
   if (c) { const [a, b] = colorSteps(c); $('#tintA').setAttribute('values', a.join(' ')); $('#tintB').setAttribute('values', b.join(' ')); }
   video.style.filter = c ? 'url(#tint)' : ''; stage.classList.toggle('tinted', !!c);
 }
-const coClip = () => { const j = segs.findIndex(s => { const t = video.currentTime; return t >= s.start - .02 && t < s.end; }); return j >= 0 && !segs[j].gap ? j : -1; };
+function tintFor(c) {   // a filter for something drawn on top; each setting has its own
+  const id = 'tint_' + c.join('_').replaceAll('-', 'm'); if ($('#' + id)) return id; const [a, b] = colorSteps(c), box = $('#tints'); if (box.children.length > 60) box.replaceChildren();
+  box.insertAdjacentHTML('beforeend', `<filter id="${id}" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1"><feColorMatrix type="matrix" values="${a.join(' ')}"/><feColorMatrix type="matrix" values="${b.join(' ')}"/></filter>`); return id;
+}
+function coTo() {   // what the sliders change: the active thing on the timeline, else the whole video
+  const v = rnCur(); if (v) { const t = rnTime(v); return { k: 'b', v, id: v.id, name: `${rnIcon(v)} ${v.title || 'Render'}`, a: t?.a, b: t?.b }; }
+  const j = vSeg(); if (j < 0) return { k: 'all', id: '' }; const s = segs[j], a = outTime(s.start + 1e-4); return { k: 'v', j, id: j, name: `🎬 ${s.words.map(i => P.words[i].w).join(' ') || 'Clip'}`, a, b: a + s.end - s.start };
+}
 function coSpan(j) {   // the clip's stretch of the take, up to halfway into what's cut out beside it (a render's cut points move a little)
   const s = segs[j], p = segs[j - 1], n = segs[j + 1]; return [p ? (p.end + s.start) / 2 : 0, n ? (s.end + n.start) / 2 : Math.max(P.duration, s.end)].map(r3);
 }
@@ -2390,34 +2399,44 @@ function coPut(j, v) {   // v: {b, c, s, w}, or null to follow the whole video a
   for (const r of coOwn()) for (const [x, y] of subtractR([[r.from, r.to]], [[a, b]])) if (y - x > MIN_PIECE) rest.push({ ...r, from: r3(x), to: r3(y) });
   edit.clipColors = v ? [...rest, { from: a, to: b, ...v }] : rest;
 }
-const coNow = () => { const o = { b: 0, c: 0, s: 0, w: 0 }, j = coFor === 'clip' ? coClip() : -1, v = j >= 0 && coHas(j) || edit.color || {}; for (const k of CO) o[k] = coNum(v[k]) ? v[k] : 0; return o; };
-function coShow() {   // the sliders follow the playhead when they're for one clip
-  const bar = $('#coBar'), on = coOn && !!P && view === 'live'; if (bar.classList.contains('on') !== on) { bar.classList.toggle('on', on); $('#coOpen').classList.toggle('on', on); coBarSig = ''; txSig = ''; txShow(); setTimeout(fitStage, 0); }
+const coNow = (to = coTo()) => { const o = {}, v = (to.k === 'b' ? to.v.color : to.k === 'v' ? coHas(to.j) || edit.color : edit.color) || {}; for (const k of CO) o[k] = coNum(v[k]) ? v[k] : 0; return o; };
+function coShow() {
+  const bar = $('#coBar'), on = coOn && !!P && view === 'live'; if (bar.classList.contains('on') !== on) { bar.classList.toggle('on', on); $('#coOpen').classList.toggle('on', on); coBarSig = rnSig = txSig = ''; txShow(); setTimeout(fitStage, 0); }
   if (!on || coDrag) return;
-  const j = coFor === 'clip' ? coClip() : -1, own = coOwn(), v = coNow(), sig = JSON.stringify([coFor, j, v, own.length, j >= 0 && !!coHas(j)]); if (sig === coBarSig) return; coBarSig = sig;
-  bar.querySelectorAll('[data-co]').forEach(b => b.classList.toggle('on', b.dataset.co === coFor));
-  bar.querySelectorAll('[data-cs]').forEach(i => { i.value = v[i.dataset.cs]; i.disabled = coFor === 'clip' && j < 0; i.nextElementSibling.textContent = v[i.dataset.cs] > 0 ? '+' + v[i.dataset.cs] : v[i.dataset.cs]; });
-  const has = coFor === 'clip' ? j >= 0 && !!coHas(j) : CO.some(k => v[k]); $('#coReset').disabled = !has; $('#coReset').title = coFor === 'clip' ? 'This clip gets the whole video\'s color again' : 'Back to how it was filmed';
-  const n = new Set(segs.filter(s => !s.gap).map(s => own.findLast(r => r.from <= (s.start + s.end) / 2 && (s.start + s.end) / 2 < r.to)).filter(Boolean)).size;
-  $('#coNote').textContent = coFor === 'clip' ? (j < 0 ? 'Move the playhead onto a clip.' : has ? 'This clip has its own color.' : 'Same as the whole video until you move a slider.') : n ? `${n} clip${n > 1 ? 's keep their' : ' keeps its'} own color.` : '';
+  const to = coTo(), one = to.k !== 'all', own = coOwn(), v = coNow(to), mine = to.k === 'v' && !!coHas(to.j), sig = JSON.stringify([to.k, to.id, to.name, v, own.length, mine]); if (sig === coBarSig) return; coBarSig = sig;
+  bar.querySelectorAll('[data-co]').forEach(b => b.classList.toggle('on', (b.dataset.co === 'clip') === one));
+  const c = bar.querySelector('[data-co=clip]'); c.textContent = one ? to.name : 'Click an item to pick it'; c.disabled = !one; c.title = one ? `Selected on the timeline: ${to.name}` : 'Click a video clip, photo, video or render on the timeline to change only that one';
+  bar.querySelectorAll('[data-cs]').forEach(i => { i.value = v[i.dataset.cs]; i.nextElementSibling.textContent = v[i.dataset.cs] > 0 ? '+' + v[i.dataset.cs] : v[i.dataset.cs]; });
+  const has = to.k === 'v' ? mine : CO.some(k => v[k]); $('#coReset').disabled = !has; $('#coReset').title = to.k === 'v' ? 'This clip gets the whole video\'s color again' : 'Back to how it was';
+  const at = s => (s.start + s.end) / 2, n = new Set(segs.filter(s => !s.gap).map(s => own.findLast(r => r.from <= at(s) && at(s) < r.to)).filter(Boolean)).size;
+  $('#coNote').textContent = to.k === 'b' ? 'Only this one changes.' : to.k === 'v' ? (mine ? 'This clip has its own color.' : 'Same as the whole video until you move a slider.') : n ? `${n} clip${n > 1 ? 's keep their' : ' keeps its'} own color.` : 'Click an item on the timeline to change only that one.';
+}
+function coSet(to, c) {   // c: {b, c, s, w}, or null for none of its own
+  if (to.k === 'v') coPut(to.j, c); else if (to.k === 'b') { delete to.v.color; if (coClean(c)) to.v.color = c; } else edit.color = coClean(c) ? c : {};
 }
 let coDrag = false;
-$('#coOpen').onclick = () => { if (!P) return; if (view !== 'live') setView('live'); coOn = !coOn; if (coOn) { rnPick(null); closeFx(); closeTr(); } coShow(); };
+$('#coOpen').onclick = () => { if (!P) return; if (view !== 'live') setView('live'); coOn = !coOn; if (coOn) { closeFx(); closeTr(); } coShow(); };
 $('#coDone').onclick = () => { coOn = false; coShow(); };
-$('#coBar').onclick = e => { const b = e.target.closest('[data-co]'); if (b) { coFor = b.dataset.co; coShow(); } };
+$('#coBar').onclick = e => { const b = e.target.closest('[data-co]'); if (b?.dataset.co === 'all') { clearPicked(); coShow(); } };
 $('#coBar').oninput = e => {
   const k = e.target.dataset.cs; if (!k) return; const x = Math.abs(+e.target.value) < 3 ? 0 : +e.target.value; e.target.nextElementSibling.textContent = x > 0 ? '+' + x : x;
-  if (!coDrag) { coDrag = true; video.pause(); }
-  if (coFor === 'clip') { const j = coClip(); if (j < 0) return; coPut(j, { ...coNow(), [k]: x }); } else { edit.color = { ...coNow(), [k]: x }; if (!coClean(edit.color)) edit.color = {}; }
+  const to = coTo(); if (!coDrag) { coDrag = true; video.pause(); if (to.a != null && (headT < to.a - .01 || headT >= to.b)) seekOut(to.a + Math.min(.6, (to.b - to.a) / 2)); }   // show the one that changes
+  coSet(to, { ...coNow(to), [k]: x });
   segs = localSegments();
 };
 $('#coBar').onchange = $('#coBar').onpointerup = $('#coBar').onpointercancel = () => { if (coDrag) { coDrag = false; coBarSig = ''; changed(); } };
-$('#coReset').onclick = () => { if (coFor === 'clip') { const j = coClip(); if (j < 0) return; coPut(j, null); } else edit.color = {}; coBarSig = ''; changed(); toast('Color is back to how it was. Ctrl+Z undoes it.'); };
+$('#coReset').onclick = () => { coSet(coTo(), null); coBarSig = ''; changed(); toast('Color is back to how it was. Ctrl+Z undoes it.'); };
 
 // ---- what's picked: blocks (box select, Ctrl+click) or an area (the [ ] handles on the playhead); never both ----
 let picked = new Set(), area = null, headT = 0, marq = null, areaDrag = null;
 const clipKey = c => c.classList.contains('v') ? 'v' + c.dataset.seg : c.dataset.vis != null ? 'b' + c.dataset.vis : c.dataset.edit != null ? 't' + c.dataset.edit : c.dataset.fx != null ? 'f' + c.dataset.fx : c.dataset.snd != null ? 's' + c.dataset.snd : 'c' + c.dataset.ph;
+// the active thing: the video clip (vSel: a moment of the take in it) or the overlay (rnSel) clicked last. It stays marked, and 🎨 Color changes it
+let vSel = null;
+const vSeg = () => vSel == null ? -1 : segs.findIndex(s => !s.gap && s.start <= vSel && vSel < s.end);
+const activeKey = () => { const n = rnSel ? (edit?.visuals || []).findIndex(v => v.id === rnSel) : -1, j = vSeg(); return n >= 0 ? 'b' + n : j >= 0 ? 'v' + j : null; };
+function vPick(t) { vSel = t; const j = vSeg(); document.querySelectorAll('#trV .clip.v').forEach(c => c.classList.toggle('cur', +c.dataset.seg === j)); }
 function showPicked() {
+  if (vSel != null && picked.size && !picked.has('v' + vSeg())) vPick(null);   // something else was picked instead
   document.querySelectorAll('#tlInner .clip').forEach(c => c.classList.toggle('picked', picked.has(clipKey(c))));
   $('#tlInner').classList.toggle('picking', !!picked.size);
   const tot = tlTotal() || 1, a = area ? area.a : headT, b = area ? area.b : headT;
@@ -2430,7 +2449,7 @@ function showPicked() {
   $('#gapsBtn').style.display = g > 1 ? '' : 'none'; $('#gapsBtn').textContent = `⇤ Close all ${g} gaps`;
   $('#tlBar').classList.toggle('busy', !!(area || picked.size));
 }
-function clearPicked() { picked.clear(); area = null; showPicked(); }
+function clearPicked() { picked.clear(); area = null; vPick(null); if (rnSel) rnPick(null); showPicked(); }
 $('#tlPick').onclick = e => { const a = e.target.dataset.tl; if (a === 'area') removeArea(); if (a === 'del') deletePicked(); if (a === 'none') clearPicked(); };
 
 // ---- cutting on the timeline ----
@@ -2932,7 +2951,8 @@ function changed(skipUndo, stay) {
   if (view === 'final' && !stay) goLive(headT);   // the export is a finished file: edits show on the live view
   picked.clear(); area = null;
   try { segs = localSegments(); } catch (err) { console.warn('local segments', err); }
-  renderAll();
+  const on = activeKey(); if (on) picked.add(on); else vSel = null;   // the active one stays picked
+  renderAll(); showPicked();
   if (step === 4 || step === 2) renderGuide();
   dirty = true;
   clearTimeout(saveTimer);
@@ -3537,11 +3557,11 @@ function rnJoins() { let acc = 0; return [0, ...segs.map(s => acc += s.end - s.s
 // ---- the selected one: its frame on the video, and its settings under it ----
 let rnSel = null, rnSig = '', rnMove = null;
 const rnCur = () => rnSel && (edit?.visuals || []).find(v => v.id === rnSel) || null;
-function rnPick(id) { rnSel = id; rnSig = ''; document.querySelectorAll('#trB .clip').forEach(c => c.classList.toggle('cur', edit.visuals[+c.dataset.vis]?.id === id)); if (id) { closeFx(); closeTr(); coOn = false; const v = rnCur(); (isMedia(v) ? medInfo(v.media) : labClip(v.clip)).then(() => { rnSig = ''; }).catch(() => {}); } rnShow(headT); }
+function rnPick(id) { rnSel = id; rnSig = ''; document.querySelectorAll('#trB .clip').forEach(c => c.classList.toggle('cur', edit.visuals[+c.dataset.vis]?.id === id)); if (id) { vPick(null); picked = new Set([activeKey()]); showPicked(); closeFx(); closeTr(); const v = rnCur(); (isMedia(v) ? medInfo(v.media) : labClip(v.clip)).then(() => { rnSig = ''; }).catch(() => {}); } rnShow(headT); }
 function rnShow(T) {
-  const v = P && view === 'live' && step >= 2 ? rnCur() : null, t = v && rnTime(v), on = !!t && T >= t.a - 0.02 && T < t.b + 0.02, c = v && rnInfo(v), own = isMedia(v), sig = JSON.stringify([v, on, !!c, frameName()]);
+  const v = P && view === 'live' && step >= 2 ? rnCur() : null, t = v && rnTime(v), on = !!t && T >= t.a - 0.02 && T < t.b + 0.02, c = v && rnInfo(v), own = isMedia(v), sig = JSON.stringify([v, on, !!c, frameName(), coOn]);
   if (sig === rnSig) return; rnSig = sig;
-  const bar = $('#rnBar'); if (bar.classList.contains('on') !== !!v) { bar.classList.toggle('on', !!v); txSig = ''; txShow(); setTimeout(fitStage, 0); }
+  const bar = $('#rnBar'), shown = !!v && !coOn; if (bar.classList.contains('on') !== shown) { bar.classList.toggle('on', shown); txSig = ''; txShow(); setTimeout(fitStage, 0); }
   const box = $('#rnBox'); box.style.display = on ? 'block' : 'none'; if (!v) return;
   const b = v.box, [x, y, w, h] = rnRect(v).map(n => n * 100), s = own && v.fill && c ? Math.round(Math.max(w, h)) : b.scale * 100; Object.assign(box.style, { left: x + '%', top: y + '%', width: w + '%', height: h + '%' }); box.title = own ? 'Drag to move it, a corner to size it' : 'Drag to move it, a corner to size it, double-click to edit the render';
   $('#rnName').textContent = v.title || 'Render'; $('#rnSize').max = own ? 400 : 200; $('#rnSize').value = Math.round(s); $('#rnSizeV').textContent = Math.round(s) + '%'; $('#rnVolL').style.display = (own ? c?.audio : c?.sounds.length) ? '' : 'none'; $('#rnVol').max = own ? 100 : 200; $('#rnVolL').title = own ? "How loud this video's own sound is. It starts muted. Your voice isn't changed." : "How loud this render's own sound effects are. Your voice isn't changed."; $('#rnEditBtn').style.display = own ? 'none' : ''; $('#rnFit').style.display = $('#rnCorner').style.display = own ? '' : 'none'; $('#rnDel').title = own ? 'Take it off the timeline. Your own file stays where it is.' : 'Take it off the timeline. It stays in My renders.'; $('#rnVol').value = Math.round(v.volume * 100); $('#rnVolV').textContent = v.volume ? Math.round(v.volume * 100) + '%' : 'off';
@@ -3607,7 +3627,7 @@ function showVisual(T) {
     return [v, s];
   });
   for (const s of brLive.values()) if (s.own && !on.some(x => x[1] === s)) s.scene?.rest();
-  const sig = on.map(([v, s]) => [v.id, s.at, !!s.scene, s.err, v.fill, v.box.x, v.box.y, v.box.scale].join()).join(';');
+  const sig = on.map(([v, s]) => [v.id, s.at, !!s.scene, s.err, coClean(v.color), v.fill, v.box.x, v.box.y, v.box.scale].join()).join(';');
   if (sig === brShown) return; brShown = sig;
   visCan.style.display = on.length ? 'block' : 'none';
   const wait = on.find(([, s]) => !s.scene || s.at < 0); $('#visWait').style.display = wait ? 'flex' : 'none';
@@ -3615,7 +3635,7 @@ function showVisual(T) {
   if (!on.length) return;
   const [W, H] = FRAMES[frameName()].map(x => x / 2); if (visCan.width !== W || visCan.height !== H) { visCan.width = W; visCan.height = H; }
   const c = visCan.getContext('2d'); c.clearRect(0, 0, W, H);
-  for (const [v, s] of on) if (s.scene && s.at >= 0) { const [x, y, w, h] = rnRect(v); c.drawImage(s.cv, x * W, y * H, w * W, h * H); }
+  for (const [v, s] of on) if (s.scene && s.at >= 0) { const [x, y, w, h] = rnRect(v), t = coClean(v.color); c.filter = t ? `url(#${tintFor(t)})` : 'none'; c.drawImage(s.cv, x * W, y * H, w * W, h * H); c.filter = 'none'; }
 }
 // ---- drawing the full-size clips a render needs, and handing them to the studio in order ----
 let brJob = null;

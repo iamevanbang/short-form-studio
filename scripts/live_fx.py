@@ -21,6 +21,7 @@ from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import color
 import media
 import renders
 import cut
@@ -95,7 +96,7 @@ def plan(words_data, edit, segs, anims=()):
                 k = max(f0, a)
                 pieces.append([round(sg["start"], 3), round(sg["end"], 3), k - a, min(f1, b) - k, sg["zoom"], bool(sg.get("gap")), *([sg["color"]] if sg.get("color") else [])])
             over = [{"key": i["key"], "overlay": i["entry"]["mode"] == "overlay", "from": max(f0, i["f0"]) - i["f0"] + i.get("skip", 0), "at": max(f0, i["f0"]) - f0,
-                     "n": min(f1, i["f1"]) - max(f0, i["f0"]), **({"media": {**i["media"], "file": str(media.folder() / i["media"]["file"])}} if i.get("media") else {})} for i in anims if i["f0"] < f1 and i["f1"] > f0]
+                     "n": min(f1, i["f1"]) - max(f0, i["f0"]), **({"media": {**i["media"], "file": str(media.folder() / i["media"]["file"])}} if i.get("media") else {}), **({"color": i["color"]} if i.get("color") else {})} for i in anims if i["f0"] < f1 and i["f1"] > f0]
             base = {**look, "pieces": pieces, "over": over}
             fx = [s for s in spans if s[0] < f1 / fps and s[1] > f0 / fps]
             out.append({**base, "base": _sha(base), "fx": fx, "f0": f0, "n": f1 - f0, "key": _sha([VERSION, base, fx, f0])})
@@ -178,11 +179,11 @@ def base_frames(c):
             m = o["media"]
             how, fit, x, y = media.layer(m["file"], m["kind"], m["rect"], (w, h), o["from"], o["n"], fps)
             cmd += how
-            chains.append(f"[{k + i}:v]{fit}{cut.drawn_colors(info)}format=yuva420p,setsar=1,settb=1/90000,setpts=(N+{o['at']}-0.25)/{fps}/TB[a{i}]")
+            chains.append(f"[{k + i}:v]{fit}{color.layer(o.get('color'))}{cut.drawn_colors(info)}format=yuva420p,setsar=1,settb=1/90000,setpts=(N+{o['at']}-0.25)/{fps}/TB[a{i}]")
             chains.append(f"[o{i}][a{i}]overlay={x}:{y}:eof_action=pass:enable='between(n,{o['at']},{o['at'] + o['n'] - 1})'[o{i + 1}]")
             continue
         cmd += ["-i", str(renders.folder() / f"{o['key']}.mkv")]
-        chains.append(f"[{k + i}:v]trim=start_frame={o['from']}:end_frame={o['from'] + o['n']},{cut.drawn_colors(info)}"
+        chains.append(f"[{k + i}:v]trim=start_frame={o['from']}:end_frame={o['from'] + o['n']},{color.layer(o.get('color'))}{cut.drawn_colors(info)}"
                       f"format={'yuva420p' if o['overlay'] else 'yuv420p'},setsar=1,settb=1/90000,setpts=(N+{o['at']}-0.25)/{fps}/TB[a{i}]")
         chains.append(f"[o{i}][a{i}]overlay=eof_action=pass:enable='between(n,{o['at']},{o['at'] + o['n'] - 1})'[o{i + 1}]")
     chains.append(f"[o{len(c['over'])}]{cut.as_players_do(info)}[rgb]")

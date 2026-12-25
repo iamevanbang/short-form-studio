@@ -177,6 +177,17 @@ class Color(unittest.TestCase):
             for v in ([100] * 4, [-100] * 4, [100, -100, 100, -100]):
                 ff("-f", "lavfi", "-i", "color=c=gray:s=64x64:d=0.1", "-vf", color.filters(v, info), "-f", "null", "-")
 
+    def test_see_through_pictures(self):
+        v, src = [30, 20, -40, 50], (200, 80, 40)
+        mix, (k, off) = color.steps(v)
+        want = [np.clip(np.clip(np.dot(row, src) / 255, 0, 1) * k + off, 0, 1) * 255 for row in mix]
+        for alpha in (255, 128, 3):
+            raw = bytes([*src, alpha]) * 64
+            got = subprocess.run(["ffmpeg", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", "8x8", "-i", "-", "-vf", color.layer(v) + "format=rgba", "-f", "rawvideo", "-"], input=raw, capture_output=True, check=True).stdout[:4]
+            self.assertLessEqual(max(abs(got[i] - want[i]) for i in range(3)), 2, (alpha, list(got), want))
+            self.assertLessEqual(abs(got[3] - alpha), 1)
+        self.assertEqual((color.layer(None), color.layer({"b": 0}), color.layer("x")), ("", "", ""))
+
     def test_an_assistant_can_set_it(self):
         words, edit = cut.load(project("op"))
         new, said, errors = operations.run_plan({"base_version": 1, "operations": [{"op": "set_color", "warmth": 30}, {"op": "set_color", "phrase": 2, "saturation": -100}]}, words, edit)
@@ -263,7 +274,7 @@ class Page(unittest.TestCase):
 
     def open(self, name, **edit):
         project(name, **edit)
-        self.b.js(f"await loadProject({json.dumps(name)}, true); endTour(); setStep(3); if (view !== 'live') setView('live'); video.muted = true; 1")
+        self.b.js(f"await loadProject({json.dumps(name)}, true); endTour(); setStep(3); if (view !== 'live') setView('live'); video.muted = true; coOn = false; 1")
         self.wait("video.readyState >= 2")
 
     def wait(self, what, sec=40):
@@ -374,7 +385,8 @@ class Page(unittest.TestCase):
             self.at(t)
             self.b.js("sliceClip(); changed(); 1")
         self.at(3)
-        self.b.js("document.querySelector('[data-co=clip]').click(); 1")
+        self.tap("#trV .clip.v", 1)
+        self.at(3)
         self.b.js(f"{drag}('s', -100); 1")
         self.assertEqual(self.b.js("segs.map(s => s.color[2])"), [-60, -100, -60])
         spread = lambda p: float(np.abs(p.astype(int) - p.astype(int).mean(2, keepdims=True))[10:-10, 10:-10].mean())
@@ -385,12 +397,74 @@ class Page(unittest.TestCase):
         self.b.js("document.querySelector('[data-cs=w]').value = 0; " + f"{drag}('w', 0); 1")
         self.same("tinted", (1, 3, 5), 6)
         self.at(3)
+        self.assertEqual(self.b.js("[vSeg(), document.querySelectorAll('#tlInner .clip.cur').length]"), [1, 1])     # still the active one
         self.b.js("$('#coReset').click(); 1")
         self.assertEqual(self.b.js("[edit.clipColors.length, edit.color.s]"), [0, -60])
         self.b.js("document.querySelector('[data-co=all]').click(); $('#coReset').click(); 1")
         self.assertEqual(self.b.js("[edit.color, video.style.filter]")[0], {})
         time.sleep(.2)
         self.assertEqual(self.b.js("video.style.filter"), "")
+
+    def tap(self, what, n=0):
+        """A real mouse click on the n-th one."""
+        x, y = self.b.js(f"(() => {{ const r = document.querySelectorAll({json.dumps(what)})[{n}].getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }})()")
+        for t in ("mousePressed", "mouseReleased"):
+            self.b.call("Input.dispatchMouseEvent", type=t, x=x, y=y, button="left", clickCount=1)
+        time.sleep(.3)
+
+    def test_color_changes_the_active_item(self):
+        a, b = bring(photo()), bring(clip())
+        self.open("active", splits=[3.0], visuals=[item(a, at=.5, secs=1.5, fill=False), item(b, id="b00000002", at=4, secs=1.5)])
+        drag = "((k, x) => { const i = document.querySelector(`[data-cs=${k}]`); i.value = x; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); })"
+        now = lambda: self.b.js("[activeKey(), [...document.querySelectorAll('#tlInner .clip.cur')].map(clipKey).join(), document.querySelector('[data-co].on').textContent]")
+        self.b.js("$('#coOpen').click(); 1")
+        time.sleep(.3)
+        self.assertEqual(now(), [None, "", "🎬 Whole video"])
+        self.tap("#trB .clip", 0)
+        self.assertEqual(now(), ["b0", "b0", "🖼 photo one"])
+        self.assertEqual(self.b.js("['#coBar', '#rnBar'].map(x => $(x).classList.contains('on'))"), [True, False])
+        self.b.js(f"{drag}('s', -100); 1")
+        self.b.js(f"{drag}('b', 20); 1")
+        self.assertEqual(self.b.js("[edit.visuals[0].color, edit.visuals[1].color || null, edit.color, edit.clipColors]"), [{"b": 20, "c": 0, "s": -100, "w": 0}, None, {}, []])
+        self.assertEqual(now(), ["b0", "b0", "🖼 photo one"])                       # still marked after the change
+        self.tap("#trB .clip", 1)
+        self.assertEqual(self.b.js("[...document.querySelectorAll('[data-cs]')].map(i => +i.value)"), [0, 0, 0, 0])
+        self.b.js(f"{drag}('w', 90); 1")
+        self.tap("#trV .clip.v", 1)
+        self.assertEqual(now()[:2], ["v1", "v1"])
+        self.assertIn("change", now()[2])
+        self.b.js("seekOut(.2); 1")                                              # the playhead elsewhere: a slider brings it to the clip
+        time.sleep(.4)
+        self.b.js(f"{drag}('s', -100); 1")
+        time.sleep(.5)
+        self.assertGreater(self.b.js("headT"), 2.9)
+        self.assertEqual(self.b.js("[edit.color, edit.clipColors.map(r => r.from)]"), [{}, [3]])
+        self.same("active", (1, 2.5, 3.5, 5), 6)
+        self.at(1)
+        p = self.stage()
+        self.assertLess(np.ptp(rgb(p, .4, .5)), 6)                               # the photo is black and white, the video around it isn't
+        self.assertGreater(np.ptp(rgb(p, .1, .15)), 60)
+        # an effect on top draws it with its color too
+        import live_fx
+        words, edit = cut.load("active")
+        segs = cut.build_segments(words, {**edit, "effects": [{"fx": "vhs", "word": 0, "until": 3}]})
+        plan = live_fx.plan(words, {**edit, "effects": [{"fx": "vhs", "word": 0, "until": 3}]}, segs, renders.items(edit, segs, 30, (540, 960)))
+        c = next(c for c in plan if c["over"] and c["over"][0]["at"] == 0 or c["over"])
+        o = c["over"][0]
+        q = np.asarray(list(live_fx.base_frames(c))[o["at"] + 2])
+        self.assertLess(np.ptp(rgb(q, .4, .5, 4)), 6)
+        # Whole video lets go of it; Delete removes what's marked; Escape unselects
+        self.b.js("document.querySelector('[data-co=all]').click(); 1")
+        time.sleep(.2)
+        self.assertEqual(now(), [None, "", "🎬 Whole video"])
+        self.tap("#trB .clip", 0)
+        self.b.js("$('#coReset').click(); 1")
+        self.assertIsNone(self.b.js("edit.visuals[0].color || null"))
+        self.b.js("document.activeElement.blur(); document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true })); 1")
+        self.assertEqual(self.b.js("edit.visuals.map(v => v.id)"), ["b00000002"])
+        self.tap("#trV .clip.v", 0)
+        self.b.js("document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 1")
+        self.assertEqual(now()[:2], [None, ""])
 
     def test_nothing_stays_from_the_video_before(self):
         self.open("first", visuals=[item(bring(photo()), at=0, secs=6)])

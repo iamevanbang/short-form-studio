@@ -20,6 +20,7 @@ import subprocess
 import threading
 import time
 
+import color
 import contentskills
 import graphics
 import lab
@@ -33,7 +34,7 @@ MAX_ENTRIES = 60
 MIN_SEC = 0.1
 KEEP_DAYS, KEEP_BYTES = 30, 8 * 1024 ** 3
 NO_WINDOW = {"creationflags": 0x08000000} if os.name == "nt" else {}
-FIELDS = {"id", "v", "clip", "title", "at", "secs", "skip", "box", "volume", "enabled", "media", "fill"}
+FIELDS = {"id", "v", "clip", "title", "at", "secs", "skip", "box", "volume", "enabled", "media", "fill", "color"}
 
 
 class RenderError(ValueError):
@@ -63,11 +64,12 @@ def check(raw):
     full = float(clip["seconds"])
     skip = _num(raw.get("skip", 0), 0, full - MIN_SEC, "The start")
     i = raw.get("id")
+    tint = color.clean(raw.get("color"))
     return {"id": i if isinstance(i, str) and re.fullmatch(r"b[0-9a-f]{8}", i) else None, "v": VERSION, **({"media": clip["id"], "fill": raw.get("fill") is True} if own else {"clip": clip["id"]}),
             "title": str(raw.get("title") or clip["title"])[:60], "at": _num(raw.get("at", 0), 0, 1e6, "The position"),
             "secs": _num(raw.get("secs", full), MIN_SEC, full - skip, "The length"), "skip": skip,
             "box": {"x": _num(box.get("x", .5), -.5, 1.5, "x"), "y": _num(box.get("y", .5), -.5, 1.5, "y"), "scale": _num(box.get("scale", 1), .05 if own else .1, 6 if own else 2, "The size")},
-            "volume": _num(raw.get("volume", 0 if own else 1), 0, 1 if own else 2, "The volume"), "enabled": raw.get("enabled", True)}
+            "volume": _num(raw.get("volume", 0 if own else 1), 0, 1 if own else 2, "The volume"), "enabled": raw.get("enabled", True), **({"color": dict(zip(color.KEYS, tint))} if tint else {})}
 
 
 def accept(new, old):
@@ -113,14 +115,14 @@ def items(edit, segs, fps, size, strict=False):
         if "media" in v:
             it = {"file": clip["file"], "kind": clip["kind"], "rect": media.place(clip, v["box"], v["fill"], *size)}
             out.append({"n": n, "id": v["id"], "title": v["title"], "a": f0 / fps, "b": f1 / fps, "f0": f0, "f1": f1, "skip": skip, "frames": frames, "fps": fps, "w": size[0], "h": size[1],
-                        "browser": False, "entry": {"template": "media", "mode": "overlay"}, "media": it, "volume": 0, "sound": v["volume"] if clip["audio"] else 0,
+                        "browser": False, "entry": {"template": "media", "mode": "overlay"}, "media": it, "volume": 0, "sound": v["volume"] if clip["audio"] else 0, "color": color.clean(v.get("color")),
                         "key": hashlib.sha1(json.dumps([DRAWING, it, list(size), fps], sort_keys=True).encode()).hexdigest()[:24]})
             continue
         whole = v["box"] == {"x": .5, "y": .5, "scale": 1}
         entry = {"template": "render", "clip": v["clip"], "mode": "cutaway" if whole and not clip["clear"] else "overlay", "box": v["box"]}
         key = hashlib.sha1(json.dumps([DRAWING, entry, lab.mark(clip), list(size), fps, frames], sort_keys=True).encode()).hexdigest()[:24]
         out.append({"n": n, "id": v["id"], "title": v["title"], "a": f0 / fps, "b": f1 / fps, "f0": f0, "f1": f1, "skip": skip, "frames": frames, "fps": fps,
-                    "w": size[0], "h": size[1], "browser": True, "entry": entry, "volume": v["volume"], "key": key})
+                    "w": size[0], "h": size[1], "browser": True, "entry": entry, "volume": v["volume"], "color": color.clean(v.get("color")), "key": key})
     return out
 
 

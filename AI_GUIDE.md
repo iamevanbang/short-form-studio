@@ -135,7 +135,7 @@ b-roll, an animation or a motion graphic, point them there and offer the sentenc
 - `edit.visuals` also holds photos and videos the person added: `media` and `fill` instead of `clip` (`scripts/media.py`). There's no
   operation to add one: point them to **＋ Photo or video** in the Text step.
 - `set_color` changes brightness, contrast, saturation and warmth (-100 to 100) of the whole video, or of one phrase
-  (`scripts/color.py`). Small steps look best: 10 to 25 is already easy to see.
+  (`scripts/color.py`). An entry in `edit.visuals` can have its own `color`; there's no operation for that yet. Small steps look best: 10 to 25 is already easy to see.
 
 ## Transitions
 

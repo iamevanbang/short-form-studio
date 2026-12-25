@@ -1,8 +1,9 @@
-"""Brightness, contrast, saturation and warmth of the main video (not its text, renders or added photos and videos).
+"""Brightness, contrast, saturation and warmth of the main video, and of a photo, video or render on the lanes above it.
 
   edit["color"]       {"b", "c", "s", "w"}, each -100 to 100: all of the video
   edit["clipColors"]  [{"from", "to", "b", "c", "s", "w"}, ...]: one clip's own, instead of that. In seconds of the original
                       take, like slices, so it stays on the same shot whatever is cut around it
+  edit["visuals"][n]["color"]  the same four for one thing on the lanes above (layer, below)
 
 Two plain steps on the RGB values, so the page's live view (an SVG filter with the same numbers: colorSteps, tintSegs in
 editor/index.html; change both together) and FFmpeg come out the same: saturation and warmth, then contrast and brightness."""
@@ -79,3 +80,14 @@ def filters(v, info):
     two = f"rr={k:.5f}:gg={k:.5f}:bb={k:.5f}:ra={off:.5f}:ga={off:.5f}:ba={off:.5f}"        # the alpha channel is full: it carries the offset
     return (f"scale=in_color_matrix={was}:flags=accurate_rnd+full_chroma_int,format=gbrap10le,colorchannelmixer={one},colorchannelmixer={two},"
             f"scale=out_color_matrix={back}:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p" + ("" if known else ",setparams=colorspace=unknown"))
+
+
+def layer(v):
+    """FFmpeg filters for a picture that goes over the video, see-through parts and all. Empty when nothing is changed."""
+    v = v if isinstance(v, list) else clean(v)
+    if not v:
+        return ""
+    mix, (k, off) = steps(v)
+    one = ":".join(f"{a}{b}={mix[i][j]:.5f}" for i, a in enumerate("rgb") for j, b in enumerate("rgb"))
+    two = ":".join(f"{x}='clip(val*{k:.5f}+{off:.5f}*maxval,0,maxval)'" for x in "rgb")
+    return f"format=gbrap10le,colorchannelmixer={one},lutrgb={two},"
