@@ -60,8 +60,8 @@ their OK.
 6. Tell them what they start with: six ready-made styles (Futuristic is the default), 17 ContentSkills themes to make
    more from, effects, sounds and all the fonts. Give them the first steps: pick a style, **＋ Import** a clip (.MOV or
    .MP4; a long 4K phone clip can take longer than the clip itself to import), cut words, add a hook title, preview,
-   export. Also: videos and projects go to `Short Form Studio` in their user folder, finished exports to
-   `Videos\Short Form Studio`, and they can change both in ⚙ Settings once they're comfortable. If `check.ps1`
+   export. Also: videos and projects go to `Short Form Studio` in their user folder (they can
+   change that in ⚙ Settings once they're comfortable), and each export asks where to save the finished video. If `check.ps1`
    found Claude Code or Codex, tell them ✨ Ask in the studio uses it with their own account (⚙ Settings → AI
    assistant); otherwise copy & paste to any AI chat works. Never install either one for them unasked.
 

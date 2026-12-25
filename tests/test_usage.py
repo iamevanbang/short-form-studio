@@ -184,7 +184,7 @@ class Page(unittest.TestCase):
         self.b.js("AI = { ...AI, active: 'paste' }; applyAiMode(); 0")
         self.assertTrue(self.b.js("$('#useWrap').hidden"))
         # Codex, picked in Settings
-        self.b.js("window.pick = async k => { const s = (await api('/api/settings')).data; return api('/api/settings', { method: 'POST', body: JSON.stringify({ dataDir: s.dataDir, exportDir: s.exportDir, aiAssistant: k }) }); }; 0")
+        self.b.js("window.pick = async k => { const s = (await api('/api/settings')).data; return api('/api/settings', { method: 'POST', body: JSON.stringify({ dataDir: s.dataDir, aiAssistant: k }) }); }; 0")
         self.b.js("await pick('codex'); USE = null; await loadAi(); await until(() => USE); 0")
         self.assertEqual(self.text("#useBtn").strip(), "5h 1%")
         self.b.js("await pick('auto'); 0")

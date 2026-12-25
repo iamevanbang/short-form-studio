@@ -1,4 +1,4 @@
-"""Where the studio keeps your videos (the projects folder) and where finished videos go (the exports folder).
+"""Where the studio keeps your videos (the projects folder), and the folder the last export was saved in.
 
 The app itself (code, fonts, third_party) stays where it was installed. Everything made from your videos lives in
 the projects folder, chosen on first launch and changeable in ⚙ Settings. Stored in studio-settings.json next to the
@@ -41,8 +41,13 @@ def data_dir():
 
 
 def export_dir():
-    d = load().get("exportDir")
-    return Path(d) if d else Path(defaults()["exportDir"])
+    """Where the save window opens: the folder used last, else the exports folder chosen in version 1.0.3 and before
+    (its setting is left alone, for going back), else Videos."""
+    for d in (load().get("lastExportDir"), load().get("exportDir"), defaults()["exportDir"]):
+        if d and Path(d).is_dir():
+            return Path(d)
+    v = videos_folder()
+    return v if v.is_dir() else Path.home()
 
 
 def ensure_dirs():

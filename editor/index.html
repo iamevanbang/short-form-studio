@@ -488,7 +488,7 @@
   <span id="useWrap" hidden><button id="useBtn" aria-expanded="false" aria-controls="useBox"></button><div id="useBox" role="dialog" aria-label="Plan usage" hidden></div></span>
   <button id="introBtn" title="Watch the welcome video again: a quick tour of the whole studio">▶ Intro</button>
   <button id="tourBtn" title="Show the guided tips for this step again">？ Tour</button>
-  <button id="setBtn" title="Settings: where your videos and exports go, tips" aria-label="Settings">⚙</button>
+  <button id="setBtn" title="Settings: where your projects are kept, AI assistant, tips, updates" aria-label="Settings">⚙</button>
   <button id="histBtn" title="Every saved version of this edit. Go back to any of them.">🕘 History</button>
   <button id="topExport" class="primary" title="Full-quality export, checked automatically">Export</button>
 </header>
@@ -713,12 +713,6 @@
     <div class="setWarn" id="setDataWarn"></div>
     <label class="setMove" id="setMoveRow"><input type="checkbox" id="setMove" checked> <span id="setMoveTxt"></span></label>
   </div>
-  <div class="setRow">
-    <div class="setHead">🎬 Finished videos</div>
-    <div class="hint">Every export is also saved here, named after the video, ready to post.</div>
-    <div class="setPath"><input type="text" id="setExp" spellcheck="false" aria-label="Exports folder"><button id="setExpPick" title="Pick another folder for finished videos">Change…</button></div>
-    <div class="setWarn" id="setExpWarn"></div>
-  </div>
   <div class="setRow" id="setAiRow">
     <div class="setHead">🤖 AI assistant</div>
     <div class="hint">Who edits your video when you click ✨ Ask. The studio uses the AI app already on this PC, signed in with your own account: no extra subscription or API key.</div>
@@ -883,9 +877,10 @@ const GUIDE = {
       'Something off? Click any step at the top to go back. Your changes are saved as you go and show right away.',
     ], next: 'Looks great: export →' },
   5: { title: 'Export', sub: 'Step 6 of 6: full quality',
-    do: 'Click <b>Export final</b> for the full-size version (1080×1920 vertical, 1920×1080 wide or 1080×1080 square). It then gets <b>checked automatically</b> by re-transcribing it to make sure no word was clipped. Tick <b>Also export</b> to get the same video in other shapes too.',
+    do: 'Click <b>Export final</b>, choose a name and folder, and you get the full-size version (1080×1920 vertical, 1920×1080 wide or 1080×1080 square). It then gets <b>checked automatically</b> by re-transcribing it to make sure no word was clipped. Tick <b>Also export</b> to get the same video in other shapes too, or a caption file.',
     tips: [
       'A <b>green check</b> means every approved word is in the export. If it\'s red, click a problem to jump to that phrase, then fix it (often by keeping a little more around a cut).',
+      '<b>Caption file (.srt)</b> saves what you say as a text file with times, next to the video. YouTube and LinkedIn can show it as captions people switch on. The captions on your video stay either way.',
       'Upload it yourself in the app. Automated posting has gotten accounts throttled.',
       'Pick the cover frame in the app. A frame from your hook title works well.',
     ], next: null },
@@ -897,7 +892,7 @@ function renderGuide() {
   if (step === 1) extra = `<div class="row"><button class="primary" onclick="openImport()">＋ Import video</button></div>`;
   if (step === 2 && P) extra = cleanReviewHtml();
   if (step === 4) extra = `<div class="row"><button class="primary" id="gPlay" title="Play your video from the start">▶ Play from the start</button><button id="gRender" title="Optional: makes a low-res file with the voice cleanup, loudness and sound effects mixed in, as in the export. You don't need it to see your edit.">🔊 ${previewStale && P && P.renders.preview ? 'Update the final sound (you made changes)' : 'Hear the final sound'}</button>${P && P.renders.preview ? '<button onclick="setView(\'preview\', true, true)" title="Play the last low-res file you made">Play it again</button>' : ''}</div>`;
-  if (step === 5) extra = `<div class="row"><button class="primary" id="gExport" title="Full quality in this video's shape, plus any shapes ticked under Also export. Checked automatically.">Export final</button>${P && ((edit.visuals || []).length || Object.keys(edit.transitions || {}).length) ? '<button id="gPrep" title="Draw every render and transition for the preview and all export shapes now. Export does this by itself; use it before a command-line render.">✨ Prepare renders</button>' : ''}${P && P.renders.final ? '<button onclick="setView(\'final\', true, true)" title="Watch the last full-quality export">Watch final</button><button id="gReveal" title="Open the folder with your exported video">Show in folder</button>' : ''}</div>${P ? alsoExportHtml() : ''}<div id="check"></div>`;
+  if (step === 5) extra = `<div class="row"><button class="primary" id="gExport" title="Choose where to save it, then it's exported in full quality, plus anything ticked under Also export. Checked automatically.">Export final</button>${P && ((edit.visuals || []).length || Object.keys(edit.transitions || {}).length) ? '<button id="gPrep" title="Draw every render and transition for the preview and all export shapes now. Export does this by itself; use it before a command-line render.">✨ Prepare renders</button>' : ''}${P && P.renders.final ? '<button onclick="setView(\'final\', true, true)" title="Watch the last full-quality export">Watch final</button><button id="gReveal" title="Open the folder with your exported video">Show in folder</button>' : ''}</div>${P ? alsoExportHtml() : ''}<div id="check"></div>`;
   $('#guide').innerHTML = `
     <h2>${g.title} <span class="sub">${g.sub}</span></h2>
     <p class="do">${g.do}</p>
@@ -918,6 +913,7 @@ function renderGuide() {
   document.querySelectorAll('[data-also]').forEach(c => c.onchange = () => {
     edit.alsoExport = [...document.querySelectorAll('[data-also]:checked')].map(x => x.dataset.also); changed(false, true);
   });
+  $('#alsoSrt') && ($('#alsoSrt').onchange = e => { edit.srt = e.target.checked; changed(false, true); });
   if (step === 5 && P) renderCheck();
   updateRenderButtons(lastJobState === 'running' || lastJobState === 'checking');
 }
@@ -1358,7 +1354,7 @@ const TOURS = {
     { t: 'Welcome to Short Form Studio 👋', x: 'This takes your talking-head take from raw video to a finished short. Bubbles like this will point out what to do the first time you reach each step.' },
     { el: '#steps', t: 'Six steps, top to bottom', x: '<b>Style</b> (your look) → <b>Import</b> → <b>Words</b> (cut the script) → <b>Text</b> (titles, captions, effects) → <b>Preview</b> → <b>Export</b>. A ✓ appears as you finish each one.' },
     { el: '#project', t: 'Your videos', x: 'Videos you\'ve imported are listed here. Nothing opens until you pick one, so you always start clean.' },
-    { el: '#setBtn', t: 'Settings, whenever you\'re ready', x: 'Your videos and exports go to suggested folders for now. Once you\'re comfortable, click <b>⚙</b> to choose your own, or to turn these tips off.' },
+    { el: '#setBtn', t: 'Settings, whenever you\'re ready', x: 'Your projects are kept in a suggested folder for now. Once you\'re comfortable, click <b>⚙</b> to choose your own, or to turn these tips off.' },
     { el: '#importBtn', t: 'Start here', x: 'Bring in the video you just filmed.', go: 'Click <b>＋ Import</b>' },
   ],
   import: [
@@ -1396,7 +1392,7 @@ const TOURS = {
     { el: '#fNext', t: 'Looks great?', x: 'Watch it with sound all the way through, then export.', go: 'Click <b>Looks great: export</b>' },
   ],
   5: [
-    { el: '#gExport', t: 'Export the final', x: 'Full quality in your video\'s shape (1080×1920, 1920×1080 or 1080×1080), plus any shapes ticked under Also export. It takes a few minutes per shape.', go: 'Click <b>Export final</b>' },
+    { el: '#gExport', t: 'Export the final', x: 'Full quality in your video\'s shape (1080×1920, 1920×1080 or 1080×1080), plus anything ticked under Also export. It asks where to save first, then takes a few minutes per shape.', go: 'Click <b>Export final</b>' },
     { el: '#check', t: 'Checked for you', x: 'When it\'s done, every word is checked against your script. Then click <b>Show in folder</b> and upload it to your app. 🎉' },
   ],
 };
@@ -1536,15 +1532,14 @@ $('#projDel').onclick = openDelete;
 
 // ================= loading =================
 // The studio opens with nothing loaded: a video opens only when you pick it (or right after you import it).
-// ================= ⚙ Settings: where your videos and exports go =================
+// ================= ⚙ Settings: where your projects are kept =================
 // Suggested folders are used until the person picks their own here (nothing pops up on launch).
 let SET = null;
 const syncedPath = p => /onedrive|dropbox|google ?drive|icloud/i.test(p || '');
 const SYNC_WARN = 'This folder syncs to the cloud: big video files will upload, and syncing can lock files while the studio works. A folder outside it is better.';
 function setWarnings() {
-  const d = $('#setData').value.trim(), x = $('#setExp').value.trim();
+  const d = $('#setData').value.trim();
   $('#setDataWarn').textContent = syncedPath(d) ? '⚠ ' + SYNC_WARN : '';
-  $('#setExpWarn').textContent = syncedPath(x) ? '⚠ This folder syncs to the cloud. Fine if you want your finished videos backed up.' : '';
   const n = SET.projects, changing = d && d.toLowerCase() !== SET.dataDir.toLowerCase();
   $('#setMoveRow').style.display = n && changing ? '' : 'none';
   $('#setMoveTxt').textContent = `Move my ${n} video${n > 1 ? 's' : ''} there (from ${SET.dataDir})`;
@@ -1555,10 +1550,9 @@ async function openSettings(first = false) {
   SET = (await api('/api/settings')).data;
   const m = $('#setModal');
   m.dataset.first = first ? '1' : '';
-  $('#setTitle').textContent = first ? 'Welcome! Where should things go?' : 'Settings';
-  $('#setIntro').textContent = first ? 'Pick where Short Form Studio keeps your videos and where finished videos go. You can change these any time in ⚙ Settings.' : '';
+  $('#setTitle').textContent = first ? 'Welcome! Where should your projects go?' : 'Settings';
+  $('#setIntro').textContent = first ? 'Pick where Short Form Studio keeps your videos. You can change it any time in ⚙ Settings. Each export asks where to save.' : '';
   $('#setData').value = SET.configured ? SET.dataDir : SET.defaults.dataDir;
-  $('#setExp').value = SET.exportDir || SET.defaults.exportDir;
   $('#setMove').checked = true;
   $('#setTips').checked = localStorage.getItem('tourOff') !== '1';
   $('#setUpd').checked = localStorage.getItem('updOff') !== '1'; $('#setUpdMsg').textContent = ''; showVersion();
@@ -1583,12 +1577,11 @@ async function pickInto(input, title) {
   if (data && data.path) { input.value = data.path; setWarnings(); }
 }
 $('#setDataPick').onclick = () => pickInto($('#setData'), 'Choose the folder for your projects');
-$('#setExpPick').onclick = () => pickInto($('#setExp'), 'Choose the folder for finished videos');
-$('#setData').oninput = $('#setExp').oninput = setWarnings;
+$('#setData').oninput = setWarnings;
 $('#setCancel').onclick = () => closeSettings(false);
 $('#setModal').addEventListener('click', e => { if (e.target === $('#setModal') && !$('#setModal').dataset.first) closeSettings(false); });
 $('#setSave').onclick = async () => {
-  const body = { dataDir: $('#setData').value.trim(), exportDir: $('#setExp').value.trim(), move: $('#setMoveRow').style.display !== 'none' && $('#setMove').checked,
+  const body = { dataDir: $('#setData').value.trim(), move: $('#setMoveRow').style.display !== 'none' && $('#setMove').checked,
                  aiAssistant: (document.querySelector('input[name=aiPick]:checked') || {}).value };
   if (!$('#setModal').dataset.first) { if ($('#setTips').checked) localStorage.removeItem('tourOff'); else localStorage.setItem('tourOff', '1'); }
   if (!$('#setModal').dataset.first) { if ($('#setUpd').checked) localStorage.removeItem('updOff'); else localStorage.setItem('updOff', '1'); }
@@ -1914,8 +1907,9 @@ const shapesDiffer = () => !!P && Math.abs(P.video.width / P.video.height / fram
 const blurFill = () => shapesDiffer() && edit.fill === 'blur';
 function alsoExportHtml() {
   const others = Object.keys(FRAMES).filter(f => f !== frameName()), on = edit.alsoExport || [];
-  return `<div id="alsoRow" title="The final export also makes these shapes from the same edit, each its own file (named like “${esc(P.name)} (wide).mp4”)">Also export:
-    ${others.map(f => `<label><input type="checkbox" data-also="${f}" ${on.includes(f) ? 'checked' : ''}> ${FRAME_LABEL[f]}</label>`).join('')}</div>`;
+  return `<div id="alsoRow" title="The final export also makes these from the same edit, each its own file saved next to the video (named like “${esc(P.name)} (wide).mp4”)">Also export:
+    ${others.map(f => `<label><input type="checkbox" data-also="${f}" ${on.includes(f) ? 'checked' : ''}> ${FRAME_LABEL[f]}</label>`).join('')}
+    <label title="What's said in the video as a text file with times, saved next to it. YouTube, LinkedIn and others can show it as captions people switch on. Your captions on the video stay as they are."><input type="checkbox" id="alsoSrt" ${edit.srt ? 'checked' : ''}> Caption file (.srt)</label></div>`;
 }
 // the pixel size the server's overlay and layouts are in (the style it sent), else the edit's frame
 const frameWH = () => (P && P.style && P.style.frameSize) || FRAMES[frameName()];
@@ -3515,8 +3509,12 @@ function showVisual(T) {
 let brJob = null;
 function brProgress(html, cancel) { const p = $('#brPrep'); p.style.display = html ? 'flex' : 'none'; if (html) { $('#brPrepMsg').innerHTML = html; $('#brPrepX').style.display = cancel ? '' : 'none'; } }
 async function prepareAnimations(mode, flat = false) {  // true when every clip is there
+  if (brJob && brJob.mode === 'live' && mode !== 'live') {   // drawing for the live view, which starts by itself: a render or export waits its turn
+    const first = brJob, was = P.name; while (brJob === first) await new Promise(r => setTimeout(r, 100));
+    if (first.cancelled || !P || P.name !== was) return false;
+  }
   if (brJob) { toast('Renders are already being prepared.'); return false; }
-  const job = brJob = { cancelled: false, token: '' }, name = P.name, nm = `name=${encodeURIComponent(name)}`; updateRenderButtons(true);
+  const job = brJob = { cancelled: false, token: '', mode }, name = P.name, nm = `name=${encodeURIComponent(name)}`; updateRenderButtons(true);
   $('#brPrepX').onclick = () => { job.cancelled = true; };
   const post = (u, body) => api(u, { method: 'POST', body, again: true });
   try {
@@ -3905,13 +3903,13 @@ function setView(v, picked = false, play = false) {
 }
 document.querySelectorAll('#views button').forEach(b => b.onclick = () => setView(b.dataset.view, true));
 
-async function startRender(mode) {
+async function startRender(mode, picked = false) {   // picked: a final export, saved where the save window said
   if (!P) return;
   if (dirty || saving) { clearTimeout(saveTimer); await save(); }
   let flat = false, r = null;
   for (let go = 0; go < 3; go++) {   // the animations' clips first; again only if the edit changed meanwhile
     if ((edit.visuals || []).length || Object.keys(edit.transitions || {}).length) { const p = await prepareAnimations(mode, flat); if (!p || !P) return; flat = flat || p === 'flat'; }
-    r = await api(`/api/render?${q()}&mode=${mode}${flat ? '&flat=1' : ''}`, { method: 'POST' });
+    r = await api(`/api/render?${q()}&mode=${mode}${flat ? '&flat=1' : ''}${picked ? '&picked=1' : ''}`, { method: 'POST' });
     if (!r.data.needsAnimations) break;
   }
   const { ok, data } = r;
@@ -3919,14 +3917,32 @@ async function startRender(mode) {
   lastJobState = 'running'; updateRenderButtons(true);
   status(mode === 'final' ? 'Exporting final…' : 'Rendering preview…');
 }
-function exportFinal() {
+let choosing = false;
+async function exportFinal() {
+  if (!P || choosing) return;
   const g = gapGroups().length;
   if (g && !confirm(`The timeline still has ${g} open gap${g > 1 ? 's' : ''}, which will be black and silent in the video. Export anyway?\n\nTo close ${g > 1 ? 'them' : 'it'}, press Cancel and click ⇤ on the timeline.`)) return;
   if (edit.notes.some(n => n.status === 'open') && !confirm('Some notes are still waiting for your AI assistant. Export anyway?')) return;
-  startRender('final');
+  choosing = true; updateRenderButtons(false);
+  const name = P.name;
+  try { if (await chooseWhere() && P && P.name === name) await startRender('final', true); }
+  finally { choosing = false; if (lastJobState !== 'running') updateRenderButtons(false); }
+}
+async function chooseWhere() {   // the computer's own Save window, before anything is rendered
+  await flushSave();
+  status('Choose where to save it…'); toast('Pick a name and folder in the window that opened.');
+  let { data } = await api(`/api/pick-save?${q()}`, { method: 'POST' }).catch(() => ({ data: { ok: false, error: 'The studio stopped answering.' } }));
+  status('');
+  if (data.noWindow && confirm(`${data.error} Save it in ${data.folder} instead?`)) data = (await api(`/api/pick-save?${q()}&auto=1`, { method: 'POST' })).data;
+  else if (data.noWindow) return false;
+  if (!data.ok) { toast(data.error || "The save window didn't open.", 8000); return false; }
+  if (data.cancelled) { toast('Cancelled. Nothing was exported.'); return false; }
+  const old = data.replaces || [];
+  if (old.length && !confirm(`${old.length > 1 ? 'These files are' : 'This file is'} already in that folder and will be replaced too:\n\n${old.join('\n')}\n\nReplace ${old.length > 1 ? 'them' : 'it'}?`)) { toast('Cancelled. Nothing was exported.'); return false; }
+  return true;
 }
 function updateRenderButtons(busy) {
-  ['#gRender', '#gExport'].forEach(s => { const b = $(s); if (b) b.disabled = !!busy; });
+  ['#gRender', '#gExport'].forEach(s => { const b = $(s); if (b) b.disabled = !!busy || (choosing && s === '#gExport'); });
   for (const m of ['preview', 'final']) {
     const b = document.querySelector(`[data-view="${m}"]`);
     b.style.opacity = P && P.renders[m] ? '' : '.45';
@@ -4129,8 +4145,8 @@ setInterval(async () => {
       await loadProject(P.name, false);
       const c = job.check;
       status(job.mode === 'final' ? (c && c.passed ? 'Final exported · check passed' : 'Final exported · check needs a look') : 'Preview ready');
-      if (job.mode === 'final' && job.exported) setTimeout(() => toast(`Saved to ${job.exported}` + (job.shapes && job.shapes.length ? `, plus ${job.shapes.length} more shape${job.shapes.length > 1 ? 's' : ''}` : '')), 3500);
-      if (job.mode === 'final' && job.exportError) setTimeout(() => toast(job.exportError), 3500);
+      if (job.mode === 'final' && job.exported) setTimeout(() => toast(`Saved to ${job.exported}` + (job.shapes && job.shapes.length ? `, plus ${job.shapes.length} more shape${job.shapes.length > 1 ? 's' : ''}` : '') + (job.srt ? `${job.shapes && job.shapes.length ? ' and' : ', plus'} a caption file` : '') + (job.srtNote ? `. ${job.srtNote}` : ''), 8000), 3500);
+      if (job.mode === 'final' && job.exportError) setTimeout(() => toast(job.exportError, 15000), 3500);
       toast(job.mode === 'final' ? (c && c.expected_words === 0 ? 'Exported.' : c && c.passed ? 'Exported, and every approved word checks out.' : 'Exported, but some words may be clipped. See the check in the Export step.') : 'Preview ready. Press Play.');
       setStep(job.mode === 'final' ? 5 : 4);
       setView(job.mode);

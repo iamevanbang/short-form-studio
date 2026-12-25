@@ -41,6 +41,7 @@ import operations  # noqa: E402
 import assistants  # noqa: E402
 import updater  # noqa: E402
 import usage  # noqa: E402
+import srt  # noqa: E402
 import shutil  # noqa: E402
 import settings  # noqa: E402
 from urllib.parse import unquote  # noqa: E402
@@ -642,10 +643,10 @@ def run_import(name, src, prompt, keep_timing=False, frame="auto"):
 
 
 def settings_payload():
-    d, e = settings.data_dir(), settings.export_dir()
-    return {"configured": settings.configured(), "dataDir": str(d), "exportDir": str(e) if e else "",
+    d = settings.data_dir()
+    return {"configured": settings.configured(), "dataDir": str(d),
             "defaults": settings.defaults(), "appDir": str(settings.APP),
-            "dataSynced": settings.synced(d), "exportSynced": settings.synced(e) if e else False,
+            "dataSynced": settings.synced(d),
             "projects": len(settings.existing_projects(d)), "appProjects": len(settings.existing_projects(settings.APP)),
             "ai": assistants.status(settings.load().get("aiAssistant", "auto"))}
 
@@ -663,16 +664,94 @@ def pick_folder(initial, title):
     return str(Path(r.stdout.strip())) if r.stdout.strip() else None
 
 
-def export_copy(name, frame=None):
-    """A finished export also goes to your exports folder, named after the video
-    (another shape: "<name> (wide).mp4", "(square)", "(vertical)")."""
-    e = settings.export_dir()
-    if not e:
+EXPORT_TO = {}                       # name -> where the person chose to save the next export
+SAVE_WINDOW = threading.Lock()      # one save window at a time
+
+
+def saved_note(name):
+    """Remembers where this video's last export was saved (goes with the project when it's archived or deleted)."""
+    return cut.paths(name)["final"].with_suffix(".saved.json")
+
+
+def last_saved(name):
+    try:
+        return Path(json.loads(saved_note(name).read_text(encoding="utf-8"))["path"])
+    except (OSError, ValueError, KeyError, TypeError):
         return None
-    e.mkdir(parents=True, exist_ok=True)
-    dst = e / (f"{name} ({graphics.FRAME_NAMES[frame]}).mp4" if frame else f"{name}.mp4")
-    shutil.copy2(cut.shape_path(name, frame) if frame else cut.paths(name)["final"], dst)
+
+
+def pick_save(folder, file):
+    """The system's own "Save as" window (it asks before replacing a file). None when it's cancelled; OSError when it can't open.
+    Answers in plain ASCII JSON, so a folder name in any language comes through."""
+    if os.environ.get("SFS_TEST_SAVE"):           # tests: the answer is in this file, no window
+        return json.loads(Path(os.environ["SFS_TEST_SAVE"]).read_text(encoding="utf-8"))
+    code = ("import sys, json, tkinter as tk\nfrom tkinter import filedialog\n"
+            "try:\n import ctypes; ctypes.windll.shcore.SetProcessDpiAwareness(1)\nexcept Exception: pass\n"
+            "r = tk.Tk(); r.withdraw(); r.attributes('-topmost', True); r.focus_force()\n"
+            "p = filedialog.asksaveasfilename(initialdir=sys.argv[1], initialfile=sys.argv[2], title='Save your video', defaultextension='.mp4', "
+            "filetypes=[('MP4 video', '*.mp4')], parent=r)\n"
+            "print(json.dumps(p or None))")
+    py = Path(sys.executable)
+    py = py.with_name("python.exe") if py.name.lower() == "pythonw.exe" and py.with_name("python.exe").exists() else py
+    r = subprocess.run([str(py), "-c", code, str(folder), file], capture_output=True, text=True, creationflags=0x08000000 if os.name == "nt" else 0)
+    try:
+        return json.loads(r.stdout)
+    except ValueError:
+        raise OSError("The save window couldn't open.")
+
+
+def beside(path, frame):
+    """Another shape is saved next to the video: "<its name> (wide).mp4", "(square)", "(vertical)"."""
+    return path.with_name(f"{path.stem} ({graphics.FRAME_NAMES[frame]}).mp4")
+
+
+def choose_export(name, ready_made=False):
+    """Ask where to save the next export. ready_made: no window, a free name in the usual folder."""
+    was, folder, file = last_saved(name), settings.export_dir(), f"{name}.mp4"
+    if was and was.name:
+        file = was.name
+    if ready_made:
+        n = 1
+        while (path := folder / (file if n == 1 else f"{Path(file).stem} ({n}).mp4")).exists():
+            n += 1
+        picked = path
+    else:
+        got = pick_save(folder, file)
+        if not got:
+            return {"ok": True, "cancelled": True}
+        picked = Path(got)
+        path = picked if picked.suffix.lower() == ".mp4" else picked.with_name(picked.name + ".mp4")
+    if not path.is_absolute() or not path.parent.is_dir():
+        return {"ok": False, "error": "That folder isn't there any more. Pick another one."}
+    try:
+        probe = path.parent / f".sfs-write-test-{os.getpid()}"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+    except OSError as e:
+        return {"ok": False, "error": f"Can't save in {path.parent}: {e.strerror or e}. Pick another folder."}
+    _, edit = cut.load(name)
+    also = [beside(path, f) for f in extra_frames(edit)] + ([path.with_suffix(".srt")] if edit.get("srt") else [])
+    EXPORT_TO[name] = path
+    # the window asked about the video itself; the page asks about anything else that would be replaced
+    return {"ok": True, "path": str(path), "replaces": [f.name for f in ([path] if path != picked else []) + also if f.exists()]}
+
+
+def save_to(src, dst):
+    """Copy a finished file to where the person wants it. The old one there is only replaced by a complete copy."""
+    if dst.exists() and os.path.samefile(src, dst):
+        return str(dst)
+    tmp = dst.with_name(f"{dst.name}.{os.getpid()}.part")
+    try:
+        shutil.copy2(src, tmp)
+        os.replace(tmp, dst)
+    finally:
+        tmp.unlink(missing_ok=True)
     return str(dst)
+
+
+def save_failed(path, e):
+    why = "it's open in another program" if isinstance(e, PermissionError) else e.strerror or e
+    return f"Couldn't save {path.name}: {why}. The export itself worked and is kept: close that program or pick another place, then use Show in folder to copy it."
 
 
 def extra_frames(edit):
@@ -709,26 +788,46 @@ def clips_manifest(name, mode, flat=False):
     return todo
 
 
-def run_job(name, mode, flat=False):
+def run_job(name, mode, flat=False, to=None):
+    """to: where the person chose to save a final export (None, e.g. for an AI or a script: it stays in the projects folder)."""
     job = JOBS[name] = {"mode": mode, "progress": 0.0, "state": "running", "message": ""}
     try:
-        extra = extra_frames(cut.load(name)[1]) if mode == "final" else []
+        words, edit = cut.load(name)
+        extra = extra_frames(edit) if mode == "final" else []
+        captions = srt.build(words, edit, cut.render_segments(name, words, edit)) if mode == "final" and edit.get("srt") else None
         n = 1 + len(extra)   # each shape gets an equal share of the progress bar
         cut.render(name, mode, lambda f: job.__setitem__("progress", f / n), flat=flat)
         if mode == "final":
-            try:
-                job["exported"] = export_copy(name)
-            except OSError as e:
-                job["exportError"] = f"Couldn't copy it to your exports folder: {e}"
+            mine = cut.paths(name)["final"]
+            saved_note(name).unlink(missing_ok=True)
+            if captions:
+                mine.with_suffix(".srt").write_text(captions, encoding="utf-8")
+            else:
+                mine.with_suffix(".srt").unlink(missing_ok=True)      # one from an earlier export would be wrong now
+            if to:
+                try:
+                    job["exported"] = save_to(mine, to)
+                    saved_note(name).write_text(json.dumps({"path": str(to)}), encoding="utf-8")
+                    settings.save({"lastExportDir": str(to.parent)})
+                except OSError as e:
+                    job["exportError"] = save_failed(to, e)
+            if captions == "":
+                job["srtNote"] = "No caption file: nobody speaks in this video."
+            elif captions and to:
+                try:
+                    job["srt"] = save_to(mine.with_suffix(".srt"), to.with_suffix(".srt"))
+                except OSError as e:
+                    job["exportError"] = save_failed(to.with_suffix(".srt"), e)
             job["shapes"] = []
             for i, fr in enumerate(extra, 1):   # the other shapes first, so a word check that can't run stops nothing
                 job["message"] = f"Exporting the {graphics.FRAME_NAMES[fr]} version"
                 cut.render(name, "final", lambda f, i=i: job.__setitem__("progress", (i + f) / n), fr, flat)
                 shape = {"frame": fr, "path": str(cut.shape_path(name, fr))}
-                try:
-                    shape["exported"] = export_copy(name, fr)
-                except OSError as e:
-                    job["exportError"] = f"Couldn't copy it to your exports folder: {e}"
+                if to:
+                    try:
+                        shape["exported"] = save_to(cut.shape_path(name, fr), beside(to, fr))
+                    except OSError as e:
+                        job["exportError"] = save_failed(beside(to, fr), e)
                 job["shapes"].append(shape)
             job.update(state="checking", progress=1.0, message="")
             job["check"] = check_final.check(name)
@@ -1110,18 +1209,17 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/api/settings":
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             busy = [n for n, j in {**JOBS, **IMPORTS}.items() if (j or {}).get("state") in ("running", "checking")]
-            new_data, new_exp = (body.get("dataDir") or "").strip(), (body.get("exportDir") or "").strip()
-            for label, f in (("Projects", new_data), ("Exports", new_exp)):
-                why = settings.check_folder(f) if f else f"Choose a folder for {label.lower()}."
-                if why:
-                    return self.send_json({"error": f"{label} folder: {why}"}, 400)
+            new_data = (body.get("dataDir") or "").strip()
+            why = settings.check_folder(new_data) if new_data else "Choose a folder for projects."
+            if why:
+                return self.send_json({"error": f"Projects folder: {why}"}, 400)
             old = settings.data_dir()
             moving = body.get("move") and Path(new_data).resolve() != old.resolve()
             if moving and busy:
                 return self.send_json({"error": "Wait for the render or import to finish, then move your videos."}, 409)
             moved = settings.move_data(old, new_data) if moving else 0
             ai = body.get("aiAssistant")
-            settings.save({"dataDir": new_data, "exportDir": new_exp,
+            settings.save({"dataDir": new_data,
                            "aiAssistant": ai if ai in assistants.CHOICES else None})
             return self.send_json({**settings_payload(), "moved": moved})
         if u.path == "/api/import":
@@ -1313,17 +1411,33 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"ok": True})
         if u.path == "/api/reveal":
             f = cut.paths(name)["final"]
-            if settings.export_dir() and (settings.export_dir() / f"{name}.mp4").exists():
-                f = settings.export_dir() / f"{name}.mp4"
+            # where it was saved, or (exported by version 1.0.3 or before) its copy in the exports folder of that time
+            old = Path(settings.load().get("exportDir") or settings.defaults()["exportDir"]) / f"{name}.mp4"
+            f = next((x for x in (last_saved(name), old if not last_saved(name) else None) if x and x.exists()), f)
             import subprocess
             subprocess.Popen(["explorer", "/select,", str(f)] if f.exists() else ["explorer", str(f.parent)])
             return self.send_json({"ok": True})
+        if u.path == "/api/pick-save":     # Export: ask where to save it, before anything is rendered
+            if (JOBS.get(name) or {}).get("state") in ("running", "checking"):
+                return self.send_json({"ok": False, "error": "This video is already rendering. Wait for it to finish."}, 409)
+            if not SAVE_WINDOW.acquire(blocking=False):
+                return self.send_json({"ok": False, "error": "A save window is already open. It may be behind this one."}, 409)
+            try:
+                EXPORT_TO.pop(name, None)
+                return self.send_json(choose_export(name, q.get("auto", ["0"])[0] == "1"))
+            except OSError as e:
+                return self.send_json({"ok": False, "error": str(e), "noWindow": True, "folder": str(settings.export_dir())}, 500)
+            finally:
+                SAVE_WINDOW.release()
         if u.path == "/api/render":
             mode = q.get("mode", ["preview"])[0]
             job = JOBS.get(name)
             if job and job["state"] in ("running", "checking"):
                 return self.send_json({"error": "already rendering"}, 409)
             flat = q.get("flat", ["0"])[0] == "1"
+            picked = mode == "final" and q.get("picked", ["0"])[0] == "1"
+            if picked and name not in EXPORT_TO:
+                return self.send_json({"error": "Click Export again to choose where to save it."}, 409)
             try:
                 missing = [i for i in clips_manifest(name, mode, flat) if not i["ready"]]
             except Exception as e:
@@ -1332,7 +1446,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": str(renders.Missing(missing)), "needsAnimations": len(missing)}, 409)
             if mode == "final":
                 snapshot(name, cut.load(name)[1], "Exported final")
-            threading.Thread(target=run_job, args=(name, mode, flat), daemon=True).start()
+            threading.Thread(target=run_job, args=(name, mode, flat, EXPORT_TO.pop(name) if picked else None), daemon=True).start()
             return self.send_json({"started": mode})
         self.send_json({"error": "not found"}, 404)
 

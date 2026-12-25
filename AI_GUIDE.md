@@ -13,8 +13,8 @@ the person's computer. No AI assistant is needed for normal editing.
 
 ## Projects
 
-- Project data lives in the folder chosen in ⚙ Settings (default `~/Short Form Studio`); exports go to the exports
-  folder. Use `scripts/settings.py` (`data_dir()`, `export_dir()`); never assume a path.
+- Project data lives in the folder chosen in ⚙ Settings (default `~/Short Form Studio`); each export is
+  also saved where the person chooses in the save window. Use `scripts/settings.py` (`data_dir()`); never assume a path.
 - `edits/<name>.words.json`: the transcript. `words[i] = {w, start, end}` (seconds in the original take),
   `phrases[] = {id, text, start, end, words: [indexes]}`. **Words are addressed by index, phrases by id.**
 - `edits/<name>.edit.json`: every editing decision, with a `version` that goes up on each save. Graphics, effects
@@ -22,7 +22,7 @@ the person's computer. No AI assistant is needed for normal editing.
   default), `"16:9"` (wide, 1920x1080) or `"1:1"` (square, 1080x1080); change it with the `set_frame` operation.
   `fill` (`set_fill`) is `"crop"` or `"blur"`: a take of another shape is cropped to fill the frame, or shown whole on
   a blurred copy of itself. `alsoExport` (`set_also_export`) lists other frames the final export also makes
-  (`final/<name>.wide.mp4`, `.square.mp4`, `.vertical.mp4`). Positions in the edit are
+  (`final/<name>.wide.mp4`, `.square.mp4`, `.vertical.mp4`). `srt: true` also makes a caption file (`final/<name>.srt`). Positions in the edit are
   fractions of the frame, so they carry over.
 - `takes/` (the imported video, never modified), `review/` (previews), `final/` (exports), `edits/history/<name>/`
   (snapshots for History and undo).

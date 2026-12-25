@@ -34,7 +34,7 @@ Claude downloads the studio, checks your computer, tells you what's missing and 
 | **3 · Words** | Your video becomes text. Untick a phrase or click a word to cut it. **✨ Clean up** removes ums, stutters and restarted lines in one click. |
 | **4 · Text** | Add hook titles, big stats and lists right as you say them. Captions are added for you. Add effects like glitch, VHS or a flash (60 to choose from): click a clip, click an effect, and it plays. |
 | **5 · Preview** | Press Play and watch it through: cuts, text, effects and renders are all live, with nothing to render. **🔊 Hear the final sound** is optional: it mixes in the voice cleanup and loudness. |
-| **6 · Export** | Full-quality export (1080×1920, 1920×1080 wide or 1080×1080 square), checked automatically by re-transcribing it, so no word gets clipped. Tick **Also export** to get the same video in other shapes too. |
+| **6 · Export** | Full-quality export (1080×1920, 1920×1080 wide or 1080×1080 square), checked automatically by re-transcribing it, so no word gets clipped. You choose the name and folder each time. Tick **Also export** to get the same video in other shapes too, or a **caption file (.srt)** for YouTube and LinkedIn. |
 
 You also get:
 - **A timeline like a video editor.** Drag the playhead to scrub. Drag a block's front or back handle to make it shorter or longer, or drag the whole block to move it. Caption handles choose which words of a phrase get captions; sound effects can be dragged earlier or later.
@@ -167,7 +167,7 @@ If you already have styles of your own, updates never change or add to them.
    clip can take longer than the clip itself, mostly to convert it. The window shows roughly how long is left.
 3. In **Words**, untick what you don't want, or click **✨ Clean up**.
 4. In **Text**, add a hook title to your first sentence. Captions are already on.
-5. **Preview**, then **Export**. Finished videos are saved in `Videos\Short Form Studio`.
+5. **Preview**, then **Export**. Choose a name and folder, and the finished video is saved there.
 
 ### If something isn't right
 
@@ -219,9 +219,9 @@ then `python editor/server.py` and http://127.0.0.1:8765.
 ## Where your files go
 
 The app folder only holds the app. Your videos live in **your projects folder**
-(to start: `Short Form Studio` in your user folder). Every export is also copied to **your exports folder**
-(to start: `Videos\Short Form Studio`). Change either one any time in **⚙ Settings**, which can also move your
-existing videos for you.
+(to start: `Short Form Studio` in your user folder). Change it any time in **⚙ Settings**, which can also move your
+existing videos for you. Each time you export, the studio asks where to save the finished video, starting in the
+folder you used last.
 
 Tip: avoid OneDrive, Dropbox or Google Drive for the projects folder. Big video files upload constantly, and syncing
 can lock files while the studio is working on them. The studio warns you if you pick one.
@@ -237,7 +237,7 @@ Inside your projects folder:
 | `styles/` | Your styles (a new install starts with six) |
 | `archive/` | Videos you removed from the list (🗑 → *Remove from list*) |
 
-Your folder choices are saved in `studio-settings.json` next to the app. That file, and the folders above if you
+Your choices are saved in `studio-settings.json` next to the app. That file, and the folders above if you
 keep them inside the app folder, are in `.gitignore`, so your own videos never end up in a repository.
 
 ## Updates

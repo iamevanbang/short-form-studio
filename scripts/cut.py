@@ -37,6 +37,7 @@ DEFAULT_EDIT = {
     "frame": "9:16",    # "9:16" vertical short, "16:9" wide video or "1:1" square (graphics.FRAMES)
     "fill": None,       # a take of another shape: "crop" (or None) fills the frame, "blur" shows the whole shot on a blurred copy
     "alsoExport": [],   # other frames the final export also makes, e.g. ["16:9"] (final/<name>.wide.mp4)
+    "srt": False,       # the final export also saves a caption file next to the video (scripts/srt.py)
     "cutPhrases": [],   # phrase ids removed entirely
     "cutWords": [],     # word indexes removed
     "zoom": {},         # {"<phrase id>": 1.15}  punch-in per phrase
@@ -327,7 +328,7 @@ def animations(name, mode, frame=None, flat=False):
 
 
 # what only changes the text. The page draws text live over the preview, so these never make a preview out of date
-TEXT_ONLY = ("version", "notes", "alsoExport", "autoCuts", "captions", "capPos", "captionX", "captionY", "fixes", "emph",
+TEXT_ONLY = ("version", "notes", "alsoExport", "srt", "autoCuts", "captions", "capPos", "captionX", "captionY", "fixes", "emph",
              "hideCaps", "capRange", "look", "capLook", "style")
 
 
